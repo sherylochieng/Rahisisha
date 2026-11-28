@@ -146,6 +146,10 @@ async function request(path, options = {}) {
     err.status  = res.status;
     // details: field problems, from either error shape (or null)
     err.details = data?.details ?? data?.error?.details ?? null;
+    // (Batch 4c-3b) The API's short machine word ('stale', 'duplicate', 'validation', ...).
+    // The sizes form needs it to tell "someone else saved first" (stale) from "two rows are
+    // the same" (duplicate), because both arrive as HTTP 409.
+    err.code    = data?.error?.code ?? null;
     throw err;
   }
 
@@ -212,6 +216,16 @@ export const api = {
   // loads it on the server (serverGet), so only the save lives here.
   saveShopProfile(body) {
     return request('/shop/profile', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  },
+
+  // (Batch 4c-3b) Save a product's whole sizes table in one go (PUT replaces the table).
+  // Real life: handing the shop's stock sheet over the counter; the API swaps the old sheet
+  // for the new one in a single step, or refuses it whole.
+  saveVariants(productId, body) {
+    return request(`/products/${encodeURIComponent(productId)}/variants`, {
       method: 'PUT',
       body: JSON.stringify(body),
     });
