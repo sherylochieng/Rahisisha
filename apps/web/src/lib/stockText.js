@@ -62,6 +62,20 @@
 //   components/shared/StockBadge.js and components/shop/SizeChips.js. Later: the
 //   owner Products list and the product page.
 //
+// (Batch 4c-3b) ADDED FOR THE OWNER'S SIZES TABLE
+//   The owner types real numbers into the sizes table, and the table shows, row by row,
+//   what BUYERS will see ("In stock", "Only 2 left", "Sold out"). That needs two more
+//   small helpers, kept here so ALL stock wording lives in one file:
+//     LOW_STOCK_AT      the number at or below which a size counts as "low" (3).
+//     labelForStock(n)  number -> label ("sold_out", "low" or "in_stock").
+//     ownerStockText()  label -> { text, tone } including "In stock" (the owner table
+//                       wants a word for every row; the public badge does not).
+//   IMPORTANT: LOW_STOCK_AT must equal LOW_STOCK_AT in the API's utils/stockLabel.js.
+//   The two projects cannot share a file, so this is a copy. The API is the authority
+//   (it decides what shoppers really see); this copy only drives the owner's preview.
+//   If you change one, change the other (the API test dashboard.stock.test.js and the
+//   web test stockText.test.mjs both pin the value 3).
+//
 // TRADEOFFS
 //   + One source of wording; trivially testable (pure function).
 //   - Only English for now. A Swahili option would be added here, in one place.
@@ -94,4 +108,33 @@ export function stockText(label, left = null) {
 
   // "in_stock" (normal), or anything unknown: show nothing.
   return null;
+}
+
+// -----------------------------------------------------------------------------
+// (Batch 4c-3b) Owner-side helpers
+// -----------------------------------------------------------------------------
+
+// Same number as the API's LOW_STOCK_AT (see the note in the header above).
+export const LOW_STOCK_AT = 3;
+
+// number -> label. Mirrors the API's stockLabel(): 0 or less is sold out, 1 to 3 is low,
+// anything more is in stock. A value that is not a number at all (blank, "abc") is treated
+// as sold out only if the caller already decided it is a real number, so callers should
+// check the text first (sizesTable.js does).
+export function labelForStock(stock) {
+  const n = Number(stock);
+  if (!Number.isFinite(n) || n <= 0) return 'sold_out';
+  if (n <= LOW_STOCK_AT) return 'low';
+  return 'in_stock';
+}
+
+// label -> words for the OWNER's table. Unlike stockText() this always returns something,
+// because every row in the table needs a word ("In stock" included).
+//   tone 'ok'  green   : plenty
+//   tone 'low' amber   : running low
+//   tone 'out' red     : gone
+export function ownerStockText(label, left = null) {
+  if (label === 'in_stock') return { text: 'In stock', tone: 'ok' };
+  // low and sold_out reuse the public wording, so the owner sees exactly what buyers see.
+  return stockText(label, left);
 }

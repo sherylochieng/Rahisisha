@@ -48,3 +48,12 @@ Any app that hides precise numbers from the public (seats left, appointment slot
 
 ## 9. RELATED FILES
 `components/shared/StockBadge.js` (the tag), `components/shop/SizeChips.js` (the chips), API `utils/stockLabel.js` and `services/storefrontOptions.service.js` (where labels come from).
+
+---
+
+## ADDED IN BATCH 4c-3b (Week 30 Day 3): OWNER WORDS AND THE LOW-STOCK LINE
+
+- `LOW_STOCK_AT = 3`: the web copy of the API's `utils/stockLabel.js` line. Keep them equal (a test checks the web side).
+- `labelForStock(stock)`: number in, label out (`<= 0` sold_out, `1..3` low, above 3 in_stock). Used for the live row chips and preview.
+- `ownerStockText(label, left)`: like `stockText` but never silent: the owner always gets a word, including "In stock" with tone `ok`. Shoppers get nothing for in-stock (calm shop window); owners want confirmation.
+- `stockText` itself is unchanged, so every 4c-4a screen behaves as before.
