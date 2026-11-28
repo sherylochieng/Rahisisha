@@ -80,6 +80,8 @@ import EmptyState from '../../../components/shared/EmptyState';
 
 // Week 29 Day 4 follow-up: the shop link card (Open, Copy, Share)
 import ShopLinkCard from '../../../components/owner/ShopLinkCard';
+// (Batch 4c-3b) the "Needs restocking" number card
+import RestockCard from '../../../components/owner/RestockCard';
 // buildShopUrl: turns the shop word into the full public address
 import { buildShopUrl } from '../../../lib/shopUrl';
 // requireSession: gives us the logged-in shop (its name and address word)
@@ -114,7 +116,10 @@ export default async function DashboardPage() {
   // STEP 1: ask the API for the morning summary.
   // Returns { ordersToday, balanceCents, latestProducts }
   // While we wait here, Next.js shows loading.js (the grey placeholder boxes)
-  const { ordersToday, balanceCents, latestProducts } = await serverGet('/dashboard');
+  const { ordersToday, balanceCents, latestProducts, stockAttention } = await serverGet('/dashboard');
+  // (Batch 4c-3b) stockAttention is { low, soldOut }. The `?? {}` keeps the page working even if the
+  // API is an older version that does not send it yet (the card then says "All stocked up").
+  const { low = 0, soldOut = 0 } = stockAttention ?? {};
 
   // STEP 1b (Week 29 Day 4 follow-up): build the shop's public link.
   // The shop word comes from the login session, never from the visitor.
@@ -135,7 +140,7 @@ export default async function DashboardPage() {
       <h1 className="font-display text-2xl font-bold text-brand-navy">Dashboard</h1>
 
       {/* TOP ROW: two number cards */}
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
         {/* Card 1: today's orders */}
         <div className="bg-white rounded-2xl border border-gray-100 p-6">
@@ -152,6 +157,9 @@ export default async function DashboardPage() {
             {formatKes(balanceCents)}
           </p>
         </div>
+
+        {/* Card 3 (Batch 4c-3b): how many products need restocking. Links to the Products list. */}
+        <RestockCard low={low} soldOut={soldOut} />
       </div>
 
       {/* Week 29 Day 4 follow-up: the shop link, to open, copy and share.
@@ -203,3 +211,12 @@ export default async function DashboardPage() {
     </div>
   );
 }
+
+// =============================================================================
+// ADDED IN BATCH 4c-3b (Week 30 Day 3): THE "NEEDS RESTOCKING" CARD
+// =============================================================================
+// stockAttention : the fourth answer from GET /v1/dashboard (Batch 4c-3a): { low, soldOut }.
+// <RestockCard /> : a third number card beside "Today's orders" and "Wallet balance"; tapping it
+//     opens the Products list. "All stocked up" when both numbers are 0.
+// lg:grid-cols-3  : three cards in a row on a laptop; two on a tablet (sm); stacked on a phone.
+// Nothing removed: the two original cards, the shop link card and the latest products are as before.
