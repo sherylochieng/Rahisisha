@@ -51,6 +51,8 @@ import { notFound } from 'next/navigation';
 
 import { serverGetOptional } from '../../../../../lib/serverApi';
 import ProductForm from '../../../../../components/owner/ProductForm';
+// (Batch 4c-3b) the login session, for the shop's name in the live preview
+import { requireSession } from '../../../../../lib/session';
 
 export const metadata = {
   title: 'Edit product',
@@ -60,7 +62,7 @@ export const metadata = {
 // refused before we even ask the API
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function EditProductPage({ params }) {
+export default async function EditProductPage({ params, searchParams }) {
   // STEP 1: read the id from the address (Next.js 16: params is a promise)
   const { id } = await params;
 
@@ -71,12 +73,31 @@ export default async function EditProductPage({ params }) {
   const product = await serverGetOptional(`/products/${id}`);
   if (!product) notFound();
 
+  // (Batch 4c-3b) The saved sizes of this product, the shop's name for the preview, and the
+  // address words. Asked together (none depends on another). The sizes call can answer null;
+  // the form then simply starts with an empty table.
+  const [variantSet, { tenant }, query] = await Promise.all([
+    serverGetOptional(`/products/${id}/variants`),
+    requireSession(),
+    searchParams,
+  ]);
+  // After a NEW product was saved but its sizes could not be, the form sends the owner here with
+  // ?notice=sizes so she knows to add them. Any other value is ignored.
+  const sizesFailed = query?.notice === 'sizes';
+
   return (
     <div className="space-y-6">
       {/* A way back, in case the owner changes their mind */}
       <Link href="/products" className="text-sm font-medium text-brand-orange hover:underline">
         &larr; Back to products
       </Link>
+
+      {/* (Batch 4c-3b) Shown only right after a new product was saved without its sizes */}
+      {sizesFailed && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Your product was added, but its sizes could not be saved. Add them in the sizes card below and press Save changes.
+        </div>
+      )}
 
       <div>
         <h1 className="font-display text-2xl font-bold text-brand-navy">Edit product</h1>
@@ -86,7 +107,7 @@ export default async function EditProductPage({ params }) {
       </div>
 
       {/* key: a fresh form for each product, so no old values linger */}
-      <ProductForm key={product.id} product={product} />
+      <ProductForm key={product.id} product={product} variantSet={variantSet} shopName={tenant.name} />
     </div>
   );
 }
@@ -105,3 +126,17 @@ export default async function EditProductPage({ params }) {
 // key={product.id}  : a new form for each product, like a fresh order slip
 // product={product} : puts the form into edit mode (boxes pre-filled)
 // =============================================================================
+
+// =============================================================================
+// ADDED IN BATCH 4c-3b (Week 30 Day 3)
+// =============================================================================
+// searchParams            : the part of the address after "?". We only look for notice=sizes.
+// Promise.all([...])      : asks for the sizes, the session and the address words TOGETHER instead
+//                           of one after another (faster, nothing depends on the others).
+// variantSet              : the saved sizes table; null when the API has none. The form turns it
+//                           into the table rows (lib/sizesTable.js).
+// sizesFailed banner      : real life: a note pinned to the order slip, "the sizes did not go
+//                           through, please add them". Shown only after the Add form could not
+//                           save them.
+// shopName={tenant.name}  : for the live preview ("by Mama Njeri Fashions").
+// Nothing was removed: the id check, the 404 handling and the key={product.id} are as before.
