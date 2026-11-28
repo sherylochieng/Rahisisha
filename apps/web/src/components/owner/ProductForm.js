@@ -85,7 +85,69 @@
 //   import ProductForm from '../../../../components/owner/ProductForm';
 //   <ProductForm />                      // add a new product
 //   <ProductForm product={product} />    // edit an existing product
+
+//
 // =============================================================================
+// UPDATED IN BATCH 4c-3b (Week 30 Day 3): THE NEW ADD / EDIT PRODUCT SCREEN
+// =============================================================================
+// Everything above is still true. The form was REBUILT around the approved design
+// (mockup "1F" for computers, "Option B" for phones). What is new:
+//
+// WHY IT CHANGED
+//   Owners can now count stock and sell things that come in sizes or colours. That needs a
+//   table, a live preview and a clearer layout, and a phone needs a step-by-step version
+//   because six cards on a small screen are a long scroll.
+//
+// WHAT IS NEW
+//   - SIX NUMBERED CARDS (computer): 1 Photo, 2 About the product, 3 Sizes, colours and stock
+//     (orange outline), 4 Who can see it and 5 How it will look (navy outlines, side by side),
+//     6 a navy bottom card with Cancel and the orange Add product button.
+//   - FIVE STEPS (phone): the SAME cards, one at a time, with a progress bar, Back and Next.
+//     Next checks the current step. The last step shows the Add product button. Hidden cards
+//     stay in the page, so nothing she typed is lost when she goes back.
+//   - ONE STATE for both layouts. Every field lives in this component, so the live preview, both
+//     layouts and the saving code always agree. (The old version read the boxes from the DOM on
+//     submit; that cannot drive a live preview.)
+//   - SIZES: card 3 (components/owner/SizesTable.js) edits the sizes; lib/sizesTable.js builds the
+//     body and checks the typing. Sizes are saved by a SECOND call after the product
+//     (api.saveVariants), because they have their own endpoint (Batch 4c-1).
+//   - PREVIEW: card 5 (components/owner/ProductPreview.js). The product link and the Copy / Share
+//     on WhatsApp buttons are shown disabled as "coming soon" (the product page arrives later).
+//   - STATUS wording is friendlier ("Active (buyers can see it)"). The marketplace tick-box is
+//     shown disabled as "coming soon" (the per-product marketplace switch is a later batch).
+//   - New props: `variantSet` (the saved sizes, edit mode) and `shopName` (for the preview).
+//
+// THE SAVE ORDER (and why)
+//   1. Save the product (create or update).      2. Save the sizes, only if they changed.
+//   If step 2 fails after a NEW product was created, the product exists but has no sizes. We then
+//   open its Edit page with a notice, so the owner can add the sizes without re-typing anything.
+//   If step 2 fails while EDITING, she stays on the form and sees the sizes message; her other
+//   changes were already saved.
+//
+// STILL TRUE / UNCHANGED BEHAVIOUR (nothing removed)
+//   Same checks and messages for name and price; money only through kesToCents / centsToKes;
+//   empty optional boxes (SKU, description) left out of the request; imageUrl and categoryId sent
+//   only when they CHANGED; a duplicate SKU (409) shown under the SKU box; 400 details mapped to
+//   the boxes; photo checked and uploaded at once; Add is blocked while a photo uploads; on
+//   success go to /products and refresh.
+//
+// HOW TO USE (updated)
+//   <ProductForm shopName={tenant.name} />                                  // add
+//   <ProductForm product={product} variantSet={variantSet} shopName={tenant.name} />   // edit
+//
+// =============================================================================
+// PIECE BY PIECE (the new parts, in the order they appear below)
+//   STEPS / step           = THE PHONE'S PAGE NUMBER (1 to 5). A computer ignores it.
+//   name, price, ...       = EVERY BOX'S CONTENT, kept here so the preview can read it live.
+//   sizes / sizeErrors     = THE SIZES TABLE AND ITS PROBLEMS (see lib/sizesTable.js).
+//   initialSizes           = A SNAPSHOT OF THE TABLE AS LOADED, to skip a save when nothing changed.
+//   jumpToErrors()         = ON A PHONE, TAKE HER BACK TO THE STEP WHERE THE PROBLEM IS.
+//   goNext()               = "NEXT": CHECK THIS STEP FIRST, THEN TURN THE PAGE.
+//   handleSubmit()         = THE COUNTER: check everything, save the product, then the sizes.
+//   AddButton              = THE ORANGE BUTTON WITH NAVY TEXT FROM THE DESIGN (one definition, used twice).
+// =============================================================================
+// =============================================================================
+
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -93,127 +155,183 @@ import { useRouter } from 'next/navigation';
 
 import { api } from '../../lib/api';
 import { kesToCents } from '../../lib/kesToCents';
-import { uploadProductPhoto, checkPhotoFile } from '../../lib/uploadPhoto';
 import { centsToKes } from '../../lib/centsToKes';
 import { useFormState } from '../../hooks/useFormState';
+import {
+  sizesFromApi,
+  sizesToBody,
+  validateSizes,
+  serverErrorsToSizes,
+  hasSizeErrors,
+  previewStockNote,
+  sameSizes,
+} from '../../lib/sizesTable';
+import { validateAbout, STEPS, STATUS_OPTIONS } from '../../lib/productFields';
 import FormError from '../shared/FormError';
-// The look of a box and its red error note now live in one shared file
 import { inputClass, FieldError } from '../shared/formParts';
-// (Week 30 Day 3, Batch 4a-2) the Category dropdown, as its own piece
 import CategorySelect from './CategorySelect';
-import SubmitButton from '../shared/SubmitButton';
+import FormCard from './FormCard';
+import PhotoField from './PhotoField';
+import SizesTable from './SizesTable';
+import ProductPreview from './ProductPreview';
 
-// The biggest price the database column can hold (a 32-bit whole number)
-const MAX_PRICE_CENTS = 2147483647;
+// No errors yet (the shape the sizes table expects).
+const NO_SIZE_ERRORS = { rows: {} };
 
-// product = null  -> ADD mode (empty boxes, button says "Add product")
-// product = {...} -> EDIT mode (boxes filled in, button says "Save changes")
-// Real life: the same order book, used for a new order or to correct an old one.
-export default function ProductForm({ product = null }) {
+// The orange button with navy text from the approved design. Defined once, used in the bottom
+// card (computers) and at the last step (phones), so the look can never differ between the two.
+function AddButton({ busy, busyText, children, className = '' }) {
+  return (
+    <button
+      type="submit"
+      disabled={busy}
+      aria-busy={busy}
+      className={`min-h-[48px] rounded-lg bg-brand-orange px-8 text-base font-extrabold text-brand-navy transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+    >
+      {busy ? busyText : children}
+    </button>
+  );
+}
+
+export default function ProductForm({ product = null, variantSet = null, shopName = '' }) {
+  // Edit mode when a product was given, add mode otherwise.
   const isEdit = Boolean(product);
   const router = useRouter();
+
+  // Shared "saving..." and error-banner behaviour (same hook as the other forms).
   const { error, loading, startSubmit, failSubmit } = useFormState();
 
-  // Messages under each box, for example { price: 'Enter a price like 350' }
+  // Which phone step is showing (1 to 5). Ignored on a computer, where every card shows.
+  const [step, setStep] = useState(1);
+
+  // Problems per box, e.g. { name: 'Enter the product name.' }.
   const [fieldErrors, setFieldErrors] = useState({});
 
-  // Photo: the address now shown (null = no photo), whether an upload is
-  // running, and a message if the photo had a problem
+  // EVERY BOX LIVES IN STATE (so the preview can show it live). Starting values: the saved
+  // product when editing, empty when adding. Status starts "active", as before.
+  const [name, setName] = useState(product?.name ?? '');
+  const [description, setDescription] = useState(product?.description ?? '');
+  const [price, setPrice] = useState(isEdit ? centsToKes(product.price_cents) : '');
+  const [sku, setSku] = useState(product?.sku ?? '');
+  const [status, setStatus] = useState(product?.status ?? 'active');
+
+  // Category: we remember the starting value so we only send it when it CHANGED.
+  const originalCategoryId = product?.category_id ?? '';
+  const [categoryId, setCategoryId] = useState(originalCategoryId);
+
+  // Photo: same idea. `uploading` blocks the Add button while a photo is on its way.
   const originalImageUrl = product?.image_url ?? null;
   const [imageUrl, setImageUrl] = useState(originalImageUrl);
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState('');
 
-  // Category (Batch 4a-2): the aisle this product is filed under.
-  // '' means "no category". We keep it in state (not read from the form box)
-  // so the right option is still selected when the list arrives a moment
-  // after the page opens. Real life: the aisle number on the product slip.
-  const originalCategoryId = product?.category_id ?? '';
-  const [categoryId, setCategoryId] = useState(originalCategoryId);
+  // The sizes table. `initialSizes` is the table as it was loaded: comparing against it tells
+  // us whether the owner changed anything (no change = no second call, no stale conflicts).
+  const [initialSizes] = useState(() => sizesFromApi(variantSet));
+  const [sizes, setSizes] = useState(initialSizes);
+  const [sizeErrors, setSizeErrors] = useState(NO_SIZE_ERRORS);
 
-  // Runs when the owner picks a file. Checks it, uploads it, keeps its address.
-  async function handlePhotoChosen(e) {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // lets the same file be chosen again later
-    if (!file) return;
+  // Values the preview needs (calculated here so the preview itself stays simple).
+  const priceCents = kesToCents(price);                // null while the price is not valid yet
+  const stockNote = previewStockNote(sizes);           // "Only 2 left in L", "Sold out" or null
 
-    setPhotoError('');
-    const problem = checkPhotoFile(file);
-    if (problem) {
-      setPhotoError(problem);
+  // Phone only: take her back to the first step that has a problem.
+  function jumpToErrors({ about, sizesBad }) {
+    if (Object.keys(about).length > 0) setStep(2);
+    else if (sizesBad) setStep(3);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // "Next" on a phone: check THIS step; only turn the page when it is fine.
+  function goNext() {
+    if (step === 2) {
+      const about = validateAbout({ name, price });
+      setFieldErrors(about);
+      if (Object.keys(about).length > 0) return;
+    }
+    if (step === 3) {
+      const check = validateSizes(sizes);
+      setSizeErrors(check.errors);
+      if (!check.ok) return;
+    }
+    setStep((s) => Math.min(STEPS.length, s + 1));
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goBack() {
+    setStep((s) => Math.max(1, s - 1));
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // The sizes call failed. Show the problem where the owner can fix it.
+  function showSizesFailure(err) {
+    if (err.status === 400 && err.details) {
+      const mapped = serverErrorsToSizes(err.details, sizes);
+      if (hasSizeErrors(mapped)) {
+        setSizeErrors(mapped);
+        failSubmit('Please fix the highlighted fields.');
+        jumpToErrors({ about: {}, sizesBad: true });
+        return;
+      }
+    }
+    if (err.status === 409 && err.code === 'duplicate') {
+      setSizeErrors({ rows: {}, general: 'Two rows are the same choice. Change one of them and try again.' });
+      failSubmit('Please fix the highlighted fields.');
+      jumpToErrors({ about: {}, sizesBad: true });
       return;
     }
-
-    setUploading(true);
-    try {
-      setImageUrl(await uploadProductPhoto(file));
-    } catch (err) {
-      setPhotoError(err.message || 'We could not upload the photo. Please try again.');
-    } finally {
-      setUploading(false);
+    if (err.status === 409 && err.code === 'stale') {
+      failSubmit(
+        'These sizes were changed somewhere else (maybe on another phone or tab). Reload this page to see the latest, then try again.'
+      );
+      return;
     }
+    failSubmit(err.message || 'Could not save the sizes. Please try again.');
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
     startSubmit();
     setFieldErrors({});
+    setSizeErrors(NO_SIZE_ERRORS);
 
-    // STEP 1: read the boxes by their name=
-    const form = new FormData(e.target);
-    const name = String(form.get('name') || '').trim();
-    const priceText = String(form.get('price') || '');
-    const sku = String(form.get('sku') || '').trim();
-    const description = String(form.get('description') || '').trim();
-    const status = String(form.get('status') || 'active');
-
-    // STEP 2: friendly checks, to catch the obvious mistakes without a round trip
-    const problems = {};
-    if (name.length < 1) problems.name = 'Enter the product name.';
-    const priceCents = kesToCents(priceText);
-    if (priceCents === null) {
-      problems.price = 'Enter a price like 350 or 350.50 (numbers only).';
-    } else if (priceCents > MAX_PRICE_CENTS) {
-      problems.price = 'That price is too large. Please enter a smaller amount.';
-    }
-    if (Object.keys(problems).length > 0) {
-      setFieldErrors(problems);
+    // CHECK 1: the plain boxes and the sizes table (fast and friendly; the API checks again).
+    const about = validateAbout({ name, price });
+    const sizeCheck = validateSizes(sizes);
+    if (Object.keys(about).length > 0 || !sizeCheck.ok) {
+      setFieldErrors(about);
+      setSizeErrors(sizeCheck.errors);
       failSubmit('Please fix the highlighted fields.');
+      jumpToErrors({ about, sizesBad: !sizeCheck.ok });
       return;
     }
 
-    // STEP 3: build the request. Optional boxes are left out when empty
-    const body = { name, priceCents, status };
-    if (sku) body.sku = sku;
-    if (description) body.description = description;
-    // Photo: send only when it changed (a new address, or null to remove)
+    // BUILD THE PRODUCT BODY. Empty optional boxes are left out; photo and category are sent only
+    // when they changed (see the RULES in the header).
+    const body = { name: name.trim(), priceCents, status };
+    if (sku.trim()) body.sku = sku.trim();
+    if (description.trim()) body.description = description.trim();
     if (imageUrl !== originalImageUrl) body.imageUrl = imageUrl;
-    // Category: same rule as the photo. Send only when it changed: an id to
-    // set it, null to remove it. A plain price edit never touches the aisle.
     if (categoryId !== originalCategoryId) body.categoryId = categoryId || null;
 
+    // STEP 1 OF SAVING: the product itself.
+    let productId = product?.id;
     try {
-      // EDIT sends a PATCH to the existing product. ADD sends a new one.
-      // Note: the API ignores an empty SKU or description on edit, so clearing
-      // those two boxes does not remove them (known limit, see issue #6).
       if (isEdit) {
-        await api.updateProduct(product.id, body);
+        await api.updateProduct(productId, body);
       } else {
-        await api.createProduct(body);
+        const created = await api.createProduct(body);
+        productId = created.data.id;
       }
-
-      // STEP 4a: success. Go to the list and re-read it so the new product shows
-      router.push('/products');
-      router.refresh();
     } catch (err) {
-      // STEP 4b: the API said no
-      // 409 = this shop already has that SKU
+      // A duplicate SKU (409) belongs under the SKU box.
       if (err.status === 409) {
         setFieldErrors({ sku: 'You already have a product with this SKU. Use a different one.' });
         failSubmit('Please fix the highlighted fields.');
+        setStep(2);
         return;
       }
-      // 400 with details = the API says which box is wrong
+      // The API named the boxes that are wrong (400): show the message beside each.
       if (err.status === 400 && err.details) {
         const found = {};
         if (err.details.name) found.name = 'Enter the product name.';
@@ -223,268 +341,286 @@ export default function ProductForm({ product = null }) {
         if (err.details.imageUrl) {
           setPhotoError('That photo could not be used. Please choose it again.');
           failSubmit('Please fix the highlighted fields.');
+          setStep(1);
           return;
         }
         if (Object.keys(found).length > 0) {
           setFieldErrors(found);
           failSubmit('Please fix the highlighted fields.');
+          setStep(found.status ? 4 : 2);   // Status is on step 4; every other box is on step 2
           return;
         }
       }
-      // Everything else already has a friendly message from lib/api.js
       failSubmit(err.message || 'Could not save the product. Please try again.');
+      return;
     }
+
+    // STEP 2 OF SAVING: the sizes, but only when they are worth a call.
+    //   Edit: only if the owner changed them.  Add: only if she entered any.
+    const sizesBody = sizesToBody(sizes);
+    const needSizesCall = isEdit ? !sameSizes(sizes, initialSizes) : sizesBody.variants.length > 0;
+
+    if (needSizesCall) {
+      try {
+        await api.saveVariants(productId, sizesBody);
+      } catch (err) {
+        if (!isEdit) {
+          // The product exists now, so never leave her on an "Add" form (pressing Add again
+          // would create a second copy). Open it for editing with a notice instead.
+          router.push(`/products/${productId}/edit?notice=sizes`);
+          router.refresh();
+          return;
+        }
+        showSizesFailure(err);
+        return;
+      }
+    }
+
+    // DONE: back to the list, refreshed so the change shows at once.
+    router.push('/products');
+    router.refresh();
   }
 
+  const busy = loading || uploading;
+  const addLabel = isEdit ? 'Save changes' : 'Add product';
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4 max-w-xl">
+    <form onSubmit={handleSubmit} noValidate className="max-w-[980px]">
       <FormError message={error} />
 
-      {/* (Batch 4a-3) Photo and Category come first: the photo uploads while you fill in the rest */}
-      {/* Photo: optional. Uploaded at once; Save only keeps its address */}
-      <div>
-        <p className="block text-sm font-medium text-gray-700 mb-1">Photo (optional)</p>
-        {imageUrl && (
-          // Plain <img>: the picture lives on Cloudinary, not in our app
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={imageUrl}
-            alt="Product photo preview"
-            className="mb-2 h-40 w-40 rounded-lg border border-gray-200 object-cover"
+      {/* PHONE ONLY: where am I? "Step 3 of 5" and a progress bar */}
+      <div className="mb-4 lg:hidden" aria-live="polite">
+        <div className="mb-1.5 flex justify-between text-sm text-gray-600">
+          <span>Step {step} of {STEPS.length}</span>
+          <span className="font-semibold text-brand-navy">{STEPS[step - 1].title}</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded bg-gray-200">
+          <div className="h-2 bg-brand-orange" style={{ width: `${(step / STEPS.length) * 100}%` }} />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-5">
+        {/* CARD 1: PHOTO */}
+        <FormCard number={1} title="Photo" showOnPhone={step === 1}>
+          <PhotoField
+            imageUrl={imageUrl}
+            onChange={(url) => { setImageUrl(url); setPhotoError(''); }}
+            disabled={loading}
+            error={photoError}
+            onBusyChange={setUploading}
           />
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <label
-            htmlFor="photo"
-            className={`inline-block cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 ${uploading || loading ? 'pointer-events-none opacity-60' : ''}`}
-          >
-            {uploading ? 'Uploading...' : imageUrl ? 'Change photo' : 'Choose photo'}
-          </label>
-          <input
-            id="photo"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handlePhotoChosen}
-            disabled={uploading || loading}
-            className="sr-only"
-          />
-          {imageUrl && !uploading && (
-            <button
-              type="button"
-              onClick={() => { setImageUrl(null); setPhotoError(''); }}
+        </FormCard>
+
+        {/* CARD 2: ABOUT THE PRODUCT */}
+        <FormCard number={2} title="About the product" showOnPhone={step === 2}>
+          <div className="flex flex-col gap-4">
+            <div>
+              <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-gray-800">
+                Product name
+              </label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                maxLength={200}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                disabled={loading}
+                aria-invalid={fieldErrors.name ? 'true' : 'false'}
+                aria-describedby={fieldErrors.name ? 'name-error' : undefined}
+                className={inputClass(fieldErrors.name)}
+                placeholder="Ankara wrap dress"
+              />
+              <FieldError id="name-error" message={fieldErrors.name} />
+            </div>
+
+            <div>
+              <label htmlFor="description" className="mb-1.5 block text-sm font-semibold text-gray-800">
+                Description <span className="font-normal text-gray-600">(optional)</span>
+              </label>
+              <textarea
+                id="description"
+                name="description"
+                rows={3}
+                maxLength={1000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                disabled={loading}
+                className={inputClass(false)}
+                placeholder="A short note customers will read"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="price" className="mb-1.5 block text-sm font-semibold text-gray-800">
+                  Price in shillings (KES)
+                </label>
+                <input
+                  id="price"
+                  name="price"
+                  type="text"
+                  inputMode="decimal"
+                  required
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  disabled={loading}
+                  aria-invalid={fieldErrors.price ? 'true' : 'false'}
+                  aria-describedby={fieldErrors.price ? 'price-error' : undefined}
+                  className={inputClass(fieldErrors.price)}
+                  placeholder="2800 or 2800.50"
+                />
+                <FieldError id="price-error" message={fieldErrors.price} />
+              </div>
+
+              {/* Category: its own component (Batch 4a-2), unchanged */}
+              <CategorySelect
+                value={categoryId}
+                onChange={setCategoryId}
+                disabled={loading}
+                error={fieldErrors.categoryId}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="sku" className="mb-1.5 block text-sm font-semibold text-gray-800">
+                Your own code <span className="font-normal text-gray-600">(optional)</span>
+              </label>
+              <input
+                id="sku"
+                name="sku"
+                type="text"
+                maxLength={60}
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                disabled={loading}
+                aria-invalid={fieldErrors.sku ? 'true' : 'false'}
+                aria-describedby={fieldErrors.sku ? 'sku-error' : undefined}
+                className={inputClass(fieldErrors.sku)}
+                placeholder="For example AW-001"
+              />
+              <p className="mt-1 text-sm text-gray-600">
+                A short code you use to find this product (called SKU). Each code can be used once in your shop.
+                Skip it if you do not use codes.
+              </p>
+              <FieldError id="sku-error" message={fieldErrors.sku} />
+            </div>
+          </div>
+        </FormCard>
+
+        {/* CARD 3: SIZES, COLOURS AND STOCK (orange outline) */}
+        <FormCard number={3} title="Sizes, colours and stock" tone="orange" showOnPhone={step === 3}>
+          <SizesTable sizes={sizes} onChange={setSizes} errors={sizeErrors} disabled={loading} />
+        </FormCard>
+
+        {/* CARDS 4 AND 5: side by side on a computer. `contents` makes this wrapper vanish on a
+            phone, so each card is a direct child of the column above and only the current step shows. */}
+        <div className="contents lg:flex lg:items-stretch lg:gap-5">
+          {/* CARD 4: WHO CAN SEE IT (navy outline) */}
+          <FormCard number={4} title="Who can see it" tone="navy" showOnPhone={step === 4} className="lg:flex-1">
+            <label htmlFor="status" className="mb-1.5 block text-sm font-semibold text-gray-800">
+              Status
+            </label>
+            <select
+              id="status"
+              name="status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
               disabled={loading}
-              className="text-sm font-medium text-red-600 hover:underline"
+              aria-invalid={fieldErrors.status ? 'true' : 'false'}
+              aria-describedby={fieldErrors.status ? 'status-error' : undefined}
+              className={inputClass(fieldErrors.status)}
             >
-              Remove photo
-            </button>
-          )}
+              {STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            <FieldError id="status-error" message={fieldErrors.status} />
+            <p className="mb-4 mt-1.5 text-sm text-gray-600">Choose Draft if you are not ready yet.</p>
+
+            <p className="text-sm font-semibold text-gray-800">Show it on</p>
+            {/* On my shop: follows the Status. Shown ticked for Active, and not changeable here. */}
+            <label className="flex min-h-[36px] items-center gap-2.5 text-sm font-semibold text-gray-800">
+              <input type="checkbox" checked={status === 'active'} disabled readOnly className="h-[18px] w-[18px]" />
+              On my shop
+            </label>
+            {/* Marketplace: switched off until the marketplace batch. Honest, not hidden. */}
+            <label className="flex min-h-[36px] items-center gap-2.5 text-sm font-semibold text-gray-500">
+              <input type="checkbox" checked={false} disabled readOnly className="h-[18px] w-[18px]" />
+              On the Rahisisha Biashara marketplace
+              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-600">
+                Coming soon
+              </span>
+            </label>
+            <p className="mt-2 text-sm leading-relaxed text-gray-600">
+              The marketplace needs a photo, a price, a category and some stock, and your shop must be switched on
+              for it in Shop profile.
+            </p>
+          </FormCard>
+
+          {/* CARD 5: HOW IT WILL LOOK (navy outline) */}
+          <FormCard number={5} title="How it will look" tone="navy" showOnPhone={step === 5} className="lg:flex-1">
+            <ProductPreview
+              name={name}
+              priceCents={priceCents}
+              imageUrl={imageUrl}
+              shopName={shopName}
+              stockNote={stockNote}
+            />
+          </FormCard>
         </div>
-        <p className="mt-1 text-xs text-gray-400">JPG, PNG or WebP, up to 5 MB.</p>
-        <FieldError id="photo-error" message={photoError} />
       </div>
 
-      {/* Category: optional. One aisle per product (Batch 4a-2) */}
-      <CategorySelect
-        value={categoryId}
-        onChange={setCategoryId}
-        disabled={loading}
-        error={fieldErrors.categoryId}
-      />
-
-      {/* Name */}
-      <div>
-        <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-          Product name
-        </label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          required
-          maxLength={200}
-          defaultValue={product?.name ?? ''}
-          disabled={loading}
-          aria-invalid={fieldErrors.name ? 'true' : 'false'}
-          aria-describedby={fieldErrors.name ? 'name-error' : undefined}
-          className={inputClass(fieldErrors.name)}
-          placeholder="Cement 50kg"
-        />
-        <FieldError id="name-error" message={fieldErrors.name} />
+      {/* PHONE ONLY: Back / Next, and the Add button at the last step */}
+      <div className="mt-5 flex gap-3 lg:hidden">
+        {step > 1 && (
+          <button
+            type="button"
+            onClick={goBack}
+            disabled={loading}
+            className="min-h-[48px] flex-1 rounded-lg border border-gray-300 bg-white text-base font-semibold text-gray-800"
+          >
+            Back
+          </button>
+        )}
+        {step < STEPS.length ? (
+          <button
+            type="button"
+            onClick={goNext}
+            className="min-h-[48px] flex-[2] rounded-lg bg-brand-orange text-base font-bold text-brand-navy hover:bg-brand-orange-dark"
+          >
+            Next
+          </button>
+        ) : (
+          <AddButton busy={busy} busyText={uploading ? 'Uploading photo...' : 'Saving...'} className="flex-[2] px-4">
+            {addLabel}
+          </AddButton>
+        )}
       </div>
 
-      {/* Price in shillings (we convert to cents) */}
-      <div>
-        <label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-1">
-          Price (KES)
-        </label>
-        <input
-          id="price"
-          name="price"
-          type="text"
-          inputMode="decimal"
-          defaultValue={isEdit ? centsToKes(product.price_cents) : ''}
-          required
-          disabled={loading}
-          aria-invalid={fieldErrors.price ? 'true' : 'false'}
-          aria-describedby={fieldErrors.price ? 'price-error' : undefined}
-          className={inputClass(fieldErrors.price)}
-          placeholder="750 or 750.50"
-        />
-        <FieldError id="price-error" message={fieldErrors.price} />
-      </div>
-
-      {/* SKU: optional */}
-      <div>
-        <label htmlFor="sku" className="block text-sm font-medium text-gray-700 mb-1">
-          SKU (optional)
-        </label>
-        <input
-          id="sku"
-          name="sku"
-          type="text"
-          maxLength={60}
-          defaultValue={product?.sku ?? ''}
-          disabled={loading}
-          aria-invalid={fieldErrors.sku ? 'true' : 'false'}
-          aria-describedby={fieldErrors.sku ? 'sku-error' : undefined}
-          className={inputClass(fieldErrors.sku)}
-          placeholder="CEM-50"
-        />
-        <p className="mt-1 text-xs text-gray-400">
-          Your own product code. Each code can be used once in your shop.
-        </p>
-        <FieldError id="sku-error" message={fieldErrors.sku} />
-      </div>
-
-      {/* Description: optional */}
-      <div>
-        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
-          Description (optional)
-        </label>
-        <textarea
-          id="description"
-          name="description"
-          rows={3}
-          maxLength={1000}
-          defaultValue={product?.description ?? ''}
-          disabled={loading}
-          className={inputClass(false)}
-          placeholder="A short note customers will read"
-        />
-      </div>
-
-      {/* Status */}
-      <div>
-        <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
-          Status
-        </label>
-        <select
-          id="status"
-          name="status"
-          defaultValue={product?.status ?? 'active'}
-          disabled={loading}
-          aria-invalid={fieldErrors.status ? 'true' : 'false'}
-          aria-describedby={fieldErrors.status ? 'status-error' : undefined}
-          className={inputClass(fieldErrors.status)}
-        >
-          <option value="active">Active (on sale)</option>
-          <option value="draft">Draft (not on sale yet)</option>
-          <option value="archived">Archived (hidden)</option>
-        </select>
-        <FieldError id="status-error" message={fieldErrors.status} />
-      </div>
-
-      {/* Buttons */}
-      <div className="flex items-center gap-4 pt-2">
-        <div className="w-44">
-          <SubmitButton loading={loading || uploading} loadingText={uploading ? 'Uploading photo...' : 'Saving...'}>
-            {isEdit ? 'Save changes' : 'Add product'}
-          </SubmitButton>
+      {/* COMPUTER ONLY: CARD 6, the navy bottom card with Cancel and the Add button */}
+      <div className="mt-5 hidden flex-wrap items-center justify-between gap-4 rounded-xl bg-brand-navy px-6 py-5 shadow-lg lg:flex">
+        <div className="max-w-lg">
+          <h2 className="mb-1 font-display text-[17px] font-bold text-white">
+            6. {isEdit ? 'Save your changes' : 'Add your product'}
+          </h2>
+          <p className="text-sm leading-relaxed text-white">
+            Check the card above. Happy with how it looks? Press <strong>{addLabel}</strong>. You can change it again any time.
+          </p>
         </div>
-        <Link href="/products" className="text-sm font-medium text-gray-600 hover:underline">
-          Cancel
-        </Link>
+        <div className="flex gap-3">
+          <Link
+            href="/products"
+            className="inline-flex min-h-[48px] items-center rounded-lg border border-white/80 px-5 text-[15px] font-semibold text-white hover:bg-white/10"
+          >
+            Cancel
+          </Link>
+          <AddButton busy={busy} busyText={uploading ? 'Uploading photo...' : 'Saving...'}>
+            {addLabel}
+          </AddButton>
+        </div>
       </div>
     </form>
   );
 }
-
-// =============================================================================
-// PIECE BY PIECE
-// =============================================================================
-// MAX_PRICE_CENTS     : the biggest number the database column can hold. Real
-//                       life: a till that only shows 8 digits cannot ring up
-//                       a nine-digit sale, so we stop it at the counter
-// inputClass          : one style for every box, red outline when there is a
-//                       problem. Real life: the same printed form for everyone
-// FieldError          : the red note under a box. Draws nothing when empty
-// useFormState        : the shared "error + loading" memory used by all forms
-// fieldErrors         : which boxes have a problem and what to tell the owner
-// FormData(e.target)  : reads every box by its name=
-// kesToCents(...)     : "1,500" becomes 150000 with whole-number maths
-// body (optional keys): sku and description are added only when typed. An empty
-//                       SKU sent as "" would count as a real code and clash
-// api.createProduct   : the one place that talks to the API
-// 409 branch          : "you already use this SKU", shown under the SKU box
-// 400 + details       : the API says which box is wrong, we point at it
-// router.push + refresh: go back to the list and re-read it so the new product
-//                       appears. Real life: after adding stock, walk back to
-//                       the shelf and see it there
-// noValidate          : our messages replace the browser's pop-up bubbles
-//
-// Week 30 photo additions
-// originalImageUrl    : the photo the product had when the form opened (null if
-//                       none). We compare against it to know if the photo changed
-// imageUrl (state)    : the photo address the form is holding right now. Real
-//                       life: the photo pinned on the notice board, which the
-//                       owner can swap or take down before pressing Save
-// uploading           : true while a photo is travelling to Cloudinary. Save is
-//                       blocked, so a half-sent photo cannot be saved
-// photoError          : the red note under the photo area
-// handlePhotoChosen   : runs the moment a file is picked. e.target.files[0] is
-//                       the chosen file; e.target.value = '' lets the SAME file
-//                       be picked again after a mistake. It checks the file,
-//                       uploads it (uploadProductPhoto), keeps the address,
-//                       and always switches `uploading` off (finally)
-// <img src={imageUrl}>: the preview. A plain img, because the picture is hosted
-//                       at Cloudinary. Real life: the shop window picture
-// label htmlFor=photo : the pretty "Choose photo" button. The real file box is
-//                       hidden (sr-only = hidden to eyes, still there for screen
-//                       readers) because browsers' own file buttons look rough
-// accept=...          : the phone's gallery only offers JPG, PNG, WebP
-// Remove photo        : sets imageUrl to null. On Save that sends imageUrl: null
-//                       and the API removes the photo
-// body.imageUrl       : added only when imageUrl !== originalImageUrl, so a
-//                       plain price edit never touches the photo
-// 400 imageUrl branch : the API refused the address (not this shop's photo);
-//                       we ask the owner to choose the photo again
-//
-// Batch 4a-2 additions (Week 30 Day 3): CATEGORY
-// <CategorySelect>    : the dropdown is its own file; it fetches the aisle list
-//                       itself (useCategories, remembered for the tab)
-// categoryId state    : '' = no category. Kept in state, not read from the box,
-//                       so the right aisle stays selected when the list arrives
-//                       a moment after the page opens
-// body.categoryId     : added only when it changed. An id sets it, null removes
-//                       it; a price-only edit never touches the aisle
-// 400 categoryId      : the API refused the id (unknown or switched off);
-//                       we show "Choose a category from the list." under the box
-// list fails to load  : the dropdown only offers "No category"; saving still
-//                       works because the aisle is optional
-//
-// Week 30 additions
-// product = null      : a form that can be handed an existing product, like a
-//                       pre-printed order slip with the customer's details
-//                       already written in
-// isEdit              : a yes-or-no label: "are we correcting an old one, or
-//                       writing a new one?". The rest of the form asks only this
-// defaultValue        : what a box shows when the page opens. Empty when adding,
-//                       the old value when editing. The owner types over it
-// centsToKes(...)     : the database holds 35000, the owner must see 350.
-//                       Without it, saving would turn KES 350 into KES 35,000
-// api.updateProduct   : tells the API "change product number so-and-so". The
-//                       same friendly checks run first, so a bad price is
-//                       stopped before it is sent
-// empty SKU on edit   : the API leaves a field alone when it is not sent, so
-//                       blanking the SKU box does not remove the SKU (known limit)
-// =============================================================================

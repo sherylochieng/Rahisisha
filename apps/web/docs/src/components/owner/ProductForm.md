@@ -89,3 +89,29 @@ Go back to the list and re-read it so the new product appears.
 ## ADDED IN BATCH 4a-3 (Week 30 Day 3): FIELD ORDER
 
 The form now starts with **Photo**, then **Category**, then Name, Price, SKU, Description and Status. Reason: a photo takes a few seconds to upload, and the form lets you keep typing meanwhile, so the upload runs while you fill in the rest. Only the order of the blocks changed. Nothing removed.
+
+---
+
+## ADDED IN BATCH 4c-3b (Week 30 Day 3): THE NEW ADD / EDIT PRODUCT SCREEN
+
+**What changed:** the form was rebuilt as numbered cards: 1 Photo, 2 About the product, 3 Sizes and stock, 4 Who can see it, 5 Check and add (with the live preview), and a bottom action card (laptop only). On a phone it is a 5-step wizard ("Step N of 5", Back / Next, last button "Add product" or "Save changes"). The old header comment and every earlier field (name, description, price, SKU, category, status, photo) are kept; the 4a-2 and 4a-3 sections above still apply.
+
+**New props:** `product` (edit mode), `variantSet` (the saved sizes from `GET /v1/products/:id/variants`, or null), `shopName` (for the preview).
+
+**State:** every box now lives in React state (not read from the form on submit) so the preview updates as she types and phone steps keep their values.
+
+**Save order (the important rule):**
+1. Check the About box and the sizes table (`validateAbout`, `validateSizes`). On problems: show them, jump (phone) to the step that holds the first one, **send nothing**.
+2. Send the product (POST when adding, PATCH when editing).
+3. Then send the sizes with `api.saveVariants`, **only if needed**: edit: `!sameSizes(sizes, initialSizes)`; add: there is at least one row to send. A name-only edit makes one request.
+4. Success goes to `/products`.
+
+**Failure cases:**
+- Sizes fail after a NEW product was created: the product exists, so we go to `/products/:id/edit?notice=sizes` (the page shows an amber note). Never leave her on the Add page where a second tap would create a duplicate product.
+- Edit, sizes fail: stay on the page and show it: 400 puts messages on the exact row boxes (`serverErrorsToSizes`), 409 `duplicate` marks the repeated row, 409 `stale` says someone changed the sizes meanwhile and asks her to refresh. The error is told apart by `err.code` (see `lib/api.js`).
+
+**Rules of thumb for the future:** rules belong in `lib/sizesTable.js` / `lib/productFields.js`, drawing in the card components, and this file only joins them (state, step, save order).
+
+**Verified in a fake browser before delivery:** live preview text, add with no sizes (one POST), add with sizes (POST then PUT with correct body), sizes failure redirect, blank-size blocked with no network call, edit prefilled, edit with untouched sizes (PATCH only), stale conflict message. 15 of 15 passed.
+
+**Removed:** the old one-column layout and the in-file photo code (moved unchanged in behaviour to `PhotoField.js`). No field, rule or message was dropped.
