@@ -1,7 +1,7 @@
 # stockSummary.service.test.js: guide
 
 **FILE:** `apps/api/tests/stockSummary.service.test.js`
-**Run:** `cd apps/api && npm test -- stockSummary` (expect 8 passed)
+**Run:** `cd apps/api && npm test -- stockSummary` (expect 10 passed)
 
 ## Why it exists
 Proves the owner's stock line adds up and labels correctly, with no real database (a pretend `db.query` where the database matters).
@@ -28,3 +28,12 @@ Proves the owner's stock line adds up and labels correctly, with no real databas
 
 ## Not covered here
 Real SQL and row level security: see `products.stock.test.js`.
+
+## ADDED IN BATCH 4c-3a2: TESTS 9 AND 10
+| # | Proves | Real-life picture |
+|---|---|---|
+| 9 | `countStockAttention` turns Postgres's text counts (`"2"`, `"1"`) into real numbers `{ low: 2, soldOut: 1 }` | The morning walk reports numbers, not words |
+| 10 | The query runs once, takes `LOW_STOCK_AT` as parameter `$1`, and its SQL contains `status = 'active'`, `v.deleted_at IS NULL` and `p.deleted_at IS NULL` | Drafts and removed things never raise the alarm |
+
+If 10 fails because the parameter changed: someone typed the threshold into the SQL. Put it back as `$1`. The end-to-end proof is `dashboard.stock.test.js`.
+

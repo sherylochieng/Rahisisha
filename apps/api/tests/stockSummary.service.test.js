@@ -31,7 +31,7 @@
 //   npm test -- stockSummary
 //
 // HOW TO USE
-//   cd apps/api && npm test -- stockSummary     Expect: 8 passed.
+//   cd apps/api && npm test -- stockSummary     Expect: 10 passed.
 //
 // =============================================================================
 // EXPLAINED PIECE BY PIECE
@@ -44,14 +44,18 @@
 // 6. not tracked         = NO ROWS MEANS NOT IN THE MAP, AND NOT_TRACKED IS NOT "EMPTY".
 // 7. no db trip          = AN EMPTY PAGE COSTS NOTHING.
 // 8. one query           = MANY PRODUCTS, ONE TRIP, REMOVED SIZES SKIPPED.
+// 9. attention numbers   = (4c-3a2) THE MORNING WALK: counts come back as real numbers.
+// 10. attention query    = (4c-3a2) THE THRESHOLD IS A PARAMETER, AND DRAFTS/REMOVED ARE SKIPPED.
 // =============================================================================
 
 import { jest } from '@jest/globals';
 import {
   shapeStockSummaries,
   readStockSummaries,
+  countStockAttention,
   NOT_TRACKED,
 } from '../src/services/stockSummary.service.js';
+import { LOW_STOCK_AT } from '../src/utils/stockLabel.js';
 
 // A ready-made row. Real life: one size tag.
 const r = (product_id, stock) => ({ product_id, stock });
@@ -105,5 +109,26 @@ describe('stockSummary.service (Batch 4c-3a)', () => {
     expect(params).toEqual([['p1', 'p2', 'p3']]);
     expect(sql).toMatch(/deleted_at IS NULL/);
     expect(m.get('p1').stock_total).toBe(2);
+  });
+
+  // (4c-3a2) Postgres sends COUNT as text ("2"). The function must hand back real numbers.
+  test('9. countStockAttention returns real numbers, low and soldOut', async () => {
+    const db = { query: jest.fn(async () => ({ rows: [{ low: '2', sold_out: '1' }] })) };
+    const out = await countStockAttention(db);
+    expect(out).toEqual({ low: 2, soldOut: 1 });
+    expect(typeof out.low).toBe('number');
+  });
+
+  // (4c-3a2) The threshold must come from the shared constant (as $1), never be typed into
+  // the SQL, and only on-sale, not-removed products with live sizes may count.
+  test('10. the attention query takes the threshold as a parameter and skips drafts and removed rows', async () => {
+    const db = { query: jest.fn(async () => ({ rows: [{ low: '0', sold_out: '0' }] })) };
+    await countStockAttention(db);
+    const [sql, params] = db.query.mock.calls[0];
+    expect(db.query).toHaveBeenCalledTimes(1);
+    expect(params).toEqual([LOW_STOCK_AT]);
+    expect(sql).toMatch(/status = 'active'/);
+    expect(sql).toMatch(/v\.deleted_at IS NULL/);
+    expect(sql).toMatch(/p\.deleted_at IS NULL/);
   });
 });
