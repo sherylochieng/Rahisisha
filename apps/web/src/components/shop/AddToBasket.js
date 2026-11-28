@@ -52,8 +52,10 @@
 //
 // TRADEOFFS
 //   + One tap to add, change the amount in place.
-//   - No "sold out" state yet. When inventory is added, this file gets one
-//     extra case: show "Sold out" and no button.
+//   - (Batch 4c-4a) A "Sold out" state: when the whole product is sold out and
+//     nothing of it is in the basket yet, the Add button is replaced by a greyed,
+//     disabled "Sold out" button. The real stock rule (the server refusing a sold-out
+//     product at checkout) arrives in Batch 4c-5; this only stops the tap early.
 //
 // HOW TO USE
 //   import AddToBasket from '../../../components/shop/AddToBasket';
@@ -61,6 +63,10 @@
 // ═══════════════════════════════════════════════════════════
 // PIECE BY PIECE — real life: buying sodas at the kiosk
 // ═══════════════════════════════════════════════════════════
+//   soldOut        = (4c-4a) the shelf is empty. The kiosk shows a greyed "Sold out"
+//                    sign instead of the Add button, so nobody queues for nothing.
+//                    Someone who ALREADY has it in the basket still sees "- 2 +", so
+//                    they can take it back out.
 //   quantity = 0   = you have not picked it yet. The kiosk shows "Add".
 //   quantity >= 1  = you have picked it. The kiosk shows "− 2 +" so you can
 //                    say "make it 3" or "actually, just 1".
@@ -73,12 +79,28 @@
 import { useCart } from './CartProvider';
 import { MAX_QUANTITY, quantityOf } from '../../lib/cart';
 
-export default function AddToBasket({ product }) {
+// soldOut (4c-4a): true when the API says the whole product is sold out. Default false,
+// so every existing use of <AddToBasket product={...} /> behaves exactly as before.
+export default function AddToBasket({ product, soldOut = false }) {
   // The shared basket and its actions.
   const { items, add, setQty, remove } = useCart();
 
   // How many of THIS product are in the basket right now (0 if none).
   const quantity = quantityOf(items, product.id);
+
+  // (4c-4a) Sold out and nothing in the basket yet: a disabled grey button.
+  // `disabled` stops taps and keyboard use; the words tell the shopper why.
+  if (soldOut && quantity === 0) {
+    return (
+      <button
+        type="button"
+        disabled
+        className="mt-3 h-10 w-full cursor-not-allowed rounded-lg bg-gray-200 text-sm font-semibold text-gray-500"
+      >
+        Sold out
+      </button>
+    );
+  }
 
   // Not picked yet: the big orange "Add" button.
   if (quantity === 0) {

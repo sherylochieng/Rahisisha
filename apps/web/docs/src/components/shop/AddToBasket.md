@@ -79,3 +79,13 @@ quantity >= 1  = you have picked it. The kiosk shows "− 2 +" so you can
 "−" at 1       = you change your mind: it goes back on the shelf.
 MAX_QUANTITY   = the vendor's limit, so "+" stops at 50.
 useCart()      = looking at the shared basket on the counter.
+
+## ADDED IN BATCH 4c-4a (Week 30 Day 3): THE "SOLD OUT" STATE
+
+- New optional prop `soldOut` (default `false`). Every existing `<AddToBasket product={...} />` behaves exactly as before.
+- When `soldOut` is true AND nothing of the product is in the basket (`quantity === 0`), the orange Add button is replaced by a greyed, disabled button that says "Sold out". `disabled` blocks taps and the keyboard; the words explain why.
+- When something of it is already in the basket, the "- 2 +" control still shows, so the shopper can take it back out.
+- The shop page passes `soldOut={p.stock_label === 'sold_out'}` (the whole product is sold out only when every size is).
+- This only stops the tap early. The real rule (the server refusing a sold-out product at checkout) arrives in Batch 4c-5. A browser can always be bypassed, so the server must be the final wall.
+- Nothing removed. The old tradeoff line "No sold out state yet" was updated in the file's header.
+
