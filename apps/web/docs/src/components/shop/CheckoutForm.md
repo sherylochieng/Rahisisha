@@ -99,3 +99,15 @@ order (remembered)= the paper slip. If the M-Pesa message fails to reach you,
 busy              = the vendor is busy with you; a second tap does nothing.
 Pay button        = "That will be KES 480. I am sending the request to your
                     phone now."
+
+---
+
+## ADDED IN BATCH 4c-5b (Week 30 Day 3): "SOLD OUT / ONLY 2 LEFT"
+
+When the API refuses Pay with `409 out_of_stock` (Batch 4c-5a), the red box now shows the API's message, then one line per problem product ("Kitenge dress: only 2 left"), then the "Back to the shop" link (the same link `items_unavailable` already had).
+
+- The lines come from `outOfStockLines(formError)` and the link rule from `needsShopLink(formError)`, both in `lib/checkoutErrors.js` (pure, tested).
+- The text is the API's own wording, drawn as plain text (React escapes it). The screen never invents a number.
+- The refusal happens at the **order-creation** call, so no payment prompt is sent and no order exists. The shopper changes the basket on the shop page and tries again.
+- Verified in a fake browser: with a basket of 3 dresses and the API answering out_of_stock, the line, the message and the shop link appear and only the checkout call was made (no payment call).
+- Nothing removed: validation, remembering the customer's details, creating the order, reusing the order on a retry, starting the payment and all other messages are unchanged.

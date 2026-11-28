@@ -97,6 +97,8 @@ import { useCart } from './CartProvider';
 import { formatKes } from '../../lib/format';
 import { loadCustomer, saveCustomer, toCheckoutItems } from '../../lib/cart';
 import { createOrder, startPayment } from '../../lib/checkoutApi';
+// (Batch 4c-5b) lines for the "sold out / only 2 left" answer, and which errors get the shop link
+import { outOfStockLines, needsShopLink } from '../../lib/checkoutErrors';
 
 // ── THE PHONE RULE (mirrors the server's normalizePhone) ─────────────────────
 
@@ -344,8 +346,17 @@ export default function CheckoutForm({ slug, onStarted }) {
       {formError && (
         <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           <p>{formError.message}</p>
-          {/* A refused product: let the customer go and fix the basket. */}
-          {formError.code === 'items_unavailable' && (
+          {/* (Batch 4c-5b) One line per product that is sold out or low, worded by the API
+              ("Kitenge dress: only 2 left"). Plain text, so React escapes it. */}
+          {outOfStockLines(formError).length > 0 && (
+            <ul className="mt-2 list-disc space-y-0.5 pl-5">
+              {outOfStockLines(formError).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+          {/* A refused product, or one sold out: let the customer go and fix the basket. */}
+          {needsShopLink(formError) && (
             <Link href={`/shop/${slug}`} className="mt-1 inline-block font-semibold underline">
               Back to the shop
             </Link>
@@ -367,3 +378,14 @@ export default function CheckoutForm({ slug, onStarted }) {
     </form>
   );
 }
+
+// =============================================================================
+// ADDED IN BATCH 4c-5b (Week 30 Day 3): "SOLD OUT / ONLY 2 LEFT" IN THE RED BOX
+// =============================================================================
+// When the API answers 409 out_of_stock, the red box already shows its message ("Some items are
+// sold out or low on stock..."). Now it also lists one line per product, worded by the API
+// (outOfStockLines in lib/checkoutErrors.js), and offers "Back to the shop" (needsShopLink),
+// the same link items_unavailable already had. Real life: the assistant hands the slip back with
+// a note beside each item that cannot be sold, and points at the shelf.
+// Nothing removed: validation, saving the customer's details, creating the order, reusing the
+// order on a retry, starting the payment and every other message are exactly as before.
