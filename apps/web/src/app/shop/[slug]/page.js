@@ -63,8 +63,10 @@
 // TRADEOFFS
 //   + Simple and fast: the page itself is built on the server. Only the
 //     basket parts (Add button, basket bar) are client JavaScript.
-//   - No search, categories or photo gallery yet (one photo per product).
-//     No stock counting yet (nothing says "sold out").
+//   - No search or photo gallery yet (one photo per product).
+//   - (4c-4a) Sold out and "few left" are shown, and the Add button is disabled for a
+//     sold-out product, but sizes cannot be CHOSEN yet (Batch 5). The server does not
+//     yet refuse a sold-out product at checkout either (Batch 4c-5).
 //
 // HOW TO USE
 //   Nothing to call. Open /shop/<slug>, or a shop's own address.
@@ -123,6 +125,16 @@
 // Empty aisle  =  "Nothing in this category" with a hint to try All (an old link
 //    to an aisle the shop no longer uses shows this, not an error).
 //
+// (Week 30 Day 3, Batch 4c-4a) STOCK ON THE SHELF
+// <StockBadge label={p.stock_label} />  =  "THE STICKER ON THE PHOTO'S CORNER"
+//    "Sold out" or "Few left". Nothing at all for a normal in-stock product.
+//    The photo box got `relative` so the sticker can sit in its corner; a sold-out
+//    photo is dimmed so the shelf looks closed.
+// <SizeChips options={p.options} />  =  "THE SIZE TAGS UNDER THE NAME"
+//    S, M, L ... crossed out when sold out, "Only 3 left" when low. Display only.
+// <AddToBasket soldOut={...} />  =  "THE EMPTY-SHELF SIGN"
+//    Disabled grey "Sold out" instead of the orange Add, when the whole product is gone.
+//
 // 8. (Week 30) <CartProvider slug={slug}>  =  "THE SHARED BASKET ON THE COUNTER"
 //    Wraps the whole page so every Add button and the basket bar look at the
 //    SAME basket. The slug decides which shop's basket is loaded, so a customer
@@ -155,6 +167,9 @@ import { CartProvider } from '../../../components/shop/CartProvider';
 import AddToBasket from '../../../components/shop/AddToBasket';
 import BasketBar from '../../../components/shop/BasketBar';
 import BasketLink from '../../../components/shop/BasketLink';
+// (Week 30 Day 3, Batch 4c-4a) stock tags and size chips (labels only, from the API)
+import StockBadge from '../../../components/shared/StockBadge';
+import SizeChips from '../../../components/shop/SizeChips';
 // (Week 30 Day 3, Batch 4a-2) the aisle buttons and the shared address builder
 import CategoryPills from '../../../components/shared/CategoryPills';
 import { shopHref } from '../../../lib/shopHref';
@@ -244,34 +259,43 @@ export default async function ShopPage({ params, searchParams }) {
                 key={p.id}
                 className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white"
               >
-                {/* The photo when there is one. Plain <img>: it lives on Cloudinary.
-                    aspect-square makes every picture box the same square;
-                    object-contain FITS the whole photo inside it (nothing is
-                    cut off, any spare space shows the soft grey behind);
-                    lazy = loads only near the screen */}
-                {p.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={p.image_url}
-                    alt={p.name}
-                    loading="lazy"
-                    className="aspect-square w-full bg-gray-50 object-contain"
-                  />
-                ) : (
-                  /* No photo: a tile with the product's first letter */
-                  <div
-                    aria-hidden="true"
-                    className="flex aspect-square items-center justify-center bg-brand-cream text-4xl font-display font-bold text-brand-orange"
-                  >
-                    {p.name.trim().charAt(0).toUpperCase()}
-                  </div>
-                )}
+                {/* (4c-4a) `relative` makes this box the anchor for the badge, so the
+                    badge can sit in the photo's top-left corner. A sold-out photo is
+                    dimmed (opacity-60) so the shelf looks "closed" at a glance. */}
+                <div className={`relative ${p.stock_label === 'sold_out' ? 'opacity-60' : ''}`}>
+                  {/* The photo when there is one. Plain <img>: it lives on Cloudinary.
+                      aspect-square makes every picture box the same square;
+                      object-contain FITS the whole photo inside it (nothing is
+                      cut off, any spare space shows the soft grey behind);
+                      lazy = loads only near the screen */}
+                  {p.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.image_url}
+                      alt={p.name}
+                      loading="lazy"
+                      className="aspect-square w-full bg-gray-50 object-contain"
+                    />
+                  ) : (
+                    /* No photo: a tile with the product's first letter */
+                    <div
+                      aria-hidden="true"
+                      className="flex aspect-square items-center justify-center bg-brand-cream text-4xl font-display font-bold text-brand-orange"
+                    >
+                      {p.name.trim().charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  {/* (4c-4a) "Sold out" / "Few left" in the corner. Draws nothing when in stock. */}
+                  <StockBadge label={p.stock_label} className="absolute left-2 top-2" />
+                </div>
 
                 <div className="flex flex-1 flex-col p-3">
                   <h2 className="text-sm font-semibold text-brand-navy break-words">{p.name}</h2>
                   {p.description && (
                     <p className="mt-1 line-clamp-2 text-xs text-gray-500">{p.description}</p>
                   )}
+                  {/* (4c-4a) The sizes this product comes in. Display only until Batch 5. */}
+                  <SizeChips options={p.options} />
                   <p className="mt-auto pt-3 text-sm font-bold text-brand-navy">
                     {formatKes(p.price_cents)}
                   </p>
@@ -279,6 +303,7 @@ export default async function ShopPage({ params, searchParams }) {
                   {/* (Week 30) The Add button: one tap to put it in the basket.
                       Only the public product fields are handed to it. */}
                   <AddToBasket
+                    soldOut={p.stock_label === 'sold_out'}
                     product={{
                       id: p.id,
                       name: p.name,

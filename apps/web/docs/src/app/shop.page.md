@@ -118,3 +118,26 @@ Checked on 18 November 2026: in the AI's sandbox (a shop with 30 products paged 
 - The dark header now also shows the shop's **town** and its **one-line description**, but only when the owner has filled them in (`shop.town`, `shop.description` from the storefront API).
 - The owner's WhatsApp number is never shown here. The public API does not send it.
 - Nothing removed; an owner who has not filled in the card sees the page exactly as before.
+
+## ADDED IN BATCH 4c-4a (Week 30 Day 3): STOCK ON THE SHELF
+
+What a shopper now sees on every product card (data comes from the storefront API fields `stock_label` and `options`, added in Batch 4c-2b):
+
+| Piece | Where | Behaviour |
+|---|---|---|
+| `<StockBadge />` | top-left corner of the photo | "Sold out" or "Few left"; nothing when in stock |
+| dimmed photo | the photo box | `opacity-60` when the product is sold out, so the shelf looks closed |
+| `<SizeChips />` | under the name and description | the sizes, crossed out when sold out, "Only 3 left" when low; display only |
+| `<AddToBasket soldOut />` | under the price | a disabled grey "Sold out" button when the whole product is sold out |
+
+### What changed in the code
+1. Three imports (`StockBadge`, `SizeChips`) next to the basket imports.
+2. The photo (or letter tile) is now wrapped in `<div className="relative ...">`. `relative` makes the box the anchor so the badge can sit in its corner (`absolute left-2 top-2`). The photo and tile code inside are unchanged.
+3. `<SizeChips options={p.options} />` is placed before the price.
+4. `soldOut={p.stock_label === 'sold_out'}` is passed to `AddToBasket`.
+5. The header notes (TRADEOFFS, PIECE BY PIECE) were updated to describe the new pieces. Nothing was removed.
+
+### Not done yet (on purpose)
+- Sizes cannot be chosen: the basket does not carry a size until Batch 5.
+- The server does not yet refuse a sold-out product at checkout (Batch 4c-5).
+
