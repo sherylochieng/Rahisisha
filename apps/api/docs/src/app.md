@@ -268,3 +268,7 @@ It is read-only: the list of outbox lines and their three counts. Like the shops
 ## ADDED IN BATCH 4b (Week 30 Day 3)
 
 The shop profile routes are mounted at /v1/shop/profile behind requireAuth, withTenant and blockWritesWhenSuspended (the owner's own business card). Nothing existing was changed.
+
+## ADDED IN BATCH 4c-1 (Week 30 Day 3)
+
+The sizes and stock routes are mounted at /v1/products/:productId/variants behind requireAuth, withTenant and blockWritesWhenSuspended. The mount line sits just BEFORE the products router, because its address is longer. Nothing existing was changed.
