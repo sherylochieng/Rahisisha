@@ -45,13 +45,18 @@
 
 import Link from 'next/link';
 import ProductForm from '../../../../components/owner/ProductForm';
+// (Batch 4c-3b) the login session, to get the shop's name for the live preview
+import { requireSession } from '../../../../lib/session';
 
 // Browser tab title for this page
 export const metadata = {
   title: 'Add product',
 };
 
-export default function NewProductPage() {
+export default async function NewProductPage() {
+  // (Batch 4c-3b) The shop name comes from the login session, never from the visitor.
+  const { tenant } = await requireSession();
+
   return (
     <div className="space-y-6">
       {/* A way back, in case the owner changes their mind */}
@@ -62,11 +67,11 @@ export default function NewProductPage() {
       <div>
         <h1 className="font-display text-2xl font-bold text-brand-navy">Add product</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Give your product a name and a price. You can change the details later.
+          Give your product a name and a price, add its sizes and stock if it has any, then check how it will look. You can change everything later.
         </p>
       </div>
 
-      <ProductForm />
+      <ProductForm shopName={tenant.name} />
     </div>
   );
 }
@@ -84,3 +89,12 @@ export default function NewProductPage() {
 // <ProductForm />         : draws the form. It handles typing, checking and
 //                           sending by itself
 // =============================================================================
+
+// =============================================================================
+// ADDED IN BATCH 4c-3b (Week 30 Day 3)
+// =============================================================================
+// async + requireSession : the page reads the shop's name from the login session (the same call
+//                          the dashboard makes) and hands it to the form as shopName, so the live
+//                          preview can say "by Mama Njeri Fashions". Real life: the name badge on
+//                          the shopkeeper's apron, read from her staff card.
+// The intro sentence was widened to mention sizes and the preview. Nothing else changed.

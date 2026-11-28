@@ -58,3 +58,9 @@ A door marked Exit on a form counter.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`, follow-up section). Last updated 18 November 2026.*
+
+---
+
+## ADDED IN BATCH 4c-3b (Week 30 Day 3)
+
+The page is now `async` and reads the shop name from the login session (`requireSession`), passing it to the form as `shopName` for the live preview. The intro sentence mentions sizes and the preview. Nothing else changed.
