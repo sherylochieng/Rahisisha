@@ -203,6 +203,10 @@ import { payOrder } from './payments.controller.js';
 // stuck on 'pending' and records the answer safely.
 import { reconcileOrder } from '../services/reconcile.service.js';
 
+// (Batch 4c-5a) The "is it really on the shelf?" check: refuses sold-out or too-many items
+// BEFORE an order slip is written. See services/checkoutStock.service.js.
+import { checkStockForOrder, problemsToDetails } from '../services/checkoutStock.service.js';
+
 // ── SETTINGS ─────────────────────────────────────────────────────────────────
 
 // The limit on prompts to ONE phone number: at most 3 in 10 minutes.
@@ -365,6 +369,20 @@ export async function createCheckout(req, res) {
     }
     // A lookup table: { productId: product } so we can find each one quickly.
     const byId = Object.fromEntries(products.map((p) => [p.id, p]));
+
+    // (Batch 4c-5a) STOCK GUARD. Is everything in the basket really on the shelf?
+    // Real life: the assistant glances at the shelf before writing the sale slip. We do it
+    // here, inside the same transaction and BEFORE any order row exists, so a refusal leaves
+    // nothing behind (the ROLLBACK also undoes the customer row written above).
+    // 409 = "the shop's situation conflicts with your request" (not a typo by the shopper).
+    // The list in `details` names each product, so the website can show one line per item.
+    const stockProblems = await checkStockForOrder(db, wanted, byId);
+    if (stockProblems.length > 0) {
+      await db.query('ROLLBACK');
+      return fail(res, 409, 'out_of_stock',
+        'Some items are sold out or low on stock. Please update your basket and try again',
+        problemsToDetails(stockProblems));
+    }
 
     // STEP 5: work out the total HERE. Money is whole cents (KES 80 = 8000).
     // If the customer's phone said "total: 5", it would be ignored; we do not read it.
@@ -636,3 +654,19 @@ export async function saveDeliveryNote(req, res) {
   return fail(res, 409, 'order_not_paid',
     'You can add a delivery note once the payment is complete');
 }
+
+// =============================================================================
+// ADDED IN BATCH 4c-5a (Week 30 Day 3): THE STOCK GUARD IN createCheckout
+// =============================================================================
+// WHERE : right after the products are loaded and before the total is worked out.
+// WHAT  : checkStockForOrder() reads the stock of every product in the basket with ONE
+//         query. Products with no counted stock are always allowed (not tracked).
+// IF A PROBLEM: ROLLBACK (so no customer row, no order, no lines are kept), then 409 with
+//         code 'out_of_stock' and one sentence per product in error.details, e.g.
+//         { "<productId>": "Kitenge dress: only 2 left" }.
+// PUBLIC RULE: the exact number is shown only when it is 3 or fewer; otherwise the line
+//         says "not enough in stock" (no way to read a shop's stock by probing).
+// NOT A RESERVATION: two shoppers can still race for the last item. Reservations and an
+//         atomic decrement come in Batch 5 (ADR-007).
+// Nothing removed: validation, phone check, the 404 items_unavailable rule, totals and the
+//         order and line inserts are exactly as before.
