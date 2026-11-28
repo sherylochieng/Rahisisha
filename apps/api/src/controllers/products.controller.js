@@ -113,6 +113,8 @@ import {
   hasUncategorisedProducts,
   NO_CATEGORY,
 } from '../services/categories.service.js';
+// (Batch 4c-3a) the owner's stock line for each product (label, real total, size count)
+import { readStockSummaries, NOT_TRACKED } from '../services/stockSummary.service.js';
 
 // ─── VALIDATION SCHEMAS ───────────────────────────────────────
 //
@@ -312,7 +314,14 @@ export async function listProducts(req, res) {
   const hasMore = rows.length > limit;
 
   // Only send the rows the caller asked for (not the extra one)
-  const data = hasMore ? rows.slice(0, limit) : rows;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+
+  // (Batch 4c-3a) Each product also carries its stock line: stock_label (in_stock, low or
+  // sold_out), stock_total (the real number, this is the OWNER's own list) and sizes_count.
+  // ONE query for the whole page, never one per product. A product with no size rows is
+  // "stock not tracked": in_stock with stock_total null, exactly as before this feature.
+  const summaries = await readStockSummaries(req.db, page.map((r) => r.id));
+  const data = page.map((r) => ({ ...r, ...(summaries.get(r.id) ?? NOT_TRACKED) }));
 
   // nextCursor = the id of the LAST row we're returning
   // The caller sends this back as ?cursor= on their next request

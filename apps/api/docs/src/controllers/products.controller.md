@@ -135,3 +135,14 @@ Turns zod's list of problems into the standard sad note:
 - Every product in the list now also carries `category_name` (null when it has no aisle), by a LEFT JOIN, so the owner page needs no second request.
 - New handler `listProductCategories`: `GET /v1/products/categories` answers `{ categories: [{slug, name}], uncategorised }` for the owner's filter buttons (drafts and archived included).
 - Nothing removed; the existing columns and the cursor paging are unchanged.
+
+## ADDED IN BATCH 4c-3a (Week 30 Day 3): STOCK LINE ON THE OWNER LIST
+
+- `GET /v1/products` now returns three extra fields on every product: `stock_label` (`in_stock`, `low` or `sold_out`), `stock_total` (the real number, because this is the owner's own list) and `sizes_count`.
+- They come from `services/stockSummary.service.js` with ONE extra query for the whole page (never one per product).
+- A product with no size rows is "stock not tracked": `in_stock`, `stock_total: null`, `sizes_count: 0`. Products created before the sizes feature look exactly as before.
+- In the code: the page of rows is now called `page`, and `data` is each row with the summary merged in (`{ ...r, ...(summaries.get(r.id) ?? NOT_TRACKED) }`). The cursor still comes from the last row of the page, so paging is unchanged.
+- Security: the real total is only on this owner route. The public storefront never gets it (it gets labels only, from `storefrontOptions.service.js`).
+- Proved by `tests/products.stock.test.js` and `tests/stockSummary.service.test.js`.
+- Nothing removed; no existing field changed.
+
