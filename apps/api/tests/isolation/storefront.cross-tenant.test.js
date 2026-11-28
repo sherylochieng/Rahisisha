@@ -205,6 +205,28 @@ beforeAll(async () => {
     }
   });
 
+  // (Batch 4c-2b) Sizes for shop A. Prod-1 has options Size + Pattern with four rows:
+  //   S/Floral stock 3 (low), S/Kitenge stock 0 (sold out), M/Floral stock 57 (plenty),
+  //   and a REMOVED size L/Floral (stock 9) that must never appear.
+  // Prod-2 has NO size rows (stock not tracked). Prod-3 has one row with no values
+  // (plain stock number 0), so the whole product is sold out.
+  // The odd numbers (57 and 9) are deliberate: the test proves they never leak.
+  await withLock(tenantA, async (db) => {
+    const id = async (name) => (await db.query('SELECT id FROM products WHERE name = $1', [name])).rows[0].id;
+    const p1 = await id('Prod-1');
+    const p3 = await id('Prod-3');
+    await db.query("UPDATE products SET option1_name = 'Size', option2_name = 'Pattern' WHERE id = $1", [p1]);
+    const ins = (pid, o1, o2, stock, deleted, at) => db.query(
+      `INSERT INTO product_variants (tenant_id, product_id, option1_value, option2_value, stock, created_at, deleted_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [tenantA, pid, o1, o2, stock, at, deleted ? '2026-02-01 00:00:00+00' : null]);
+    await ins(p1, 'S', 'Floral',  3,  false, '2026-01-01 07:00:00+00');
+    await ins(p1, 'S', 'Kitenge', 0,  false, '2026-01-01 07:01:00+00');
+    await ins(p1, 'M', 'Floral',  57, false, '2026-01-01 07:02:00+00');
+    await ins(p1, 'L', 'Floral',  9,  true,  '2026-01-01 07:03:00+00');
+    await ins(p3, null, null, 0, false, '2026-01-03 07:00:00+00');
+  });
+
   await withLock(tenantB, async (db) => {
     await db.query(
       `INSERT INTO products (tenant_id, name, price_cents, status, created_at)
@@ -257,8 +279,11 @@ describe('GET /v1/storefront/:slug (public door, follow-up to Week 29 Day 4)', (
     // Week 30: image_url (the product photo address) joined the agreed public
     // fields on purpose. It is a public Cloudinary link, null when no photo.
     expect(Object.keys(res.body.data.products[0]).sort())
-      .toEqual(['description', 'id', 'image_url', 'name', 'price_cents']);
+      .toEqual(['description', 'id', 'image_url', 'name', 'options', 'price_cents', 'stock_label']);
     expect(Number.isInteger(res.body.data.products[0].price_cents)).toBe(true);
+    // Week 30 Day 3 (Batch 4c-2b): `stock_label` (one word) and `options` (option names
+    // plus sizes with labels) joined the agreed public fields on purpose. The raw
+    // stock number is NOT among them: test 12 proves it.
     // Week 30 Day 3 (Batch 4a-1): `categories` (slug + name of the aisles this shop
     // uses) joined the public fields on purpose. Nothing private in it.
     expect(Object.keys(res.body.data).sort()).toEqual(['categories', 'products', 'shop']);
@@ -347,4 +372,50 @@ describe('GET /v1/storefront/:slug (public door, follow-up to Week 29 Day 4)', (
     expect(names).not.toContain('Hacked');
     expect(names.length).toBe(3);
   });
-});
+
+  // ── Batch 4c-2b: sizes/options and stock labels on the public page ──────────
+  // Real life: the shopper sees "S Floral: Only 3 left", "S Kitenge: Sold out",
+  // "M Floral: In stock". She never learns that M Floral really has 57.
+  test('12. sizes show LABELS only: Only N left when low, never the real stock number', async () => {
+    const res = await get(slugA);
+    const p1 = res.body.data.products.find((p) => p.name === 'Prod-1');
+    expect(p1.options.option1_name).toBe('Size');
+    expect(p1.options.option2_name).toBe('Pattern');
+    // Removed size (L) is absent; the other three come back in the order the owner saved them.
+    expect(p1.options.variants.map((v) => [v.option1_value, v.option2_value, v.stock_label, v.left])).toEqual([
+      ['S', 'Floral',  'low',      3],
+      ['S', 'Kitenge', 'sold_out', null],
+      ['M', 'Floral',  'in_stock', null],
+    ]);
+    // One word for the whole product: some sizes left, so it is not sold out; 3+0+57 is plenty.
+    expect(p1.stock_label).toBe('in_stock');
+    // Each public size has exactly these keys and NO raw stock.
+    for (const v of p1.options.variants) {
+      expect(Object.keys(v).sort())
+        .toEqual(['id', 'left', 'option1_value', 'option2_value', 'price_cents', 'stock_label']);
+    }
+    // The secret numbers 57 (stock of M Floral) and 9 (stock of the removed size) appear nowhere.
+    const text = JSON.stringify(res.body);
+    expect(text).not.toMatch(/"stock"/);
+    expect(text).not.toMatch(/\b57\b/);
+  });
+
+  test('13. a product with no sizes counts as in stock; one whose only row is 0 is sold out', async () => {
+    const products = (await get(slugA)).body.data.products;
+    const noRows = products.find((p) => p.name === 'Prod-2');
+    expect(noRows.stock_label).toBe('in_stock');
+    expect(noRows.options).toEqual({ option1_name: null, option2_name: null, variants: [] });
+    const zero = products.find((p) => p.name === 'Prod-3');
+    expect(zero.stock_label).toBe('sold_out');
+    expect(zero.options.variants).toHaveLength(1);
+    expect(zero.options.variants[0].option1_value).toBeNull();
+  });
+
+  test("14. shop B's page carries none of shop A's sizes", async () => {
+    const res = await get(slugB);
+    const text = JSON.stringify(res.body);
+    expect(text).not.toContain('Kitenge');
+    expect(text).not.toContain('Floral');
+    expect(res.body.data.products[0].options.variants).toEqual([]);
+  });
+});

@@ -89,3 +89,33 @@ Test 3 now expects the public answer to have the keys `categories`, `products`, 
 ## UPDATED IN BATCH 4b (Week 30 Day 3)
 
 Test 1 now expects the shop card to carry town and description (null for a shop that has not filled them in). Nothing removed.
+
+## ADDED IN WEEK 30 DAY 3 (Batch 4c-2b): TESTS 12 TO 14 (SIZES AND STOCK LABELS)
+
+### What was added to the setup
+In `beforeAll`, after the products exist, shop A gets size rows:
+
+| Product | Rows | Why |
+|---|---|---|
+| Prod-1 | options Size + Pattern; S/Floral stock 3, S/Kitenge stock 0, M/Floral stock 57, and a REMOVED L/Floral stock 9 | Covers low, sold out, in stock, and a removed size |
+| Prod-2 | no rows | Stock not tracked, must count as in stock |
+| Prod-3 | one row with no values, stock 0 | A plain stock number of zero, so the whole product is sold out |
+
+The numbers 57 and 9 are odd on purpose: they are easy to search for, so the test can prove they never leak. `afterAll` needed no change, because deleting the products also deletes their sizes (`ON DELETE CASCADE`).
+
+### Test 3 changed (deliberately)
+The agreed list of public product fields grew from five to seven: `stock_label` and `options` joined. This test is the guard that noticed. It failed until the list was updated on purpose, which is exactly its job.
+
+### The three new tests
+| # | What it proves | Real-life picture |
+|---|---|---|
+| 12 | Sizes come back in saved order with labels (`low` with `left: 3`, `sold_out`, `in_stock`); the removed size is absent; each size has exactly six keys and no `stock`; the text of the whole response has no `"stock"` and no `57` | The shopper sees "Only 3 left" but never learns there are 57 |
+| 13 | No size rows gives `in_stock` and empty `variants`; a single zero row gives `sold_out` | Untracked products keep selling; a counted-out product shows Sold out |
+| 14 | Shop B's page contains neither `Kitenge` nor `Floral` and has empty `variants` | One shop's window never shows another shop's size tags |
+
+### If a test fails
+- 12 fails on `"stock"`: someone added the raw number to the public answer. Remove it.
+- 12 fails on order: the service's ORDER BY or the insert times changed.
+- 13 fails: the fallback `NO_OPTIONS` in the controller changed.
+- 14 fails: row level security or the products filter was bypassed. Treat as serious.
+
