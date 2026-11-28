@@ -74,6 +74,8 @@ import { NO_CATEGORY, parseCategory, shopQuery } from '../../../lib/shopParams';
 import { formatKes } from '../../../lib/format';
 import EmptyState from '../../../components/shared/EmptyState';
 import DeleteProductButton from '../../../components/owner/DeleteProductButton';
+// (Batch 4c-3b) the shared stock tag ("Sold out" / "Few left") for each row
+import StockBadge from '../../../components/shared/StockBadge';
 
 // How many products per page
 const PAGE_SIZE = 20;
@@ -184,6 +186,20 @@ export default async function ProductsPage({ searchParams }) {
                         <span className="text-gray-400">No category</span>
                       )}
                     </p>
+                    {/* (Batch 4c-3b) The owner's stock line: the real total, how many choices, and a
+                        tag when it is low or sold out. stock_total is null when she never counted
+                        this product, shown softly (not as "0"). */}
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                      {product.stock_total === null || product.stock_total === undefined ? (
+                        <span className="text-gray-400">Stock not counted</span>
+                      ) : (
+                        <span>
+                          {product.stock_total} in stock
+                          {product.sizes_count > 1 ? ` in ${product.sizes_count} choices` : ''}
+                        </span>
+                      )}
+                      <StockBadge label={product.stock_label} />
+                    </p>
                   </div>
                 </div>
 
@@ -279,3 +295,14 @@ export default async function ProductsPage({ searchParams }) {
 //                        name, price, status, Edit and Delete. These drop the
 //                        actions onto their own line under the product
 // =============================================================================
+
+// =============================================================================
+// ADDED IN BATCH 4c-3b (Week 30 Day 3): STOCK ON EACH ROW
+// =============================================================================
+// product.stock_total / sizes_count / stock_label : three fields the API adds to every product in
+//     this list (Batch 4c-3a). stock_total is the REAL number: this is the owner's own list.
+// "Stock not counted" : a product with no sizes and no stock number. Soft grey, not "0 in stock",
+//     because we do not know, and 0 would look like an emergency.
+// <StockBadge label={...} /> : the shared tag. It draws "Sold out" or "Few left" and nothing for a
+//     normal product, so a healthy list stays calm. (Same component the public shop page uses.)
+// Nothing removed: photo, name, price, SKU, category, status tag, Edit and Delete are as before.

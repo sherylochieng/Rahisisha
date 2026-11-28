@@ -75,3 +75,9 @@ Back to first page and Next page, shown only when they make sense.
 - Each row shows the aisle name as a small tag, or a soft "No category".
 - `?category=` is read with `parseCategory`; "Next page" and "Back to first page" keep it (`productsHref`). An empty filter shows "No products in this category".
 - Two requests, asked together: the products and `/products/categories`. Nothing removed.
+
+---
+
+## ADDED IN BATCH 4c-3b (Week 30 Day 3): STOCK ON EACH ROW
+
+Each product row now has a stock line under the category tag: "12 in stock" (or "12 in stock in 3 choices" when it has several sizes), or a soft grey "Stock not counted" when the product has no sizes and no number. A `StockBadge` ("Few left" / "Sold out") is shown beside it when relevant. The numbers come from the API's list (`stock_total`, `sizes_count`, `stock_label`, added in Batch 4c-3a); the owner sees the real total because this is her own list. Nothing was removed: photo, name, price, SKU, category, status tag, Edit and Delete are unchanged.
