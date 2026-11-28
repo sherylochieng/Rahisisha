@@ -125,6 +125,8 @@
 // balance: your Day 4 function. It adds up every line in the wallet ledger and
 // returns a number in cents. We pass it req.db, so it only sees this shop's lines
 import { balance } from '../services/wallet.service.js';
+// (Batch 4c-3a2) how many on-sale products are low or sold out
+import { countStockAttention } from '../services/stockSummary.service.js';
 
 // -----------------------------------------------------------------------------
 // getDashboard — handles GET /v1/dashboard
@@ -191,8 +193,21 @@ export async function getDashboard(req, res) {
   const latestProducts = productsResult.rows;
 
   // ---------------------------------------------------------------------------
-  // THE ANSWER: all three questions in one packet, wrapped in { data: ... }
-  // (Decision 6). Money is still in whole cents (Rules)
+  // QUESTION 4 (Batch 4c-3a2): how many products need restocking?
+  //
+  // Real life: the owner's morning walk round the shop. "stockAttention.low" is how
+  // many on-sale products have 3 or fewer left in total; "stockAttention.soldOut" is
+  // how many on-sale products have none left. Products that never had sizes counted
+  // (stock not tracked) are never included, and neither are drafts or archived ones.
+  // We do NOT write the counting SQL here: countStockAttention (stockSummary.service.js)
+  // owns that rule, so the dashboard and the Products list can never disagree.
   // ---------------------------------------------------------------------------
-  res.json({ data: { ordersToday, balanceCents, latestProducts } });
+  const stockAttention = await countStockAttention(req.db);
+
+  // ---------------------------------------------------------------------------
+  // THE ANSWER: all four questions in one packet, wrapped in { data: ... }
+  // (Decision 6). Money is still in whole cents (Rules). stockAttention is new and is
+  // ADDED, so the page that only reads the first three keeps working unchanged.
+  // ---------------------------------------------------------------------------
+  res.json({ data: { ordersToday, balanceCents, latestProducts, stockAttention } });
 }

@@ -149,3 +149,19 @@ Any SaaS home screen: an invoicing app (unpaid invoices today), a school system 
 - `docs/src/services/wallet.service.md` (the `balance` function)
 - `docs/src/routes/routes.md` (the route)
 - `apps/web/src/app/(authed)/dashboard/page.js` (the page that shows it)
+
+## ADDED IN BATCH 4c-3a2 (Week 30 Day 3): QUESTION 4, THE RESTOCK COUNT
+
+- `GET /v1/dashboard` now answers a fourth question and returns it as `data.stockAttention`:
+```json
+{ "data": { "ordersToday": 4, "balanceCents": 120000, "latestProducts": [ ... ],
+            "stockAttention": { "low": 3, "soldOut": 1 } } }
+```
+- `low` = on-sale products with 3 or fewer left in total; `soldOut` = on-sale products with none left.
+- The counting lives in `countStockAttention` (`services/stockSummary.service.js`), not here. The controller only calls it, so the dashboard and the Products list cannot disagree (the same separation as `balance()` for the wallet).
+- Products that never had sizes, drafts, archived and removed products are never counted.
+- The new key is ADDED. The first three keys are unchanged, so anything that only reads them keeps working.
+- One extra query per dashboard load (a single grouped count, no per-product work).
+- Proved by `tests/dashboard.stock.test.js` and `tests/stockSummary.service.test.js` (tests 9 and 10).
+- Nothing removed.
+
