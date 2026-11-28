@@ -81,3 +81,41 @@ Any "list with a summary of its children" screen: orders with item counts, album
 
 ## 11. RELATED
 `utils/stockLabel.js`, `services/storefrontOptions.service.js`, `controllers/products.controller.js`, `tests/stockSummary.service.test.js`, `tests/products.stock.test.js`.
+
+## ADDED IN BATCH 4c-3a2 (Week 30 Day 3): `countStockAttention(db)` (THE DASHBOARD'S RESTOCK COUNT)
+
+### What it does
+Answers the owner's morning question: **how many products are running low, and how many are gone?** It returns `{ low, soldOut }` with ONE query and without loading any size rows into JavaScript.
+
+```
+countStockAttention(req.db)  ->  { low: 3, soldOut: 1 }
+```
+
+### Which products count
+| Product | Counted? | Why |
+|---|---|---|
+| active, total 1 to 3 | **low** | needs restocking soon |
+| active, total 0 | **soldOut** | gone |
+| active, total 4 or more | no | healthy |
+| draft or archived | no | not on sale, so empty is not an emergency |
+| removed (`deleted_at` set) | no | gone from the shop |
+| active but no size rows | no | "stock not tracked": uncounted, not empty |
+| removed sizes of an active product | not added to its total | same rule as the list |
+
+### The SQL, line by line
+- **Inner query:** one row per product. `SUM(GREATEST(v.stock, 0))` adds that product's sizes (`GREATEST` mirrors `Math.max(0, n)` in `shapeStockSummaries`, so a bad negative can never lower a total). It joins `products` so only active, non-removed products count, and `v.deleted_at IS NULL` skips removed sizes. `GROUP BY v.product_id` is what makes it one row per product.
+- **Outer query:** `COUNT(*) FILTER (WHERE ...)` counts only the rows matching a condition. `total <= 0` is sold out; `total > 0 AND total <= $1` is low.
+- `$1` is `LOW_STOCK_AT` (3), passed as a parameter, never typed into the SQL.
+- Postgres returns `COUNT` as text (`"3"`), so the function converts with `Number(...)`.
+
+### Why the rule is written twice, and how it is kept honest
+For a single page, the label comes from `utils/stockLabel.js`. The dashboard looks at EVERY product, which could be thousands of rows, so the database adds up instead. That means "0 is sold out, 1 to 3 is low" exists in JavaScript and in SQL. The threshold is shared (parameter `$1`), and **`tests/dashboard.stock.test.js` test 1 compares the SQL against `stockLabel()` for every total from 0 to 6**. If anyone changes the rule in one place only, that test fails (checked: making the SQL band one smaller fails exactly that test).
+
+### Danger and common mistakes
+- Do not type the number 3 into the SQL. Use the parameter.
+- Do not remove `p.status = 'active'`: drafts would make the number scary and wrong.
+- Do not count products with no size rows: that would make every old product look sold out.
+
+### Reuse
+Any "how many things need attention" badge: count with `FILTER` in one query, share the threshold as a parameter, and add one parity test against the JavaScript rule.
+

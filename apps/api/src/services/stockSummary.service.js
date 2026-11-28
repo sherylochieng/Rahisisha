@@ -84,9 +84,11 @@
 //   NOT_TRACKED            = THE "NEVER COUNTED" STICKER: what a product with no sizes shows.
 //   shapeStockSummaries    = THE ADDING MACHINE: rows in, one total and label per product out.
 //   readStockSummaries     = THE ERRAND: one trip to the database, then the machine.
+//   countStockAttention    = (Batch 4c-3a2) THE MORNING WALK ROUND THE SHOP: how many on-sale
+//                            products are running low or sold out, for the dashboard card.
 // =============================================================================
 
-import { productStockLabel } from '../utils/stockLabel.js';
+import { productStockLabel, LOW_STOCK_AT } from '../utils/stockLabel.js';
 
 // What a product with no size rows looks like. Frozen so nobody can change it by accident
 // (it is shared by every product that has no sizes).
@@ -143,4 +145,52 @@ export async function readStockSummaries(db, productIds) {
   );
 
   return shapeStockSummaries(rows);
+}
+
+// -----------------------------------------------------------------------------
+// countStockAttention(db)   (Batch 4c-3a2: the dashboard's "needs restocking" card)
+//
+//   Real life: every morning the owner walks round the shop and asks two questions:
+//   "How many things are nearly gone?" and "How many are gone?". This answers both
+//   with ONE query, without fetching a single size row into JavaScript.
+//
+//   Returns { low: number, soldOut: number }.
+//
+//   WHICH PRODUCTS COUNT
+//     - status = 'active' only. A draft or archived product is not on sale, so being
+//       empty is not an emergency. (A sold-out draft would just make the number scary.)
+//     - not removed (deleted_at IS NULL).
+//     - it must have at least one live size row. A product with NO size rows is "stock
+//       not tracked" and is never counted (it is not empty, it is uncounted).
+//
+//   WHY THE LABEL RULE IS REPEATED IN SQL (and how we keep it honest)
+//     For ONE page of products, readStockSummaries fetches the rows and the label comes
+//     from stockLabel.js (single source of truth). The dashboard looks at EVERY product
+//     in the shop, which could mean thousands of rows, so here the adding up is done by
+//     the database. The threshold is NOT written as a number in the SQL: it is passed in
+//     as $1 from LOW_STOCK_AT, so changing the constant changes both places. And a test
+//     (tests/dashboard.stock.test.js, "SQL agrees with stockLabel") checks every total from
+//     0 to 6 against stockLabel(), so if the two rules ever drift apart the build fails.
+// -----------------------------------------------------------------------------
+export async function countStockAttention(db) {
+  const { rows } = await db.query(
+    // The inner query makes ONE row per product: its total stock (never negative).
+    // GREATEST(v.stock, 0) mirrors Math.max(0, n) in shapeStockSummaries.
+    // The outer query counts how many of those totals fall in each band.
+    //   COUNT(*) FILTER (WHERE ...) = "count only the rows that match this condition".
+    `SELECT COUNT(*) FILTER (WHERE t.total <= 0)                  AS sold_out,
+            COUNT(*) FILTER (WHERE t.total > 0 AND t.total <= $1) AS low
+       FROM (
+             SELECT SUM(GREATEST(v.stock, 0)) AS total
+               FROM product_variants v
+               JOIN products p ON p.id = v.product_id
+              WHERE v.deleted_at IS NULL
+                AND p.deleted_at IS NULL
+                AND p.status = 'active'
+              GROUP BY v.product_id
+            ) t`,
+    [LOW_STOCK_AT]
+  );
+  // COUNT comes back from Postgres as text ("3"), so turn it into a real number.
+  return { low: Number(rows[0].low), soldOut: Number(rows[0].sold_out) };
 }
