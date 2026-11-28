@@ -1,0 +1,381 @@
+// =============================================================================
+// FILE: apps/web/src/components/owner/SizesTable.js   (Week 30 Day 3, Batch 4c-3b)
+// =============================================================================
+//
+// WHY THIS FILE EXISTS
+//   The inside of card 3, "Sizes, colours and stock". The owner switches on "This comes in
+//   different sizes or colours", names the two choices (for example Size and Pattern), and
+//   types one row for each combination with how many she has. If the product has nothing to
+//   choose, she types one number instead.
+//
+// WHY IMPORTANT
+//   This is the first time an owner can enter sizes and stock at all. If it is confusing,
+//   she will not use it and every shop page stays without sizes. So it shows, next to every
+//   row, the exact words BUYERS will see ("In stock", "Only 2 left", "Sold out"), and it
+//   explains in plain sentences that buyers never see her exact numbers.
+//
+// DANGER
+//   1. It is a CONTROLLED component: it holds NO state of its own. It receives `sizes` and
+//      hands back a new object through onChange. Never keep a second copy of the rows here,
+//      or the form and the table will disagree.
+//   2. Rows are keyed by `row.key` (stable) and never by their position. Keying by position
+//      makes React reuse the wrong input when a row in the middle is removed, so typed text
+//      jumps to the wrong row.
+//   3. The columns' names are real inputs. If the second name is empty, the second column is
+//      switched off (its inputs vanish) and its values are not saved.
+//   4. This file only draws and edits. Checking (validateSizes) and saving (sizesToBody) are in
+//      lib/sizesTable.js, which has tests. Do not copy those rules here.
+//
+// WHAT IT SOLVES
+//   Props:
+//     sizes     the table state (see lib/sizesTable.js)
+//     onChange  (nextSizes) => void
+//     errors    { option1Name?, option2Name?, general?, plainStock?, rows: { [key]: {...} } }
+//     disabled  true while the form is saving
+//
+// SYSTEM DESIGN PRINCIPLE
+//   "Dumb view, smart logic": the view renders state and reports edits; the rules are elsewhere.
+//   One layout for every screen: a header row and one grid per row on a computer; each row
+//   becomes a small stacked block on a phone (the same inputs, no duplicates).
+//
+// RULES
+//   1. Switching options ON for the first time adds one blank row.
+//   2. Switching options OFF keeps the rows in memory (so switching back brings them back) but
+//      they are not saved while it is off.
+//   3. "Add another" stops at 30 rows (the API limit).
+//   4. Every input has an accessible name ("Size, row 2"). On a phone the visible label is
+//      shown above the input; on a computer the header row acts as the label.
+//   5. The row's status chip uses words AND colour (colour is never the only signal).
+//
+// PRACTICAL EXAMPLE
+//   Mama Njeri names the columns Size and Pattern, adds S Floral 3, S Kitenge 0, M Floral 6.
+//   The chips say "Only 3 left", "Sold out", "In stock", and the footer says "9 items in total".
+//
+// DECISIONS (and what we rejected)
+//   - The two column NAMES sit in a small block above the table, not inside the header cells
+//     like the first mockup, because a header cell cannot hold an input on a narrow phone.
+//   - Rejected: a real <table> plus a second phone layout. Two layouts would double every
+//     change. One CSS grid that reshapes itself does the job.
+//   - Rejected: dropdowns for size. Owners sell "3XL", "Free size", "Kids 6": free text fits.
+//
+// WHERE USED
+//   components/owner/ProductForm.js (inside card 3).
+//
+// TRADEOFFS
+//   + One layout, easy to test, fully keyboard friendly.
+//   - On a phone each row takes more height than a spreadsheet row. Tapping is easier though.
+//
+// HOW TO USE
+//   <SizesTable sizes={sizes} onChange={setSizes} errors={sizeErrors} disabled={loading} />
+//
+// =============================================================================
+// PIECE BY PIECE
+//   toggle()        = THE "DIFFERENT SIZES?" SWITCH ON THE COUNTER.
+//   update(patch)   = CHANGE ONE THING ON THE TABLE (like a name) AND KEEP THE REST.
+//   updateRow(...)  = CHANGE ONE LINE OF THE ORDER FORM, FOUND BY ITS KEY.
+//   addRow/removeRow= ADD OR TEAR OFF A LINE.
+//   GRID_WITH_2 / GRID_WITH_1 = THE COLUMN WIDTHS ON A COMPUTER (with or without the second choice).
+//   Cell            = ONE LABELLED BOX: label, input, error. Used for every cell so they all behave alike.
+// =============================================================================
+
+'use client';
+
+import { FieldError, inputClass } from '../shared/formParts';
+import {
+  MAX_ROWS,
+  newRow,
+  rowStatus,
+  sizesTotal,
+} from '../../lib/sizesTable';
+
+// Column widths from the `md` breakpoint up. With a second choice: 6 columns; without: 5.
+// choice1 | choice2 | stock | price | buyers see | remove
+const GRID_WITH_2 = 'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_90px_110px_140px_auto]';
+const GRID_WITH_1 = 'md:grid-cols-[minmax(0,1.4fr)_90px_110px_140px_auto]';
+
+// Colour per status tone (words always shown as well).
+const CHIP_TONES = {
+  ok: 'bg-green-100 text-green-800',
+  low: 'bg-amber-100 text-amber-800',
+  out: 'bg-red-100 text-red-800',
+};
+
+// One labelled input with its error. `labelText` is shown above the input on a phone and is
+// visually hidden on a computer (the header row names the column there), but it is ALWAYS the
+// input's accessible name.
+function Cell({ id, labelText, value, onChange, disabled, error, placeholder, inputMode, width }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1 block text-xs font-semibold text-gray-600 md:sr-only">
+        {labelText}
+      </label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        disabled={disabled}
+        placeholder={placeholder}
+        inputMode={inputMode}
+        aria-invalid={error ? 'true' : 'false'}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`${inputClass(error)} min-h-[40px] py-2 ${width ?? ''}`}
+      />
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
+
+export default function SizesTable({ sizes, onChange, errors = { rows: {} }, disabled = false }) {
+  const rowErrors = errors.rows ?? {};
+  const name1 = sizes.option1Name.trim() || 'Choice';
+  const name2 = sizes.option2Name.trim();     // '' = no second choice
+  const hasSecond = name2 !== '';
+
+  // Merge a small change into the table state and report it.
+  function update(patch) {
+    onChange({ ...sizes, ...patch });
+  }
+
+  // The switch. First time ON: start with one blank row so there is something to type into.
+  function toggle() {
+    if (sizes.hasOptions) {
+      update({ hasOptions: false });
+    } else {
+      update({ hasOptions: true, rows: sizes.rows.length === 0 ? [newRow()] : sizes.rows });
+    }
+  }
+
+  function updateRow(key, patch) {
+    update({ rows: sizes.rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) });
+  }
+
+  function addRow() {
+    if (sizes.rows.length >= MAX_ROWS) return;
+    update({ rows: [...sizes.rows, newRow()] });
+  }
+
+  function removeRow(key) {
+    update({ rows: sizes.rows.filter((r) => r.key !== key) });
+  }
+
+  const on = sizes.hasOptions;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* THE SWITCH */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span id="has-options-label" className="text-sm font-semibold text-gray-800">
+          This comes in different sizes or colours
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-labelledby="has-options-label"
+          onClick={toggle}
+          disabled={disabled}
+          className={`relative h-[26px] w-11 shrink-0 rounded-full transition-colors ${
+            on ? 'bg-brand-orange' : 'bg-gray-400'
+          }`}
+        >
+          {/* The round knob slides left/right (3px or 21px from the left). */}
+          <span
+            className={`absolute top-[3px] h-5 w-5 rounded-full bg-white transition-all ${
+              on ? 'left-[21px]' : 'left-[3px]'
+            }`}
+          />
+        </button>
+      </div>
+
+      {on ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm leading-relaxed text-gray-600">
+            Add one row for each choice a buyer can pick, and say how many you have. You can
+            change the column names, for example to &quot;Pattern&quot;.
+          </p>
+
+          {/* THE TWO COLUMN NAMES */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="option1-name" className="mb-1 block text-sm font-semibold text-gray-800">
+                Name of the first choice
+              </label>
+              <input
+                id="option1-name"
+                value={sizes.option1Name}
+                onChange={(e) => update({ option1Name: e.target.value })}
+                disabled={disabled}
+                maxLength={30}
+                aria-invalid={errors.option1Name ? 'true' : 'false'}
+                aria-describedby={errors.option1Name ? 'option1-name-error' : undefined}
+                className={inputClass(errors.option1Name)}
+                placeholder="Size"
+              />
+              <FieldError id="option1-name-error" message={errors.option1Name} />
+            </div>
+            <div>
+              <label htmlFor="option2-name" className="mb-1 block text-sm font-semibold text-gray-800">
+                Name of the second choice <span className="font-normal text-gray-600">(optional)</span>
+              </label>
+              <input
+                id="option2-name"
+                value={sizes.option2Name}
+                onChange={(e) => update({ option2Name: e.target.value })}
+                disabled={disabled}
+                maxLength={30}
+                aria-invalid={errors.option2Name ? 'true' : 'false'}
+                aria-describedby={errors.option2Name ? 'option2-name-error' : undefined}
+                className={inputClass(errors.option2Name)}
+                placeholder="Colour or print"
+              />
+              <FieldError id="option2-name-error" message={errors.option2Name} />
+              <p className="mt-1 text-xs text-gray-500">Only sizes? Leave this empty.</p>
+            </div>
+          </div>
+
+          {/* THE ROWS. The header row shows only on a computer (on a phone every cell has its own label). */}
+          <div className="flex flex-col gap-3">
+            <div
+              className={`hidden gap-2 px-3 text-xs font-bold text-gray-700 md:grid ${
+                hasSecond ? GRID_WITH_2 : GRID_WITH_1
+              }`}
+              aria-hidden="true"
+            >
+              <span>{name1}</span>
+              {hasSecond && <span>{name2}</span>}
+              <span>Stock</span>
+              <span>Price if different</span>
+              <span>Buyers see</span>
+              <span />
+            </div>
+
+            {sizes.rows.map((row, index) => {
+              const e = rowErrors[row.key] ?? {};
+              const status = rowStatus(row);
+              const n = index + 1;
+              const base = `row-${row.key}`;
+              return (
+                <div
+                  key={row.key}
+                  // Phone: a small bordered block with 2 columns. Computer: one aligned line.
+                  className={`grid grid-cols-2 gap-2 rounded-lg border border-gray-200 p-3 md:items-start md:rounded-none md:border-0 md:border-t md:px-3 md:pt-3 ${
+                    hasSecond ? GRID_WITH_2 : GRID_WITH_1
+                  }`}
+                >
+                  <Cell
+                    id={`${base}-o1`}
+                    labelText={`${name1}, row ${n}`}
+                    value={row.option1Value}
+                    onChange={(v) => updateRow(row.key, { option1Value: v })}
+                    disabled={disabled}
+                    error={e.option1Value}
+                    placeholder={name1 === 'Size' ? 'S' : ''}
+                  />
+                  {hasSecond && (
+                    <Cell
+                      id={`${base}-o2`}
+                      labelText={`${name2}, row ${n}`}
+                      value={row.option2Value}
+                      onChange={(v) => updateRow(row.key, { option2Value: v })}
+                      disabled={disabled}
+                      error={e.option2Value}
+                    />
+                  )}
+                  <Cell
+                    id={`${base}-stock`}
+                    labelText={`Stock, row ${n}`}
+                    value={row.stock}
+                    onChange={(v) => updateRow(row.key, { stock: v })}
+                    disabled={disabled}
+                    error={e.stock}
+                    inputMode="numeric"
+                    placeholder="0"
+                  />
+                  <Cell
+                    id={`${base}-price`}
+                    labelText={`Price if different, row ${n}`}
+                    value={row.price}
+                    onChange={(v) => updateRow(row.key, { price: v })}
+                    disabled={disabled}
+                    error={e.price}
+                    inputMode="decimal"
+                    placeholder="Same"
+                  />
+
+                  {/* WHAT BUYERS WILL SEE for this row */}
+                  <div className="col-span-1 flex min-h-[40px] items-center md:min-h-[40px]">
+                    {status && (
+                      <span
+                        className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${CHIP_TONES[status.tone]}`}
+                      >
+                        {status.text}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="col-span-1 flex items-center justify-end md:min-h-[40px]">
+                    <button
+                      type="button"
+                      onClick={() => removeRow(row.key)}
+                      disabled={disabled}
+                      aria-label={`Remove row ${n}`}
+                      className="min-h-[40px] px-2 text-sm font-medium text-red-700 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <FieldError id="sizes-general-error" message={errors.general} />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={addRow}
+              disabled={disabled || sizes.rows.length >= MAX_ROWS}
+              className="min-h-[44px] rounded-lg border border-brand-navy bg-white px-4 text-sm font-semibold text-brand-navy hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Add another
+            </button>
+            <span className="text-sm text-gray-600" aria-live="polite">
+              {sizesTotal(sizes)} items in total
+            </span>
+          </div>
+
+          <p className="text-sm leading-relaxed text-gray-600">
+            Buyers see &quot;In stock&quot;, &quot;Only 2 left&quot; or &quot;Sold out&quot;. They never see your exact numbers.
+            For now, you update the numbers yourself. Updating them automatically after M-Pesa payments is coming soon.
+          </p>
+        </div>
+      ) : (
+        // NO OPTIONS: one number is enough.
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <label htmlFor="plain-stock" className="mb-1 block text-sm font-semibold text-gray-800">
+              Items in stock
+            </label>
+            <input
+              id="plain-stock"
+              value={sizes.plainStock}
+              onChange={(e) => update({ plainStock: e.target.value })}
+              disabled={disabled}
+              inputMode="numeric"
+              aria-invalid={errors.plainStock ? 'true' : 'false'}
+              aria-describedby={errors.plainStock ? 'plain-stock-error' : undefined}
+              className={`${inputClass(errors.plainStock)} w-32`}
+              placeholder="12"
+            />
+            <FieldError id="plain-stock-error" message={errors.plainStock} />
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-gray-600">
+            Nothing to choose, so one number is enough. For example a tote bag, a bottle of oil or a
+            bag of cereal. Leave it empty if you do not want to count this product.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
