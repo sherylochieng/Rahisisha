@@ -114,3 +114,53 @@ Proved by `tests/isolation/storefront.cross-tenant.test.js` (tests 1 to 5, 8 to 
 ## ADDED IN BATCH 4b (Week 30 Day 3)
 
 The public shop answer now also carries the shop's town and description (null when empty), read with readPublicCard. The owner's WhatsApp number is never included. Nothing removed.
+
+## ADDED IN WEEK 30 DAY 3 (Batch 4c-2b): SIZES AND STOCK LABELS ON EVERY PRODUCT
+
+### What changed and why
+The public page now says which sizes or options each product comes in and whether each one is available. Before this, a shopper could not tell "Sold out" from "In stock", and a product with sizes was just a name and a price.
+
+### The two new fields on every product
+| Field | Example | Meaning |
+|---|---|---|
+| `stock_label` | `"low"` | One word for the whole product: `in_stock`, `low` or `sold_out`. For the badge on the product card |
+| `options` | see below | The option names and each size with its own label. For the size chips |
+
+```json
+{
+  "id": "...", "name": "Wrap dress", "price_cents": 250000, "image_url": null,
+  "stock_label": "in_stock",
+  "options": {
+    "option1_name": "Size", "option2_name": "Pattern",
+    "variants": [
+      { "id": "...", "option1_value": "S", "option2_value": "Floral",  "price_cents": null, "stock_label": "low",      "left": 3 },
+      { "id": "...", "option1_value": "S", "option2_value": "Kitenge", "price_cents": null, "stock_label": "sold_out", "left": null },
+      { "id": "...", "option1_value": "M", "option2_value": "Floral",  "price_cents": null, "stock_label": "in_stock", "left": null }
+    ]
+  }
+}
+```
+A product with no sizes returns `stock_label: "in_stock"` and `options: { option1_name: null, option2_name: null, variants: [] }`. That means "stock is not tracked", so every product that existed before keeps working.
+
+### The new steps in the code (piece by piece)
+1. **Import `readPublicOptions`** from `services/storefrontOptions.service.js`. The label rules live there and in `utils/stockLabel.js`, not here (DRY: one place to change them).
+2. **Step 4b: one read for the whole page.** `readPublicOptions(req.db, page.map(p => p.id))` asks the database ONE question for all products on the page. Real life: the assistant reads the size tags of the whole rail in one walk. If this were inside the `map`, a 24-product page would make 24 trips (the N+1 slowdown).
+3. **`NO_OPTIONS`**: the answer used when a product has no entry in the Map (no sizes, or it vanished between the two queries). It says "in stock, no sizes", the same as an untracked product.
+4. **Step 5: the new product shape.** `const { stock_label, ...options } = optionsById.get(p.id) ?? NO_OPTIONS;` splits the service answer: `stock_label` goes to the top of the product, the rest (names and variants) becomes `options`. The product is still rebuilt field by field, so a new database column can never leak by accident.
+
+### Security notes
+- The raw stock number is never read into the answer: the service returns labels, and `left` only when the label is `low` (3 or fewer).
+- Reads go through `req.db` (locked to the shop), so another shop's sizes cannot appear even if an id were wrong.
+- Removed sizes and removed products are filtered in SQL.
+
+### Performance notes
+Adds exactly ONE extra query per page, however many products are on it (maximum 48).
+
+### Common mistakes
+- Adding `stock` to `options` "because the page might want it". Test 12 will fail (it checks for the word `"stock"` and for the real numbers).
+- Moving `readPublicOptions` inside the `map` (N+1).
+- Forgetting that a product with no sizes must still show `in_stock`.
+
+### Proved by
+`tests/isolation/storefront.cross-tenant.test.js`: test 3 (the agreed field list), 12 (labels only, no real numbers), 13 (no sizes and zero stock) and 14 (shop B shows none of shop A's sizes).
+

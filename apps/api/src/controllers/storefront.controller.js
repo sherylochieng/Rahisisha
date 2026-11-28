@@ -115,6 +115,8 @@ import {
 // (Batch 4a-1) everything about aisles lives in the categories service
 import { isCategorySlug, listShopCategories } from '../services/categories.service.js';
 import { readPublicCard } from '../services/shopProfile.service.js';
+// (Batch 4c-2b) sizes/options and stock LABELS for strangers (never raw stock numbers)
+import { readPublicOptions } from '../services/storefrontOptions.service.js';
 
 export async function getStorefront(req, res) {
   // 1. How many products per page (1 to 48, default 24)
@@ -173,16 +175,37 @@ export async function getStorefront(req, res) {
   const last = page[page.length - 1];
   const nextCursor = hasMore ? encodeCursor(last.cursor_ts, last.id) : null;
 
-  // 5. Only the five fields a stranger may see.
+  // 4b. (Batch 4c-2b) The sizes/options of every product on THIS page, read with ONE
+  //     query for the whole page (never one query per product: that would be 24
+  //     trips for a 24-product page). Real life: the shop assistant reads the size
+  //     tags of the whole rail in one walk, not one dress at a time.
+  //     Returns a Map: product id -> { option1_name, option2_name, stock_label, variants }.
+  //     Only LABELS come out (in_stock / low / sold_out), plus "left" when low.
+  //     Raw stock numbers never reach this file's answer.
+  const optionsById = await readPublicOptions(req.db, page.map((p) => p.id));
+
+  // What a product with no sizes looks like: "stock not tracked", counts as available.
+  // This also covers the rare race where a product vanished between the two queries.
+  const NO_OPTIONS = { option1_name: null, option2_name: null, stock_label: 'in_stock', variants: [] };
+
+  // 5. Only the fields a stranger may see.
   //    image_url is the product photo address (null when the owner added no
   //    photo). Real life: the picture in the shop window, safe for any passer-by.
-  const products = page.map((p) => ({
-    id: p.id,
-    name: p.name,
-    description: p.description,
-    price_cents: p.price_cents,
-    image_url: p.image_url,
-  }));
+  //    (Batch 4c-2b) stock_label is the ONE word for the whole product (in_stock,
+  //    low, sold_out) for the badge on the card. options holds the names and the
+  //    sizes with their own labels, for the chips on the product.
+  const products = page.map((p) => {
+    const { stock_label, ...options } = optionsById.get(p.id) ?? NO_OPTIONS;
+    return {
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price_cents: p.price_cents,
+      image_url: p.image_url,
+      stock_label,
+      options,
+    };
+  });
 
   // 6. The aisles THIS shop actually uses (so the page can show filter buttons only
   //    for aisles that have something in them). Still locked to this shop by req.db.
