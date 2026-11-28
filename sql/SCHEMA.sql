@@ -43,6 +43,9 @@
 --      created at the END of this file because it points at tenants and audit_logs)
 --  30. categories + products.category_id (migration 032, Week 30 Day 3, Batch 4a-1;
 --      at the END of this file because it changes products)
+--  31. variant options (migration 034, Week 30 Day 3, Batch 4c-1: product option
+--      names, product_variants.option1_value / option2_value, one unique index and
+--      the length/stock limits; written directly into tables 5 and 6 above)
 -- =============================================================
 
 
@@ -180,9 +183,16 @@ CREATE TABLE IF NOT EXISTS products (
   price_cents INTEGER     NOT NULL CHECK (price_cents >= 0),
   status      TEXT        NOT NULL DEFAULT 'draft'
                           CHECK (status IN ('draft', 'active', 'archived')),
+  option1_name TEXT,                  -- migration 034: what choice 1 is called, "Size"
+  option2_name TEXT,                  -- migration 034: what choice 2 is called, "Pattern"
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  deleted_at  TIMESTAMPTZ          -- soft delete
+  deleted_at  TIMESTAMPTZ,         -- soft delete
+  CONSTRAINT products_option_names_chk CHECK (
+    (option1_name IS NULL OR char_length(option1_name) BETWEEN 1 AND 30)
+    AND (option2_name IS NULL OR char_length(option2_name) BETWEEN 1 AND 30)
+    AND (option2_name IS NULL OR option1_name IS NOT NULL)
+  )
 );
 
 CREATE UNIQUE INDEX products_tenant_sku_unique
@@ -208,19 +218,32 @@ CREATE TABLE IF NOT EXISTS product_variants (
   id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id     UUID        NOT NULL REFERENCES tenants(id)  ON DELETE CASCADE,
   product_id    UUID        NOT NULL REFERENCES products(id) ON DELETE CASCADE,
-  size          TEXT,
-  colour        TEXT,
+  option1_value TEXT,                     -- migration 034 (was "size"): "M"
+  option2_value TEXT,                     -- migration 034 (was "colour"): "Floral"
   measurements  TEXT,                     -- "Bust 36, Waist 28"
   price_cents   INTEGER,                  -- NULL = use product base price
   stock         INTEGER     NOT NULL DEFAULT 0 CHECK (stock >= 0),
   sku           TEXT,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  deleted_at    TIMESTAMPTZ
+  deleted_at    TIMESTAMPTZ,
+  CONSTRAINT variants_option_values_chk CHECK (
+    (option1_value IS NULL OR char_length(option1_value) BETWEEN 1 AND 30)
+    AND (option2_value IS NULL OR char_length(option2_value) BETWEEN 1 AND 30)
+    AND (option2_value IS NULL OR option1_value IS NOT NULL)
+  ),
+  CONSTRAINT variants_stock_max_chk CHECK (stock <= 100000),
+  CONSTRAINT variants_price_chk CHECK (price_cents IS NULL OR price_cents >= 0)
 );
 
-CREATE UNIQUE INDEX variants_product_size_colour_unique
-  ON product_variants (product_id, size, colour) WHERE deleted_at IS NULL;
+-- One row per choice: capitals do not matter, and an empty value counts as one value.
+CREATE UNIQUE INDEX variants_product_options_unique
+  ON product_variants (
+    product_id,
+    lower(coalesce(option1_value, '')),
+    lower(coalesce(option2_value, ''))
+  )
+  WHERE deleted_at IS NULL;
 CREATE INDEX variants_product_idx
   ON product_variants (product_id) WHERE deleted_at IS NULL;
 CREATE INDEX variants_tenant_idx
