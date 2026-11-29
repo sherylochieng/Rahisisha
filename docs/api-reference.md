@@ -537,3 +537,32 @@ curl http://localhost:3000/v1/storefront/test-duka
 **202 on pay** means "I have sent the prompt to the phone", like a waiter who has taken your order to the kitchen. The food (the paid order) only arrives when Safaricom calls back.
 
 **The 200 to Safaricom for everything** is a receptionist who says "received, thank you" to every courier, so nobody can learn which parcels belong here.
+
+## 7b. Marketplace (no login) , added Week 30 Day 3
+
+All three are **Auth: none**, read-only, limited to 120 requests per minute per address (`429` with `Retry-After`), and cached for 60 seconds (`Cache-Control: public, max-age=60, stale-while-revalidate=300`). They show only products that are active, not deleted, switched on for the marketplace, not taken down by head office, not sold out, from shops that are active, opted in and not taken down. Never returned: SKU, description, exact stock, shop id, WhatsApp number.
+
+### GET /v1/marketplace/products
+
+Query (all optional): `q` (search product or shop name, max 60), `category` (slug), `shop` (slug), `town`, `sort` (`newest` default, `price_asc`, `price_desc`), `limit` (1 to 40, default 24), `cursor` (from `nextCursor`; only valid for the same `sort`).
+
+```bash
+curl "http://localhost:3000/v1/marketplace/products?category=clothing&sort=price_asc&limit=12"
+```
+
+```json
+{ "data": { "products": [ { "id": "uuid", "name": "Blue dress", "price_cents": 250000, "image_url": null,
+    "stock_label": "in_stock", "category": { "slug": "clothing", "name": "Clothing" },
+    "shop": { "name": "Alpha Fashions", "slug": "alpha", "town": "Kitengela", "verified": true } } ],
+  "nextCursor": null }, "error": null }
+```
+
+`stock_label` is `in_stock` or `low`, never a number. Errors: `400 {"error":{"code":"validation","message":"Invalid filters","details":{"limit":"Use a number from 1 to 40"}}}`; `429 rate_limited`.
+
+### GET /v1/marketplace/categories
+
+Categories that have at least one listed product: `[{ "slug": "clothing", "name": "Clothing", "count": 12 }]`.
+
+### GET /v1/marketplace/shops
+
+Query: `limit` (1 to 24, default 12). Shops with at least one listed product, newest listing first: `[{ "name", "slug", "town", "short_description", "verified", "product_count" }]`. Errors: `400` for a bad limit.
