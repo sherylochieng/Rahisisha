@@ -28,3 +28,7 @@ Fixed paths go above parameter paths (`/:id`). Wrap every handler in `asyncHandl
 
 ## HOW TO USE
 Add new fixed paths above `/:id`.
+
+---
+## ADDED (Week 30 Day 3, Products page, step 1)
+`GET /v1/products/summary` now points at `getProductCounts` (the numbers for the filter pills). It sits ABOVE `/:id`, like `/categories`, because Express reads routes top to bottom and `/:id` would otherwise treat the word `summary` as a product id and answer 404. Test 1 of [products.listing.test.js](../../tests/products.listing.test.md) guards this. See [productCounts.service.js](../services/productCounts.service.md) and [products.controller.js](../controllers/products.controller.md).
