@@ -103,3 +103,6 @@ The panel appears only while open.
 
 ## 17. IF YOU ONLY READ THIS PART
 One list item with photo, words, two self-saving switches, six equal buttons, and the quick stock panel; all rules come from productsView and the hooks.
+
+## UPDATED (Week 30 Day 3, marketplace photo rule)
+The help line under the marketplace switch is written by `rowView` (see productsView guide). It now names the real conditions: the product switch, Visible to buyers, a photo, and the shop switch in Shop profile. The component itself did not change. The earlier wording "when the marketplace opens" in rule 3 is history.
