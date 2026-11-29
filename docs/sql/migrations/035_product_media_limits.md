@@ -60,3 +60,7 @@ Neon: back up first, then the same file with the owner connection. **Apply it to
 
 ## 13. REUSE IN FUTURE PROJECTS
 The pattern "put the limit in the database as a CHECK plus a UNIQUE index on (parent, position)" works for any "at most N ordered items per parent" rule: gallery images, checklist steps, pinned items. The backfill loop with `set_config` is the safe way to copy data in a table that has forced row level security.
+
+## Also written into sql/SCHEMA.sql (added after the first push)
+
+A migration only changes a database that already exists (your laptop, Neon). CI and `scripts/reset-db.sh` build a brand-new database from `sql/SCHEMA.sql` alone, so they never see migrations. Every migration that changes a table must therefore ALSO be written into SCHEMA.sql. Migration 035 first went out without that, and tests 14 and 15 in `photos.routes.test.js` failed on CI because the fresh database had no 4th-seat check and no unique seat rule. SCHEMA.sql now holds the same CHECK `product_media_position_range` and UNIQUE index `product_media_product_position_unique` right under table 7. The copy of old `image_url` values (the backfill) is NOT in SCHEMA.sql: a fresh database has no old products to copy. The policy count stays 27.
