@@ -114,6 +114,10 @@
  */
 import { queryStkStatus } from './daraja.service.js';
 import { credit } from './wallet.service.js';
+// (Batch 2, Week 30 Day 3) the SAME shared steps the M-Pesa callback uses: mark the order paid
+// (and take the stock), and release the hold when a payment failed.
+import { markOrderPaid } from './orderPayment.service.js';
+import { releaseOrderHold } from './stockReservation.service.js';
 
 // Undo a half-finished transaction. If the connection is already gone there is
 // nothing to undo, so a failure here is ignored.
@@ -144,13 +148,19 @@ export async function reconcileAttempt(db, attempt) {
   //    Mark it failed, but only if it is still pending (a callback may have got
   //    there first). No money moved, so nothing is credited.
   if (truth === 'failed') {
-    await db.query(
+    const failedRows = await db.query(
       `UPDATE payment_attempts
           SET status = 'failed', result_desc = 'not_paid_confirmed_by_query',
               updated_at = NOW()
-        WHERE id = $1 AND status = 'pending'`,
+        WHERE id = $1 AND status = 'pending'
+        RETURNING order_id`,
       [attempt.id]
     );
+    // (Batch 2) we changed it just now (a callback may have got there first): put the
+    // items back on the shelf, unless another payment for this order is still pending.
+    if (failedRows.rows && failedRows.rows[0]) {
+      await releaseOrderHold(db, failedRows.rows[0].order_id);
+    }
     return 'failed';
   }
 
@@ -217,14 +227,9 @@ export async function reconcileAttempt(db, attempt) {
 
     // Mark the order paid. It must change exactly one row, or we roll back
     // everything (a half-finished update leaks money).
-    const updated = await db.query(
-      `UPDATE orders SET status = 'paid', updated_at = NOW()
-        WHERE id = $1 AND status = 'created'`,
-      [row.order_id]
-    );
-    if (updated.rowCount !== 1) {
-      throw new Error('order could not be marked paid');
-    }
+    // (Batch 2) the shared step: marks the order paid (exactly one row, or it throws and
+    // everything rolls back, as before) AND takes the stock for what was sold.
+    await markOrderPaid(db, row.order_id);
 
     await db.query('COMMIT');
     return 'paid';

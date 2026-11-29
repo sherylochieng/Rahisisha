@@ -116,3 +116,8 @@ The line to Safaricom is down. The shopkeeper writes nothing and says 'I'll chec
 3. Use check-payment on the order. If it says paid, you are done.
 4. If an earlier payment exists for an already-paid order, it appears as `paid_but_order_not_open`. Refund that amount.
 5. Note it in `docs/incidents/` (see the 26 Nov 2026 example).
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+Both payment paths (callback and reconcile) now share `markOrderPaid` and `releaseOrderHold`, so stock changes in one place. A payment that arrives after the hold ended and the item sold: the order stays paid and `orders.stock_issue` is flagged; refund or restock by hand. Details: [orderPayment guide](../../apps/api/docs/src/services/orderPayment.service.md).
