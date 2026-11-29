@@ -540,7 +540,7 @@ curl http://localhost:3000/v1/storefront/test-duka
 
 ## 7b. Marketplace (no login) , added Week 30 Day 3
 
-All three are **Auth: none**, read-only, limited to 120 requests per minute per address (`429` with `Retry-After`), and cached for 60 seconds (`Cache-Control: public, max-age=60, stale-while-revalidate=300`). They show only products that are active, not deleted, switched on for the marketplace, not taken down by head office, not sold out, from shops that are active, opted in and not taken down. Never returned: SKU, description, exact stock, shop id, WhatsApp number.
+All three are **Auth: none**, read-only, limited to 120 requests per minute per address (`429` with `Retry-After`), and cached for 60 seconds (`Cache-Control: public, max-age=60, stale-while-revalidate=300`). They show only products that are active, not deleted, switched on for the marketplace, not taken down by head office, have a photo, not sold out, from shops that are active, opted in and not taken down. Never returned: SKU, description, exact stock, shop id, WhatsApp number.
 
 ### GET /v1/marketplace/products
 
