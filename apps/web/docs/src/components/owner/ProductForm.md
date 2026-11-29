@@ -133,3 +133,13 @@ The form now starts with **Photo**, then **Category**, then Name, Price, SKU, De
 **Removed:** the single `imageUrl` state, sending `imageUrl` in the product body, and the "imageUrl refused" branch (nothing sends `imageUrl` any more). No other field, rule or message was dropped.
 
 **Verified in a fake browser before delivery (30 checks):** the box shows "Choose photos" and "0 of 3"; a full board hides the add button; the cover label and Make cover buttons; Make cover and Remove change the list; two files upload one after another and both are kept; extra files beyond the free hooks are reported; wrong type and over 5 MB are refused before any upload; add with photos (POST then PUT in order, no `imageUrl`); add without photos (no photo call); add where photos fail (Edit with `?notice=photos`); edit with unchanged photos (PATCH only); edit after Make cover (PUT with the new order); edit where the API refuses a photo (stays with a reason); photos fail but sizes still saved; both fail (`?notice=photos,sizes`); an old product with only a cover still shows it and saving does not call the photo API.
+
+---
+
+## ADDED (Week 30 Day 3, Batch 4c-4): the price is passed to the sizes card
+
+**RELATED FILES (added):** [SizesTable.js](../../../../src/components/owner/SizesTable.js) ([guide](SizesTable.md)), [OptionsBuilder.js](../../../../src/components/owner/OptionsBuilder.js) ([guide](OptionsBuilder.md)), [optionsBuilder.js](../../../../src/lib/optionsBuilder.js) ([guide](../../lib/optionsBuilder.md)).
+
+**One change:** `<SizesTable ... productPrice={price} />`. `price` is the text in the Price box. The sizes card uses it to say "This product costs KES 160" and "Buyers pay KES 180". Saving is untouched: `sizesToBody`, the variants call and the stale-409 handling work exactly as before.
+
+**WHEN SOMETHING GOES WRONG (added):** "Buyers pay KES ?" on a row means the Price box is empty or not a price yet; type the product price first.

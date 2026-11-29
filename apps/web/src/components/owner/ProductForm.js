@@ -6,6 +6,15 @@
 // FILE: apps/web/src/components/owner/ProductForm.js
 // =============================================================================
 //
+// ADDED (Week 30 Day 3, Batch 4c-4): the sizes card now shows a tap screen
+//   One line changed in this file: <SizesTable ... productPrice={price} /> passes the product price
+//   (the text in the Price box) so card 3 can say "Buyers pay KES 180" and "this product costs KES 160".
+//   RELATED FILES (added):
+//     - apps/web/src/components/owner/SizesTable.js ....... receives productPrice and shows the tap screen
+//     - apps/web/src/components/owner/OptionsBuilder.js ... the tap screen
+//     - apps/web/src/lib/optionsBuilder.js ................ its rules
+//   Saving is unchanged: sizesToBody / saveVariants / the stale-409 handling work exactly as before.
+//
 // WHY THIS FILE EXISTS:
 // - The owner needs a way to add a product: a name, a price, an optional code
 //   (SKU), an optional description and a status
@@ -545,7 +554,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
 
         {/* CARD 3: SIZES, COLOURS AND STOCK (orange outline) */}
         <FormCard number={3} title="Sizes, colours and stock" tone="orange" showOnPhone={step === 3}>
-          <SizesTable sizes={sizes} onChange={setSizes} errors={sizeErrors} disabled={loading} />
+          <SizesTable sizes={sizes} onChange={setSizes} errors={sizeErrors} productPrice={price} disabled={loading} />
         </FormCard>
 
         {/* CARDS 4 AND 5: side by side on a computer. `contents` makes this wrapper vanish on a
