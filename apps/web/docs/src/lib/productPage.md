@@ -63,3 +63,18 @@ buyState(product, choices, 'v-m');   // { ok: true,  reason: null }
 ## ADDED IN THE SECOND STEP: `cardAction(product)`
 
 Decides the button on a shop card from what the owner entered: `'sold_out'` when the product word is `sold_out`; `'choose_size'` when the product has at least one NAMED size; otherwise `'add'`. Missing data gives a safe `'add'`, never a crash. Tested by 5 more tests in `productPage.test.mjs` (now 29). Used by `components/shop/CardAction.js`.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: size prices shown)
+**Related:** [orderLines guide](../../../../api/docs/src/utils/orderLines.md) (the server rule this mirrors) · [ProductBuyBox](../components/shop/ProductBuyBox.md) · [productPage.test.md](../../tests/productPage.test.md) · [ADR-0004](../../../../../capstone/adr/ADR-0004-safe-stock-at-payment.md)
+
+**Why:** the server now charges each size's own price, so the page must show the same price. Otherwise the shopper sees KES 160 and the M-Pesa prompt asks KES 180.
+**What:** `sizeChoices` keeps each size's `priceCents` (whole number or null). `priceFor(product, choice)`: the size's own price, else the product's (same rule as the server's `priceForLine`). `displayPrice(product, choice)`: the chosen size's price, or before choosing `{ cents: cheapest, from: true }` when sizes differ. `basketProduct` now carries the size's price into the basket.
+**Real life:** dress KES 2,500, size L KES 2,800: the card says "From KES 2,500", choosing L shows KES 2,800, and the basket and checkout show 2,800.
+**Keep equal:** if you change the price rule here, change `utils/orderLines.js` `priceForLine` too.
+**When something goes wrong:**
+| Symptom | Cause | Fix |
+|---|---|---|
+| Page price differs from the M-Pesa amount | The two rules drifted | Compare `priceFor` with `priceForLine` |
+| Basket line shows the old price | The line was added before this change and is saved on the phone | Remove it and add again |

@@ -22,6 +22,9 @@
 //   2. Never invent a price. The page shows the product's price only; the
 //      server re-reads the real price at checkout. (A different price for one
 //      size is part of the safe-stock feature, not this file.)
+//      (Batch 2, Week 30 Day 3) That feature has arrived: the page now shows the
+//      chosen size's own price (priceFor, displayPrice below). They must follow the
+//      same rule as the server's priceForLine.
 //   3. Never trust a photo index from outside: always clampIndex it.
 //
 // WHAT IT SOLVES
@@ -136,6 +139,9 @@ export function sizeChoices(options) {
       soldOut: v.stock_label === 'sold_out',
       // The count is only sent for the "low" label; anything else is null.
       left: v.stock_label === 'low' && Number.isInteger(v.left) ? v.left : null,
+      // (Batch 2, Week 30 Day 3) The size's OWN price in whole cents, or null when the owner
+      // left it empty ("same as the product"). Same rule as the server (orderLines.priceForLine).
+      priceCents: Number.isInteger(v.price_cents) ? v.price_cents : null,
     }))
     .filter((c) => c.label !== '');
 }
@@ -143,6 +149,30 @@ export function sizeChoices(options) {
 // The chosen chip, or null when nothing (or something unknown) is chosen.
 export function findChoice(choices, id) {
   return choices.find((c) => c.id === id) ?? null;
+}
+
+// 2a. WHAT PRICE DOES THE SHOPPER SEE? (Batch 2, Week 30 Day 3) ----------------
+
+// The price of the chosen size: its own price if the owner set one, otherwise the
+// product's. This is the SAME rule the server uses to charge (utils/orderLines.js
+// priceForLine). If you change one, change the other, or the page and the M-Pesa
+// prompt will ask for different amounts.
+// REAL LIFE: dress KES 2,500, size L set to KES 2,800: choosing L shows 2,800.
+export function priceFor(product, choice) {
+  return choice && Number.isInteger(choice.priceCents) ? choice.priceCents : product.price_cents;
+}
+
+// What the big price should say before a size is chosen.
+//   { cents, from: false }  every size costs the same (or there are no sizes)
+//   { cents, from: true }   sizes cost different amounts: show "From <cheapest>"
+// With a size chosen it is just that size's price.
+// REAL LIFE: the shop card says "From KES 2,500" when L is dearer, so nobody is surprised.
+export function displayPrice(product, choice) {
+  if (choice) return { cents: priceFor(product, choice), from: false };
+  const prices = sizeChoices(product?.options).map((c) => priceFor(product, c));
+  if (prices.length === 0) return { cents: product.price_cents, from: false };
+  const lowest = Math.min(...prices);
+  return { cents: lowest, from: prices.some((p) => p !== lowest) };
 }
 
 // 2b. WHICH BUTTON DOES THE SHOP CARD GET? ------------------------------------
@@ -205,7 +235,8 @@ export function basketProduct(product, choice) {
   return {
     id: product.id,
     name: product.name,
-    price_cents: product.price_cents,
+    // (Batch 2) The chosen size's price, so the basket and checkout show what will be charged.
+    price_cents: priceFor(product, choice),
     image_url: urls[0] ?? null,
     variantId: choice ? choice.id : null,
     variantLabel: choice ? choice.label : '',
