@@ -88,3 +88,15 @@ Cinema or event seats, hotel rooms, limited-edition drops, class places in a cou
 | `FOR UPDATE ... ORDER BY id` | Customers queue at the fitting room in numbered order, so nobody blocks each other in a circle. |
 | `confirmOrderStock` | At the till: take the dress off the rail and write it in the sales book. |
 | Flag `stock_issue` | A note on the receipt: "paid, but the dress was gone, call her". |
+
+
+---
+## FIX AFTER CI (Week 30 Day 3): the lock now has its own statement
+**What happened:** CI failed test 10 (two checkouts for the last item at the same moment: both got 201). In Postgres a statement reads the data as it was when the statement STARTED, even if it then waits for a lock. The lock and the count of held items were one statement, so the second shopper waited for the first, but still counted holds from before the first hold was saved.
+**Fix:** `readLineAvailability` with `forUpdate` first runs a statement that ONLY takes the locks (same id order), then a second statement counts stock and holds. The second statement starts after the wait, so it sees the first shopper's committed hold.
+**Real life:** take the fitting-room key first (wait in the queue if needed), and only THEN count the dresses left.
+**New test 21** makes that exact order of events happen every time (it failed on the old code on every run). The race test 10 had caught it only about 1 run in 12.
+**Rule to keep:** never put the lock and the availability count in the same statement.
+| Symptom | Cause | Fix |
+|---|---|---|
+| Race test 10 fails sometimes | Lock and count merged again into one query | Keep the lock in its own statement before the count (test 21 fails every time if you do this) |

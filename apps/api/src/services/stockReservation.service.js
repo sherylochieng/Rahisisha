@@ -199,12 +199,31 @@ const trackedLines = (lines) => lines.filter((l) => l.variantId);
 export async function readLineAvailability(db, variantIds, { forUpdate = false, excludeOrderId = null } = {}) {
   if (variantIds.length === 0) return new Map();
 
+  // (FIX, Week 30 Day 3, after CI caught it) THE LOCK GETS ITS OWN STATEMENT.
+  // Before, the lock and the count of held items were ONE statement. In Postgres a
+  // statement reads the data as it was when the statement STARTED, even if it then waits
+  // for a lock. So the second shopper waited for the first, but still counted holds as
+  // they were BEFORE the first shopper's hold was saved, and both got in (about 1 run in
+  // 12 in the race test). Now: statement 1 only takes the locks (waiting if needed).
+  // Statement 2 starts AFTER the wait, so it sees the first shopper's committed hold.
+  // REAL LIFE: first take the fitting-room key (wait in the queue if needed), and only
+  // THEN count the dresses left, never the other way round.
+  if (forUpdate) {
+    await db.query(
+      `SELECT v.id
+         FROM product_variants v
+        WHERE v.id = ANY($1::uuid[]) AND v.deleted_at IS NULL
+        ORDER BY v.id
+          FOR UPDATE OF v`,
+      [variantIds]
+    );
+  }
+
   const { rows } = await db.query(
     `SELECT v.id, v.stock, ${heldQtySql('v', '$2::uuid')} AS held
        FROM product_variants v
       WHERE v.id = ANY($1::uuid[]) AND v.deleted_at IS NULL
-      ORDER BY v.id
-      ${forUpdate ? 'FOR UPDATE OF v' : ''}`,
+      ORDER BY v.id`,
     [variantIds, excludeOrderId]
   );
 
