@@ -1,0 +1,189 @@
+// ═══════════════════════════════════════════════════════════
+// FILE: apps/web/src/app/shop/[slug]/p/[id]/page.js
+// ═══════════════════════════════════════════════════════════
+//
+// WHY THIS FILE EXISTS
+//   The public PRODUCT PAGE: what a shopper sees after tapping a card on a
+//   shop page. Big photo with small thumbnails, name, price, sizes, Buy now /
+//   Add to basket, and the description behind "More details".
+//   Address: /shop/<shop>/p/<product id>.
+//
+// WHY IMPORTANT
+//   This is the page that turns looking into buying. It is also the page a
+//   seller shares on WhatsApp for one item, so it must load fast and make
+//   sense to a stranger who has never seen the shop.
+//
+// DANGER
+//   1. This page is PUBLIC. It only shows what the API sends (active products,
+//      stock WORDS, no raw stock numbers). Never add a field here that the API
+//      does not already treat as public.
+//   2. A missing product must be a clean "not found" page, not an error. A
+//      draft, a removed product, a made-up id and another shop's product all
+//      look the same to the stranger (the API answers the same 404).
+//   3. Never show the owner's phone. The API does not send it; do not add it.
+//
+// WHAT IT SOLVES
+//   - A server-drawn page (fast, shareable, readable by link previews).
+//   - Its own title and description for the browser tab and WhatsApp previews.
+//   - The interactive bits (photos, sizes, buttons) are small client
+//     components; the page itself stays a server component.
+//
+// SYSTEM DESIGN PRINCIPLE
+//   Server component for data and structure, small client components for the
+//   interaction ("islands"). Separation of concerns: this file FETCHES and
+//   LAYS OUT; ProductGallery draws photos; ProductBuyBox owns the buying
+//   decision; lib/productPage.js owns the rules.
+//
+// RULES
+//   1. A null product from the API becomes notFound() (the friendly 404).
+//   2. Everything that needs the basket lives inside <CartProvider slug=...>.
+//   3. Keep the look: Inter and Plus Jakarta Sans (already global), navy
+//      #0F172A, orange #F97316, white and cream, solid colours, no gradients.
+//   4. The description sits behind "More details" (<details>), so the buying
+//      area stays short on a phone.
+//
+// PRACTICAL EXAMPLE
+//   /shop/brio-hardware/p/4f0c...  -> the Cement 50kg page of Brio Hardware.
+//   /shop/brio-hardware/p/nope     -> "This page could not be found".
+//
+// DECISIONS
+//   - Two columns on a computer (photos left, buying right); one column on a
+//     phone (photos, then price, then buying).
+//   - The header repeats the shop's name board (with the basket chip), so the
+//     shopper always knows whose product this is and can go back.
+//   - "More details" uses the browser's own <details>: no JavaScript, works
+//     for keyboards and screen readers, and shows the text when printed.
+//
+// WHERE USED
+//   Linked from the cards on app/shop/[slug]/page.js through productHref().
+//
+// TRADEOFFS
+//   + Simple, fast, shareable. - The page is fetched twice (once for the tab
+//     title, once to draw), the same pattern as the shop page. Next.js can
+//     de-duplicate later if it ever matters.
+//
+// HOW TO USE
+//   Nothing to call: Next.js shows it for /shop/<slug>/p/<id>.
+//
+// ═══════════════════════════════════════════════════════════
+// PIECE BY PIECE (real life: the shop assistant holding up one item)
+// ═══════════════════════════════════════════════════════════
+//   getProduct        = asking the stockroom for this one item.
+//   notFound()        = "sorry, we do not have that" (the friendly 404 page).
+//   generateMetadata  = the label on the tab and the WhatsApp preview.
+//   header            = the shop's name board, with a way back.
+//   ProductGallery    = the photos on the counter.
+//   price + name      = the price tag.
+//   ProductBuyBox     = "which size? buy it now or put it in your basket".
+//   <details>         = the little card with the longer description, folded.
+//   buy bar           = the bar at the bottom (inside ProductBuyBox): Add to
+//                       basket and Buy now, always in thumb reach on a phone.
+//                       "View basket" in it opens the basket panel.
+// ═══════════════════════════════════════════════════════════
+
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+
+import { fetchStorefrontProduct } from '../../../../../lib/publicApi';
+import { formatKes } from '../../../../../lib/format';
+import { galleryUrls } from '../../../../../lib/productPage';
+import { photoUrl } from '../../../../../lib/photoUrl';
+import { shopHref } from '../../../../../lib/shopHref';
+import { CartProvider } from '../../../../../components/shop/CartProvider';
+import BasketLink from '../../../../../components/shop/BasketLink';
+import ProductGallery from '../../../../../components/shop/ProductGallery';
+import ProductBuyBox from '../../../../../components/shop/ProductBuyBox';
+
+// Ask the API for this one product. null = no such public product.
+async function getProduct(params) {
+  const { slug, id } = await params;
+  const found = await fetchStorefrontProduct(slug, id);
+  return { slug, id, found };
+}
+
+// The browser tab title and the WhatsApp link preview.
+export async function generateMetadata({ params }) {
+  const { found } = await getProduct(params);
+  if (!found) return { title: 'Product not found' };
+  const { shop, product } = found;
+  // The cover photo makes a nicer link preview (a small version, not the original).
+  const cover = galleryUrls(product)[0];
+  return {
+    title: `${product.name} | ${shop.name}`,
+    description: `${product.name} for ${formatKes(product.price_cents)} at ${shop.name}. Pay with M-Pesa.`,
+    ...(cover ? { openGraph: { images: [photoUrl(cover, 'card')] } } : {}),
+  };
+}
+
+export default async function ProductPage({ params }) {
+  const { slug, found } = await getProduct(params);
+
+  // The friendly 404 for anything that is not a public product.
+  if (!found) notFound();
+
+  const { shop, product } = found;
+  const photos = galleryUrls(product);
+
+  return (
+    <CartProvider slug={slug}>
+      <div className="min-h-screen bg-gray-50 flex flex-col">
+        {/* THE SHOP'S NAME BOARD, with a way back to the whole shop */}
+        <header className="bg-brand-navy text-white">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
+            <Link
+              href={shopHref(slug)}
+              className="min-w-0 truncate font-display text-lg font-bold hover:underline"
+            >
+              {shop.name}
+            </Link>
+            <BasketLink slug={slug} />
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:py-8">
+          {/* THE WAY BACK */}
+          <Link href={shopHref(slug)} className="text-sm text-gray-600 hover:text-brand-navy hover:underline">
+            ← Back to {shop.name}
+          </Link>
+
+          {/* Photos on the left (computer) or on top (phone); the buying part beside or below. */}
+          <div className="mt-4 grid gap-6 md:grid-cols-2 md:gap-10">
+            <ProductGallery photos={photos} name={product.name} />
+
+            <div>
+              <h1 className="font-display text-2xl font-bold text-brand-navy break-words sm:text-3xl">
+                {product.name}
+              </h1>
+              <p className="mt-1 text-sm text-gray-500">by {shop.name}</p>
+              <p className="mt-3 text-2xl font-bold text-brand-navy">{formatKes(product.price_cents)}</p>
+
+              {/* THE CHOICE AND THE BUTTONS (client component: it remembers the size) */}
+              <ProductBuyBox slug={slug} product={product} />
+
+              {/* THE LONGER TEXT, folded away until the shopper wants it */}
+              {product.description && (
+                <details className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
+                  <summary className="cursor-pointer text-sm font-semibold text-brand-navy">
+                    More details
+                  </summary>
+                  {/* whitespace-pre-line keeps the owner's line breaks */}
+                  <p className="mt-3 whitespace-pre-line break-words text-sm text-gray-700">
+                    {product.description}
+                  </p>
+                </details>
+              )}
+
+              <p className="mt-6 text-xs text-gray-500">Pay with M-Pesa. Delivery details come after payment.</p>
+            </div>
+          </div>
+        </main>
+
+        <footer className="py-6 text-center text-xs text-gray-400">Powered by Rahisisha Biashara</footer>
+
+        {/* No BasketBar here on purpose: this page has its own bar at the bottom (Add to basket
+            and Buy now, inside ProductBuyBox). Two bars would sit on top of each other. The
+            shopper reaches the basket with "View basket" in that bar, or the Basket chip above. */}
+      </div>
+    </CartProvider>
+  );
+}
