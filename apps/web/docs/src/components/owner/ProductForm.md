@@ -115,3 +115,21 @@ The form now starts with **Photo**, then **Category**, then Name, Price, SKU, De
 **Verified in a fake browser before delivery:** live preview text, add with no sizes (one POST), add with sizes (POST then PUT with correct body), sizes failure redirect, blank-size blocked with no network call, edit prefilled, edit with untouched sizes (PATCH only), stale conflict message. 15 of 15 passed.
 
 **Removed:** the old one-column layout and the in-file photo code (moved unchanged in behaviour to `PhotoField.js`). No field, rule or message was dropped.
+
+## ADDED IN FEATURE 3 (Week 30 Day 3): UP TO THREE PHOTOS
+
+**What changed**
+- The form keeps a **list** of photo addresses (`photos`, first = cover) instead of one `imageUrl`. It starts from the `photos` prop (the edit page loads them); if that list could not be loaded, an old product's `image_url` is used so the owner still sees her photo and nothing is lost.
+- Card 1 is now called "Photos" and uses `PhotoField` with `photos` / `onChange(list)`.
+- The preview card shows the cover as a resized copy: `photoUrl(photos[0], 'card')`.
+- The product body no longer carries `imageUrl`. The API keeps the cover (`image_url`) equal to the first photo.
+
+**New save order:** 1. the product (create or update); 2. the photos through `api.savePhotos`, **only if the list changed** (`samePhotos`); 3. the sizes, only if they changed.
+
+**Failure cases**
+- After a NEW product, a failed photo save is remembered and the sizes are **still tried** (nothing typed is lost). The owner is sent to `/products/:id/edit?notice=photos`, or `?notice=photos,sizes` if both failed, or `?notice=sizes` as before.
+- While EDITING, a failed photo save keeps the owner on step 1 with a plain reason from `photoErrorText` ("You can add up to 3 photos...", "One of the photos could not be used...").
+
+**Removed:** the single `imageUrl` state, sending `imageUrl` in the product body, and the "imageUrl refused" branch (nothing sends `imageUrl` any more). No other field, rule or message was dropped.
+
+**Verified in a fake browser before delivery (30 checks):** the box shows "Choose photos" and "0 of 3"; a full board hides the add button; the cover label and Make cover buttons; Make cover and Remove change the list; two files upload one after another and both are kept; extra files beyond the free hooks are reported; wrong type and over 5 MB are refused before any upload; add with photos (POST then PUT in order, no `imageUrl`); add without photos (no photo call); add where photos fail (Edit with `?notice=photos`); edit with unchanged photos (PATCH only); edit after Make cover (PUT with the new order); edit where the API refuses a photo (stays with a reason); photos fail but sizes still saved; both fail (`?notice=photos,sizes`); an old product with only a cover still shows it and saving does not call the photo API.

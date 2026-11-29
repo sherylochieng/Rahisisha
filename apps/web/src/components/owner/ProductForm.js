@@ -45,9 +45,10 @@
 //   so a little under KES 21,474,836). Bigger prices are refused here
 // - Never show a raw technical error. Messages come from lib/api.js (and, for
 //   photos, from lib/uploadPhoto.js)
-// - The photo is uploaded the moment it is chosen; Save only sends its ADDRESS.
-//   imageUrl is sent only when it CHANGED: a new address to set it, null to
-//   remove it, nothing to leave it alone
+// - The photos (up to 3) are uploaded the moment they are chosen; Save only sends
+//   their ADDRESSES, through their own call (api.savePhotos), and only when the
+//   list CHANGED. The API keeps the product's cover (image_url) equal to the first
+//   photo, so this form no longer sends imageUrl itself (Feature 3)
 // - This form never decides WHICH shop the product belongs to. The API takes
 //   the shop from the login cookie
 //
@@ -118,16 +119,21 @@
 //   - New props: `variantSet` (the saved sizes, edit mode) and `shopName` (for the preview).
 //
 // THE SAVE ORDER (and why)
-//   1. Save the product (create or update).      2. Save the sizes, only if they changed.
+//   1. Save the product (create or update).
+//   2. (Feature 3) Save the photos, only if the list changed.
+//   3. Save the sizes, only if they changed.
 //   If step 2 fails after a NEW product was created, the product exists but has no sizes. We then
 //   open its Edit page with a notice, so the owner can add the sizes without re-typing anything.
 //   If step 2 fails while EDITING, she stays on the form and sees the sizes message; her other
 //   changes were already saved.
+//   (Feature 3) The same idea for photos: after a NEW product, a failed photo save does not stop
+//   the sizes (both are tried) and the Edit page opens with a notice (?notice=photos, or
+//   ?notice=photos,sizes). While EDITING, a failed photo save keeps her on step 1 with the reason.
 //
 // STILL TRUE / UNCHANGED BEHAVIOUR (nothing removed)
 //   Same checks and messages for name and price; money only through kesToCents / centsToKes;
-//   empty optional boxes (SKU, description) left out of the request; imageUrl and categoryId sent
-//   only when they CHANGED; a duplicate SKU (409) shown under the SKU box; 400 details mapped to
+//   empty optional boxes (SKU, description) left out of the request; categoryId sent
+//   only when it CHANGED (photos now have their own call, see Feature 3 above); a duplicate SKU (409) shown under the SKU box; 400 details mapped to
 //   the boxes; photo checked and uploaded at once; Add is blocked while a photo uploads; on
 //   success go to /products and refresh.
 //
@@ -167,6 +173,8 @@ import {
   sameSizes,
 } from '../../lib/sizesTable';
 import { validateAbout, STEPS, STATUS_OPTIONS } from '../../lib/productFields';
+import { photosToBody, photoErrorText, samePhotos } from '../../lib/photoRules';
+import { photoUrl } from '../../lib/photoUrl';
 import FormError from '../shared/FormError';
 import { inputClass, FieldError } from '../shared/formParts';
 import CategorySelect from './CategorySelect';
@@ -193,7 +201,7 @@ function AddButton({ busy, busyText, children, className = '' }) {
   );
 }
 
-export default function ProductForm({ product = null, variantSet = null, shopName = '' }) {
+export default function ProductForm({ product = null, variantSet = null, shopName = '', photos: savedPhotos = [] }) {
   // Edit mode when a product was given, add mode otherwise.
   const isEdit = Boolean(product);
   const router = useRouter();
@@ -220,8 +228,13 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
   const [categoryId, setCategoryId] = useState(originalCategoryId);
 
   // Photo: same idea. `uploading` blocks the Add button while a photo is on its way.
-  const originalImageUrl = product?.image_url ?? null;
-  const [imageUrl, setImageUrl] = useState(originalImageUrl);
+  // (Feature 3) The photo list: up to 3 addresses, first = cover. If the list could not be
+  // loaded (or an old product only has its cover), fall back to the cover so the owner still
+  // sees her photo and nothing is lost.
+  const [initialPhotos] = useState(() =>
+    savedPhotos.length > 0 ? savedPhotos : product?.image_url ? [product.image_url] : []
+  );
+  const [photos, setPhotos] = useState(initialPhotos);
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState('');
 
@@ -311,7 +324,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
     const body = { name: name.trim(), priceCents, status };
     if (sku.trim()) body.sku = sku.trim();
     if (description.trim()) body.description = description.trim();
-    if (imageUrl !== originalImageUrl) body.imageUrl = imageUrl;
+    // (Feature 3) Photos are saved by their own call further down, not in this body.
     if (categoryId !== originalCategoryId) body.categoryId = categoryId || null;
 
     // STEP 1 OF SAVING: the product itself.
@@ -338,12 +351,6 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
         if (err.details.priceCents) found.price = 'Enter a price like 350 or 350.50.';
         if (err.details.status) found.status = 'Choose a status from the list.';
         if (err.details.categoryId) found.categoryId = 'Choose a category from the list.';
-        if (err.details.imageUrl) {
-          setPhotoError('That photo could not be used. Please choose it again.');
-          failSubmit('Please fix the highlighted fields.');
-          setStep(1);
-          return;
-        }
         if (Object.keys(found).length > 0) {
           setFieldErrors(found);
           failSubmit('Please fix the highlighted fields.');
@@ -357,6 +364,26 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
 
     // STEP 2 OF SAVING: the sizes, but only when they are worth a call.
     //   Edit: only if the owner changed them.  Add: only if she entered any.
+    // (Feature 3) Photos: saved after the product, only if the list changed. After a NEW product a
+    // failure is remembered (photosFailed) and the sizes are still tried, so nothing typed is lost;
+    // while EDITING the owner stays on step 1 and sees the reason.
+    let photosFailed = false;
+    const needPhotosCall = isEdit ? !samePhotos(photos, initialPhotos) : photos.length > 0;
+    if (needPhotosCall) {
+      try {
+        await api.savePhotos(productId, photosToBody(photos));
+      } catch (err) {
+        if (!isEdit) {
+          photosFailed = true;
+        } else {
+          setPhotoError(photoErrorText(err));
+          failSubmit('Please fix the highlighted fields.');
+          setStep(1);
+          return;
+        }
+      }
+    }
+
     const sizesBody = sizesToBody(sizes);
     const needSizesCall = isEdit ? !sameSizes(sizes, initialSizes) : sizesBody.variants.length > 0;
 
@@ -367,13 +394,20 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
         if (!isEdit) {
           // The product exists now, so never leave her on an "Add" form (pressing Add again
           // would create a second copy). Open it for editing with a notice instead.
-          router.push(`/products/${productId}/edit?notice=sizes`);
+          router.push(`/products/${productId}/edit?notice=${photosFailed ? 'photos,sizes' : 'sizes'}`);
           router.refresh();
           return;
         }
         showSizesFailure(err);
         return;
       }
+    }
+
+    // (Feature 3) A new product whose photos could not be saved: open it for editing with a notice.
+    if (photosFailed) {
+      router.push(`/products/${productId}/edit?notice=photos`);
+      router.refresh();
+      return;
     }
 
     // DONE: back to the list, refreshed so the change shows at once.
@@ -401,10 +435,10 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
 
       <div className="flex flex-col gap-5">
         {/* CARD 1: PHOTO */}
-        <FormCard number={1} title="Photo" showOnPhone={step === 1}>
+        <FormCard number={1} title="Photos" showOnPhone={step === 1}>
           <PhotoField
-            imageUrl={imageUrl}
-            onChange={(url) => { setImageUrl(url); setPhotoError(''); }}
+            photos={photos}
+            onChange={(list) => { setPhotos(list); setPhotoError(''); }}
             disabled={loading}
             error={photoError}
             onBusyChange={setUploading}
@@ -564,7 +598,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
             <ProductPreview
               name={name}
               priceCents={priceCents}
-              imageUrl={imageUrl}
+              imageUrl={photoUrl(photos[0], 'card')}
               shopName={shopName}
               stockNote={stockNote}
             />
