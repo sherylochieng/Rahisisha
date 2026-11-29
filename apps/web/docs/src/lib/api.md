@@ -10,3 +10,6 @@ Nothing else changed. Real life: the counter gets one new form to hand over (the
 
 ## ADDED IN FEATURE 3 (Week 30 Day 3)
 **`api.savePhotos(productId, body)`**: `PUT /products/:id/photos`. Replaces the product's whole photo list in one request. `body` is `{ photos: [address, ...] }` (at most 3, the first is the cover), built by `photosToBody` in `lib/photoRules.js`. The API checks every address belongs to this shop, keeps the cover (`image_url`) in step with the first photo, and answers `{ data: { photos: [{ id, url, position }] } }`. On a 400 the thrown error carries `err.details.photos` (the reason in one short sentence), which `photoErrorText` turns into plain words. Nothing else changed. Real life: handing the display board's new set of photos over the counter in one go.
+
+## ADDED IN PRODUCTS PAGE STEP 2a (Week 30 Day 3)
+**`api.getVariants(productId)`**: `GET /products/:id/variants`. Reads the product's current stock sheet (choice names, rows, stock, `updated_at`). The quick stock panel calls it each time it opens so the numbers are never old. Nothing removed.

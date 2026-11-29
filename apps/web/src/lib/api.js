@@ -221,6 +221,14 @@ export const api = {
     });
   },
 
+  // (Products page, step 2a) GET /products/:id/variants: a product's sizes and stock, read from the
+  // browser. Answers { data: { option1_name, option2_name, variants: [...] } }. The quick stock panel
+  // on the Products page reads it, changes only the numbers, and saves with saveVariants below.
+  // Real life: asking the stockroom for this product's sheet before you correct a number on it.
+  getVariants(productId) {
+    return request(`/products/${encodeURIComponent(productId)}/variants`);
+  },
+
   // (Batch 4c-3b) Save a product's whole sizes table in one go (PUT replaces the table).
   // Real life: handing the shop's stock sheet over the counter; the API swaps the old sheet
   // for the new one in a single step, or refuses it whole.
