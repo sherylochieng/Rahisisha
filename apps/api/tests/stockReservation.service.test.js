@@ -21,7 +21,7 @@
 //   WHERE clause) and the first sign would be an angry customer.
 //
 // WHAT IT SOLVES
-//   20 checks: availability maths, holds, re-holds, release, sale, short stock, the race,
+//   21 checks: availability maths, holds, re-holds, release, sale, short stock, the race,
 //   and the database's own unique rule.
 //
 // SYSTEM DESIGN
@@ -331,6 +331,39 @@ describe('the check takes a lock', () => {
       await c1.query('COMMIT');         // the first shopper finishes
       await second;
       expect(secondDone).toBe(true);    // now the second can go
+      await c2.query('COMMIT');
+    } finally {
+      for (const c of [c1, c2]) {
+        await c.query('ROLLBACK').catch(() => {});
+        await c.query("SELECT set_config('app.current_tenant', '', false)").catch(() => {});
+        c.release();
+      }
+    }
+  });
+
+  // REAL LIFE (found by CI, Week 30 Day 3): Wanjiru and Achieng both press Pay for the LAST
+  // dress. Achieng's check waits in the queue while Wanjiru finishes. When Wanjiru's hold is
+  // saved, Achieng must SEE it and be refused. Before the fix she counted the holds as they
+  // were before she started waiting, saw none, and both were let in (about 1 run in 12).
+  // This test makes that order of events happen EVERY time, so it cannot pass by luck.
+  test('21. a check that waited for the lock sees the hold saved by the one before it', async () => {
+    const { lines, orderId } = await scene(1);
+    const c1 = await testPool.connect();
+    const c2 = await testPool.connect();
+    try {
+      for (const c of [c1, c2]) await c.query("SELECT set_config('app.current_tenant', $1, false)", [T]);
+
+      await c1.query('BEGIN');
+      await findAvailabilityProblems(c1, lines, { forUpdate: true });   // Wanjiru takes the lock
+      await placeHolds(c1, orderId, lines);                              // and saves her hold (not committed yet)
+
+      await c2.query('BEGIN');
+      const second = findAvailabilityProblems(c2, lines, { forUpdate: true }); // Achieng starts and waits
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      await c1.query('COMMIT');                                          // Wanjiru finishes
+      const problems = await second;
+      expect(problems).toHaveLength(1);                                  // Achieng is refused: nothing left
       await c2.query('COMMIT');
     } finally {
       for (const c of [c1, c2]) {

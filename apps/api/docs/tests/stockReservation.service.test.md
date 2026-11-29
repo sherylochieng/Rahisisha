@@ -71,3 +71,10 @@ Any booking system: seats, rooms, slots.
 | 18 | An order with no tracked lines changes nothing |
 | 19 | Two payments for the last item: one wins, one flagged |
 | 20 | A second check waits until the first finishes (the row lock) |
+
+
+---
+## ADDED AFTER CI (Week 30 Day 3): test 21
+| Test | What it proves |
+|---|---|
+| 21 | A check that waited for the lock sees the hold saved by the one before it. Wanjiru locks and saves her hold, Achieng starts and waits, Wanjiru commits, and Achieng must be refused. It fails on the old code every time. Total in this file: 21. |
