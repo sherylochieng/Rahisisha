@@ -105,10 +105,22 @@ async function product(shop, key, extra, stock = 5) {
     option1Name: null, option2Name: null, variants: [{ option1Value: null, option2Value: null, stock, priceCents: null }],
   });
   expect(put.status).toBe(200);
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query("SELECT set_config('app.current_tenant', $1, true)", [shop.tenantId]);
+    await c.query('UPDATE products SET image_url = $2 WHERE id = $1', [res.body.data.id, 'https://res.cloudinary.com/test/image/upload/v1/rahisisha/test/photo.jpg']);
+    await c.query('COMMIT');
+  } catch (e) {
+    await c.query('ROLLBACK');
+    throw e;
+  } finally {
+    c.release();
+  }
   return res.body.data.id;
 }
 ```
-In plain words: WHAT THIS IS: makes one product of a shop through the real API and returns its id.
+In plain words: WHAT THIS IS: makes one product of a shop through the real API and returns its id. Every test product gets a photo (the marketplace shows only products that have one), set as the shop itself.
 
 ```js
 beforeAll(async () => {
