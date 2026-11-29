@@ -57,6 +57,9 @@ import Sidebar from '../../components/owner/Sidebar';
 // Week 29 Day 4: the phone-sized menu (the Sidebar is hidden below md)
 import MobileNav from '../../components/owner/MobileNav';
 
+// (Week 30 Day 3, Products page step 2c) the Top button that appears after scrolling down
+import BackToTopButton from '../../components/shared/BackToTopButton';
+
 // children = whichever page the visitor asked for (for example the dashboard)
 export default async function AuthedLayout({ children }) {
 
@@ -97,6 +100,16 @@ export default async function AuthedLayout({ children }) {
         {/* The page the visitor asked for */}
         <main className="flex-1 p-4 sm:p-8">{children}</main>
       </div>
+
+      {/* (2c) A small Top button, fixed at the bottom right. It shows only after scrolling far down, so every
+          owner page with a long list gets a way back up. */}
+      <BackToTopButton />
     </div>
   );
 }
+// =============================================================================
+// ADDED IN PRODUCTS PAGE STEP 2c (Week 30 Day 3)
+// =============================================================================
+// <BackToTopButton /> : one line, placed once here so EVERY owner page gets a way back to the top. Nothing removed.
+// RELATED FILES (added): apps/web/src/components/shared/BackToTopButton.js, apps/web/src/hooks/useScrolledPast.js
+// =============================================================================

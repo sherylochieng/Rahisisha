@@ -29,3 +29,6 @@ Wraps every route under `app/(authed)/`.
 
 ## HOW TO USE
 Nothing to call. Open a long page on a laptop and scroll: the blue reaches the bottom.
+
+## ADDED IN PRODUCTS PAGE STEP 2c (Week 30 Day 3)
+The layout now draws `<BackToTopButton />` once, after the page area, so every owner page with a long list gets a Top button (it appears only after scrolling far down). Guide: [BackToTopButton](../../components/shared/BackToTopButton.md). Nothing removed.
