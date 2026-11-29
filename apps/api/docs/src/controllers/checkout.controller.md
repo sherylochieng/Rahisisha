@@ -23,3 +23,23 @@ Products with no counted stock are always allowed. The exact stock number is sho
 
 ## NOTHING REMOVED
 Validation, phone check, the 404 rule, totals, order and line inserts, payment, status and note handlers are unchanged. Two small additions: one import and one block of guard code, plus a closing comment.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+**Related:** [orderLines.js](../utils/orderLines.md) · [stockReservation.service.js](../services/stockReservation.service.md) · [stockHold.js](../utils/stockHold.md) · [orderSource.js](../utils/orderSource.md) · [checkout.holds.test.js](../../tests/checkout.holds.test.md) · [ADR-0004](../../../../../capstone/adr/ADR-0004-safe-stock-at-payment.md)
+
+**What changed in `checkout.controller.js`:** each basket item may carry a `variantId` (size). Checkout now reads the live sizes, builds trusted order lines (`resolveOrderLines`), checks stock under row locks, saves `variant_id`, `variant_label` and the size price on each order line, writes a 5-minute hold (`placeHolds`) and records `source`. The pay step renews an expired hold (`ensureOrderHold`) or answers 409 `out_of_stock`.
+
+**Real life:** the till assistant now writes "dress M x1" and sticks a "reserved 5 min" note on that exact size.
+
+**How to use:** send `{ productId, variantId, quantity }`; sizeless products omit `variantId`.
+
+**When something goes wrong:**
+| Symptom | Cause | Fix |
+|---|---|---|
+| 400 "choose a size" | Product has named sizes and no `variantId` was sent (often an old cached web page) | Refresh the page; the new web sends it |
+| 409 out_of_stock with details | Size short or held by another shopper | Wait a few minutes or choose another size |
+| Order created but no hold | `placeHolds` skipped | The line is untracked (no size rows) or the code path changed |
+
+**Nothing important removed.** Deliberate replacements: the per-product map and 50 check (now `resolveOrderLines`), the total loop (now `totalCents`), the sizeless order_items insert (now saves the size), and the import of `checkStockForOrder` (the function still exists and is tested; it is no longer called here; clean-up candidate in Batch 9).

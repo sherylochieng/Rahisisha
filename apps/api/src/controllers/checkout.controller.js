@@ -84,6 +84,9 @@
 //     (cancelled, wrong_pin, insufficient_funds, timeout, failed). Raw
 //     Safaricom text never reaches the customer.
 //   - No stock check yet (products have no stock number today).
+//     (Batch 4c-5a added the stock check; Batch 2, Week 30 Day 3, added sizes on the
+//     order, per-size prices, holds, and stock reduction at payment. See the BATCH 2
+//     block at the end of this file.)
 //   - (Week 30) The status answer shows the PAID attempt if there is one, even
 //     when a newer attempt exists. Otherwise a customer who paid, then tapped
 //     "send again", would see the newer 'pending' attempt instead of their
@@ -205,7 +208,28 @@ import { reconcileOrder } from '../services/reconcile.service.js';
 
 // (Batch 4c-5a) The "is it really on the shelf?" check: refuses sold-out or too-many items
 // BEFORE an order slip is written. See services/checkoutStock.service.js.
-import { checkStockForOrder, problemsToDetails } from '../services/checkoutStock.service.js';
+import { problemsToDetails } from '../services/checkoutStock.service.js';
+// (Batch 4c-5a's checkStockForOrder is still exported and tested in that file; checkout now
+// uses the size-aware check below instead.)
+
+// (Batch 2, Week 30 Day 3) SAFE STOCK. The basket becomes trusted LINES (one per size, with the
+// server's own price), the stock is checked per size with the sizes locked, and the items are
+// HELD while the shopper pays. Real life: the assistant puts the dress behind the counter.
+import {
+  resolveOrderLines,
+  totalCents as sumLineCents,
+  lineProblemDetails,
+  lineProblemMessage,
+  displayName,
+} from '../utils/orderLines.js';
+import {
+  findAvailabilityProblems,
+  placeHolds,
+  ensureOrderHold,
+  expireStaleHolds,
+} from '../services/stockReservation.service.js';
+// Which door the order came through ('shop' unless a route sets another).
+import { normalizeOrderSource } from '../utils/orderSource.js';
 
 // ── SETTINGS ─────────────────────────────────────────────────────────────────
 
@@ -249,6 +273,9 @@ const CheckoutBody = z.object({
       z.object({
         // productId must look like a real id (we never trust a name or a price)
         productId: z.string().uuid(),
+        // (Batch 2) which size. Optional: products with no named sizes need none. The
+        // server decides whether one is required (resolveOrderLines).
+        variantId: z.string().uuid().nullish(),
         // quantity: a whole number from 1 to 50 (no 0, no -3, no 2.5)
         quantity: z.number().int().min(1).max(50),
       })
@@ -317,19 +344,12 @@ export async function createCheckout(req, res) {
     });
   }
 
-  // STEP 2: if the same product appears twice, add the quantities together.
-  // Real life: "2 sodas" and "1 soda" on the slip become "3 sodas".
-  const wanted = new Map();
-  for (const it of items) {
-    wanted.set(it.productId, (wanted.get(it.productId) || 0) + it.quantity);
-  }
-  // After adding, one line must still be at most 50.
-  for (const qty of wanted.values()) {
-    if (qty > 50) {
-      return fail(res, 400, 'validation', 'You can buy at most 50 of one item at a time');
-    }
-  }
-  const productIds = [...wanted.keys()];
+  // STEP 2: which products are in the basket? (Batch 2: the adding-together of repeated
+  // items, and the limit of 50, moved into resolveOrderLines below. It does the same job
+  // PER SIZE now: "1 dress M" and "1 dress M" become "2 dress M", but dress M and dress L
+  // stay two lines. The limit of 50 still applies, to each line.)
+  // Real life: the assistant first notes which rails she needs to visit.
+  const productIds = [...new Set(items.map((it) => it.productId))];
 
   // req.db = the database connection already LOCKED to this one shop
   // (by resolveShopBySlug + withTenant). It can only see this shop's rows.
@@ -370,13 +390,34 @@ export async function createCheckout(req, res) {
     // A lookup table: { productId: product } so we can find each one quickly.
     const byId = Object.fromEntries(products.map((p) => [p.id, p]));
 
+    // (Batch 2) STEP 4b: read the SIZES of these products, then turn the basket into
+    // trusted LINES. This is where the server, not the browser, decides which size, which
+    // price and which name each line has. Real life: the assistant looks at the tag on the
+    // exact dress in the exact size, not at what the customer remembers.
+    const { rows: variants } = await db.query(
+      `SELECT id, product_id, option1_value, option2_value, price_cents, stock
+         FROM product_variants
+        WHERE product_id = ANY($1) AND deleted_at IS NULL
+        ORDER BY created_at, id`,
+      [productIds]
+    );
+    const { lines, problems: lineProblems } = resolveOrderLines(items, byId, variants);
+    if (lineProblems.length > 0) {
+      await db.query('ROLLBACK');
+      return fail(res, 400, 'validation', lineProblemMessage(lineProblems), lineProblemDetails(lineProblems));
+    }
+
     // (Batch 4c-5a) STOCK GUARD. Is everything in the basket really on the shelf?
     // Real life: the assistant glances at the shelf before writing the sale slip. We do it
     // here, inside the same transaction and BEFORE any order row exists, so a refusal leaves
     // nothing behind (the ROLLBACK also undoes the customer row written above).
     // 409 = "the shop's situation conflicts with your request" (not a typo by the shopper).
     // The list in `details` names each product, so the website can show one line per item.
-    const stockProblems = await checkStockForOrder(db, wanted, byId);
+    // (Batch 2) now per SIZE, and it counts what other shoppers are already holding.
+    // forUpdate locks these size rows until COMMIT, so two shoppers asking for the last
+    // dress at the same moment take turns instead of both getting a yes.
+    await expireStaleHolds(db); // tidy holds whose time ran out (they no longer count anyway)
+    const stockProblems = await findAvailabilityProblems(db, lines, { forUpdate: true });
     if (stockProblems.length > 0) {
       await db.query('ROLLBACK');
       return fail(res, 409, 'out_of_stock',
@@ -386,8 +427,8 @@ export async function createCheckout(req, res) {
 
     // STEP 5: work out the total HERE. Money is whole cents (KES 80 = 8000).
     // If the customer's phone said "total: 5", it would be ignored; we do not read it.
-    let totalCents = 0;
-    for (const [productId, qty] of wanted) totalCents += byId[productId].price_cents * qty;
+    // (Batch 2) the sum is done by the shared helper, with each size's own price.
+    const totalCents = sumLineCents(lines);
     // M-Pesa cannot take less than KES 1 (100 cents).
     if (!Number.isInteger(totalCents) || totalCents < 100) {
       await db.query('ROLLBACK');
@@ -397,33 +438,42 @@ export async function createCheckout(req, res) {
     // STEP 6a: the order itself. Status starts at 'created' (not paid yet).
     // channel 'web' = it came from the shop page.
     const { rows: orderRows } = await db.query(
-      `INSERT INTO orders (tenant_id, customer_id, total_cents, channel, status)
-       VALUES ($1, $2, $3, 'web', 'created')
+      `INSERT INTO orders (tenant_id, customer_id, total_cents, channel, status, source)
+       VALUES ($1, $2, $3, 'web', 'created', $4)
        RETURNING id, total_cents`,
-      [req.tenantId, customerId, totalCents]
+      // (Batch 2) $4 = the door: 'shop' unless a route set another (the marketplace will).
+      [req.tenantId, customerId, totalCents, normalizeOrderSource(req.orderSource)]
     );
     const order = orderRows[0];
 
     // STEP 6b: one line per product. We COPY the name and price into the line.
     // Real life: the receipt keeps the price of the day, even if you change the
     // price tomorrow.
-    const lines = [];
-    for (const [productId, qty] of wanted) {
-      const p = byId[productId];
+    // (Batch 2) one row per LINE (per size): the size id and the words ("M") are saved too,
+    // so the shop knows what to pack, and payment knows which stock to take.
+    const receiptLines = [];
+    for (const line of lines) {
       await db.query(
-        `INSERT INTO order_items (tenant_id, order_id, product_name, unit_price_cents, quantity)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [req.tenantId, order.id, p.name, p.price_cents, qty]
+        `INSERT INTO order_items
+                (tenant_id, order_id, variant_id, product_name, variant_label, unit_price_cents, quantity)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [req.tenantId, order.id, line.variantId, line.name, line.variantLabel || null,
+         line.unitPriceCents, line.quantity]
       );
-      lines.push({ name: p.name, quantity: qty, unitPriceCents: p.price_cents });
+      receiptLines.push({ name: displayName(line), quantity: line.quantity, unitPriceCents: line.unitPriceCents });
     }
+
+    // (Batch 2) HOLD the items for this order (5 minutes). Same transaction as the order,
+    // so an order never exists without its hold. The real stock only drops when the money
+    // arrives (orderPayment.service.js).
+    await placeHolds(db, order.id, lines);
 
     // COMMIT = "save the whole bundle".
     await db.query('COMMIT');
 
     // 201 = Created. We return the order id: the customer's ticket for the next steps.
     return res.status(201).json({
-      data: { orderId: order.id, totalCents: Number(order.total_cents), items: lines },
+      data: { orderId: order.id, totalCents: Number(order.total_cents), items: receiptLines },
       error: null,
     });
   } catch (err) {
@@ -485,6 +535,26 @@ export async function payCheckoutOrder(req, res) {
     // 429 = "Too many requests"
     return fail(res, 429, 'too_many_attempts',
       'Too many payment tries for this number. Please wait a few minutes and try again');
+  }
+
+  // (Batch 2) BEFORE the M-Pesa prompt: make sure the items are still held for this order.
+  // The order may be minutes old, so its hold may have run out. This re-checks the stock
+  // and either holds again for a fresh period, or says what is gone, BEFORE the shopper
+  // is asked for a PIN for something we cannot give. Real life: "let me check the dress is
+  // still here before you pay".
+  try {
+    await req.db.query('BEGIN');
+    const holdProblems = await ensureOrderHold(req.db, orderId);
+    if (holdProblems.length > 0) {
+      await req.db.query('ROLLBACK');
+      return fail(res, 409, 'out_of_stock',
+        'Some items are no longer available. Please update your basket and try again',
+        problemsToDetails(holdProblems));
+    }
+    await req.db.query('COMMIT');
+  } catch (err) {
+    await req.db.query('ROLLBACK').catch(() => {});
+    throw err;
   }
 
   // Hand over to the existing, tested money code. payOrder only needs four
@@ -670,3 +740,31 @@ export async function saveDeliveryNote(req, res) {
 //         atomic decrement come in Batch 5 (ADR-007).
 // Nothing removed: validation, phone check, the 404 items_unavailable rule, totals and the
 //         order and line inserts are exactly as before.
+
+// =====================================================================================
+// BATCH 2 (Week 30 Day 3): SAFE STOCK AT PAYMENT. What changed in this file, and why.
+// =====================================================================================
+// BEFORE: checkout only LOOKED at stock. Two shoppers could both see "1 left", both order,
+//         and the shop would owe two dresses it only had one of.
+// NOW (ADR-0004, reserve-then-confirm):
+//   1. Checkout reads the live sizes and builds order lines (utils/orderLines.js). A product
+//      with named sizes needs a variantId; the price is the size's own price when it has one.
+//   2. It checks stock AFTER taking row locks (findAvailabilityProblems, forUpdate: true), and
+//      counts other shoppers' live holds, so two checkouts cannot both take the last one.
+//   3. placeHolds writes a courtesy HOLD (default 5 minutes, utils/stockHold.js) for each size.
+//      A hold does NOT lower the stock. It only keeps the item from being sold twice while
+//      the shopper types the M-Pesa PIN.
+//   4. Stock really drops only when the money arrives: markOrderPaid (orderPayment.service.js)
+//      is called by the M-Pesa callback AND by reconcile, so there is ONE place that does it.
+//   5. A failed or expired payment releases the hold (releaseOrderHold). Nothing to undo.
+//   6. payCheckoutOrder re-creates the hold if it expired while the shopper was thinking
+//      (ensureOrderHold), or answers 409 out_of_stock with the details if it is gone.
+// WHERE TO CHANGE THINGS (DRY): hold minutes -> utils/stockHold.js; line keys, prices and
+//   size rules -> utils/orderLines.js; held-quantity SQL -> services/stockReservation.service.js;
+//   "order is paid" -> services/orderPayment.service.js. Never copy these into this file.
+// REMOVED ON PURPOSE (and replaced, not lost): the per-product map and 50-limit check in
+//   STEP 2 (now resolveOrderLines), the running total loop (now sumLineCents), the order_items
+//   insert without a size (now saves variant_id, variant_label), and the import of
+//   checkStockForOrder (the function still exists and is still tested; it is unused here now).
+// Nothing else removed: validation, phone check, the 404 items_unavailable rule and the
+//   response shape are as before.

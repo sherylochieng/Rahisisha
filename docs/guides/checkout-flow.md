@@ -131,3 +131,8 @@ The server translates Safaricom's result codes into short words. The raw Safaric
 - `checkout.controller.js` holds the rules for the five jobs.
 - `payments.controller.js` sends the actual M-Pesa prompt (shared with the owner side).
 - `reconcile.service.js` asks Safaricom what really happened to a payment.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+Order of events at checkout now: validate -> read live sizes -> build lines (sizes and prices from the server) -> lock and check stock -> create order and lines -> place 5-minute holds -> shopper pays -> callback or reconcile calls `markOrderPaid` -> stock drops once. Failed or abandoned: the hold ends, nothing to undo. Details: [ADR-0004](../../capstone/adr/ADR-0004-safe-stock-at-payment.md), [stockReservation guide](../../apps/api/docs/src/services/stockReservation.service.md).
