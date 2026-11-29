@@ -76,7 +76,7 @@ import { productsHref } from '../../../lib/productsHref';
 import { NO_CATEGORY } from '../../../lib/shopParams';
 // (2b) every rule of this screen lives in lib/productsView.js; this page only draws
 import {
-  parseProductsParams, listQuery, pillsFor, emptyMessage,
+  parseProductsParams, listQuery, pillsFor, emptyMessage, anchorHref, FILTERS_ANCHOR,
 } from '../../../lib/productsView';
 import EmptyState from '../../../components/shared/EmptyState';
 import ShopLinkBar from '../../../components/owner/ShopLinkBar';
@@ -136,15 +136,20 @@ export default async function ProductsPage({ searchParams }) {
       {/* (2b) WHAT NEEDS YOU: sold out, low, never counted, hidden. Draws nothing when all is well. */}
       <AttentionBox counts={counts} />
 
-      {/* (2b) THE FILTERS AND SEARCH. Only when the shop has products at all. */}
-      {counts.all > 0 && <ProductsToolbar pills={pillsFor(counts, params)} params={params} />}
+      {/* (2c) THE LANDING SPOT. Clicking a pill, an aisle or an attention button lands here (the address ends
+          in #products-filters), so the pills and the search stay visible with the products just below.
+          scroll-mt-4 leaves a little air above it. Next page / Back to first page still go to the top. */}
+      <div id={FILTERS_ANCHOR} className="scroll-mt-4 space-y-6">
+        {/* (2b) THE FILTERS AND SEARCH. Only when the shop has products at all. */}
+        {counts.all > 0 && <ProductsToolbar pills={pillsFor(counts, params)} params={params} />}
 
-      {/* (Batch 4a-3) THE AISLE SIGNS: All, Food and groceries, Shoes, No category */}
-      <CategoryPills
-        categories={aisleButtons}
-        active={category}
-        hrefFor={(c) => productsHref({ ...keep, category: c })}
-      />
+        {/* (Batch 4a-3) THE AISLE SIGNS: All, Food and groceries, Shoes, No category */}
+        <CategoryPills
+          categories={aisleButtons}
+          active={category}
+          hrefFor={(c) => anchorHref(productsHref({ ...keep, category: c }))}
+        />
+      </div>
 
       {/* STEP 3a: nothing to show */}
       {products.length === 0 ? (
