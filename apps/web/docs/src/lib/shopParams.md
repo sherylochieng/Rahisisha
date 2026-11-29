@@ -33,3 +33,6 @@ Never trust an aisle word from the address: parseCategory it. Never build `?cate
 
 - `NO_CATEGORY = 'none'`: the reserved word the owner's Products page uses for "products with no category". It is slug-shaped, so `parseCategory` lets it through.
 - `shopQuery` also accepts `limit` (how many rows the owner's Products page asks for). Nothing removed.
+
+## ADDED IN PRODUCTS PAGE STEP 2a (Week 30 Day 3)
+`shopQuery` now also accepts `show`, `marketplace`, `stock` and `q` (the new filters). Each is written to the address only when it has a value, after `cursor`, so every old address stays exactly the same. Real life: `shopQuery({ stock: 'low' })` gives `?stock=low`; a search like `blue dress` is encoded as `?q=blue%20dress`. Nothing removed.

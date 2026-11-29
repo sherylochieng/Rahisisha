@@ -39,6 +39,14 @@
 // HOW TO USE
 //   import { parseCategory, shopQuery } from '../lib/shopParams';
 //
+// ADDED (Week 30 Day 3, Products page, step 2a)
+//   RELATED FILES (new): lib/productsView.js (reads the filter words, builds the Products
+//     page addresses and the API query), lib/productsHref.js (passes them through),
+//     tests/productsView.test.mjs (proves the addresses). Guide: docs/src/lib/productsView.md.
+//   shopQuery now also writes four OPTIONAL parts for the owner's Products page:
+//     show, marketplace, stock, q  (written after limit, category and cursor).
+//   Nothing removed: callers that do not pass them get exactly the same text as before.
+//
 // ═══════════════════════════════════════════════════════════
 // EXPLAINED PIECE BY PIECE
 // ═══════════════════════════════════════════════════════════
@@ -64,11 +72,19 @@ export function parseCategory(raw) {
 
 // Write the tail of a shop address (or of the storefront API call).
 // limit (Batch 4a-3) is how many rows the OWNER's Products page asks for per page.
-export function shopQuery({ category = null, cursor = null, limit = null } = {}) {
+export function shopQuery({
+  category = null, cursor = null, limit = null,
+  // (Products page, step 2a) the owner's filters; all optional, written only when given
+  show = null, marketplace = null, stock = null, q = null,
+} = {}) {
   const parts = new URLSearchParams();
   if (limit) parts.set('limit', String(limit));  // how many per page
   if (category) parts.set('category', category); // which aisle
   if (cursor) parts.set('cursor', cursor);       // where in the aisle
+  if (show) parts.set('show', show);                 // visible or hidden (owner's list)
+  if (marketplace) parts.set('marketplace', marketplace); // yes or no
+  if (stock) parts.set('stock', stock);              // low, out or none
+  if (q) parts.set('q', q);                          // the search words
   const text = parts.toString();
   return text ? `?${text}` : '';
 }
