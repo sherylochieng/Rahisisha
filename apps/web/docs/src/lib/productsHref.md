@@ -28,3 +28,6 @@ Never build `/products?...` by hand. Pure function, no React, no network.
 
 ## HOW TO USE
 `<Link href={productsHref({ category, cursor: nextCursor })}>`
+
+## ADDED IN PRODUCTS PAGE STEP 2a (Week 30 Day 3)
+`productsHref` now also accepts `show`, `marketplace`, `stock` and `q`, passing them to `shopQuery`, so a pill, a search and paging keep each other's choices. The import now ends in `.js` (`./shopParams.js`) so that `node --test` can load this file. Old calls behave exactly as before. Real life: `productsHref({ stock: 'low', q: 'dress' })` gives `/products?stock=low&q=dress`.

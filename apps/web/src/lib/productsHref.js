@@ -38,6 +38,12 @@
 //   import { productsHref } from '../../../lib/productsHref';
 //   <Link href={productsHref({ category, cursor: nextCursor })}>
 //
+// ADDED (Week 30 Day 3, Products page, step 2a)
+//   productsHref now also takes show, marketplace, stock and q (the owner's filter pills and
+//   search), and passes them to shopQuery. The import below now ends in ".js" so Node's test
+//   runner can load this file (tests/productsView.test.mjs). Nothing else changed.
+//   RELATED FILES (new): lib/productsView.js, docs/src/lib/productsView.md.
+//
 // ═══════════════════════════════════════════════════════════
 // EXPLAINED PIECE BY PIECE
 // ═══════════════════════════════════════════════════════════
@@ -45,8 +51,11 @@
 //   empty boxes out). productsHref only writes the front of the address.
 // ═══════════════════════════════════════════════════════════
 
-import { shopQuery } from './shopParams';
+import { shopQuery } from './shopParams.js';
 
-export function productsHref({ category = null, cursor = null } = {}) {
-  return `/products${shopQuery({ category, cursor })}`;
+export function productsHref({
+  category = null, cursor = null,
+  show = null, marketplace = null, stock = null, q = null,
+} = {}) {
+  return `/products${shopQuery({ category, cursor, show, marketplace, stock, q })}`;
 }
