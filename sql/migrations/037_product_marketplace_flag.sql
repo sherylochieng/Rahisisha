@@ -1,0 +1,114 @@
+-- =============================================================================
+-- FILE: sql/migrations/037_product_marketplace_flag.sql   (Week 30 Day 3, Products page, step 1)
+-- =============================================================================
+--
+-- RELATED FILES
+--   Guide:            docs/sql/migrations/037_product_marketplace_flag.md
+--   Same change in:   sql/SCHEMA.sql (section 34; CI builds its database from that file)
+--   Read and written: apps/api/src/controllers/products.controller.js (create, change, list)
+--   Counted by:       apps/api/src/services/productCounts.service.js
+--   Filtered by:      apps/api/src/services/productFilters.js
+--   Tested by:        apps/api/tests/products.listing.test.js
+--   Builds on:        sql/migrations/033_brand_profile_marketplace.sql (the SHOP-level switch)
+--
+-- WHY THIS FILE EXISTS
+--   The owner's new Products page lets her choose, product by product, which items
+--   are also shown on the marketplace (not only on her own shop link). Migration 033
+--   already holds the choice for the whole SHOP (brand_profiles.list_in_marketplace).
+--   This file adds the same choice for ONE PRODUCT.
+--
+-- WHY IMPORTANT
+--   Later the marketplace will sell "one listing" for KES 300 a week. For that to be
+--   possible a single product must be able to be on or off the marketplace on its own.
+--   Without this column there is nowhere to remember that choice.
+--
+-- DANGER
+--   1. Additive only: ONE new column on products. Nothing is removed or changed;
+--      every existing product simply gets false (not on the marketplace). Safe to run
+--      twice (IF NOT EXISTS).
+--   2. It defaults to FALSE on purpose. No product is ever shown on the public
+--      marketplace until its owner switches it on.
+--   3. products keeps its forced row level security policy. No new policy is added.
+--   4. Run as the owner of the tables (postgres locally, the owner role on Neon) after
+--      a backup (Neon branch or pg_dump).
+--
+-- WHAT IT SOLVES
+--   "Did the owner agree to show THIS product on the marketplace?"
+--
+-- SYSTEM DESIGN
+--   Layer: database. Flow:
+--     Owner phone -> Products page switch -> PATCH /v1/products/:id -> controller
+--       -> products.list_in_marketplace   <- THIS COLUMN
+--     (later) marketplace query -> only rows where the product, the shop and the
+--       status all say yes.
+--   Goes in: nothing (a column). Comes out: true or false. Must never do: decide who
+--   may SEE a product; it only records the owner's choice (status and the shop switch
+--   still apply). One shop with 50 products or 10,000 shops: it is one boolean per row,
+--   so size is no concern. Two requests at once: the last PATCH wins, which is right
+--   for a switch.
+--
+-- SYSTEM DESIGN PRINCIPLE
+--   Consent is stored next to the thing it controls (the same idea as 033). Default
+--   closed: a new column that exposes data must start switched off.
+--
+-- RULES
+--   1. list_in_marketplace: true or false, never empty, false by default.
+--   2. It does NOT replace status. A product shows on the marketplace only when it is
+--      'active' AND this is true AND the shop itself agreed (033).
+--
+-- WHY IT IS USED
+--   products.controller.js writes it when the owner flips the switch and returns it
+--   with every product in the owner's list.
+--
+-- PRACTICAL EXAMPLE
+--   Wanjiru sells blouses and polo shirts. She switches "On the marketplace" on for the
+--   blouse only. The polo shirt stays on her own shop link. Her blouse can be found by
+--   people who never heard of her shop; the polo cannot.
+--
+-- DECISIONS
+--   - A column on products, not a separate "listings" table: one yes/no per product
+--     does not need a table. When payment and expiry arrive (Batch 5) a separate
+--     listings table can be added without undoing this.
+--   - No index yet: the marketplace query does not exist. Add a partial index when it
+--     does, so it is built for the real query.
+--
+-- WHERE USED
+--   Applied once per database: locally, on Neon staging, later production. CI builds the
+--   same shape from sql/SCHEMA.sql.
+--
+-- TRADEOFFS
+--   + Tiny, additive, reversible. - It records the choice only; paid listings and expiry
+--     need more later.
+--
+-- HOW TO USE
+--   1. Back up Neon first.
+--   2. psql "$NEON_URL" -v ON_ERROR_STOP=1 -f sql/migrations/037_product_marketplace_flag.sql
+--   3. Check:  \d products   (list_in_marketplace boolean not null default false)
+--
+-- REUSE IN FUTURE PROJECTS
+--   (a) A salon app: a per-service "show on the booking site" switch, so the owner can
+--       keep staff-only services private. (b) A school fee app: a per-event "show to
+--       parents" switch. Copy the column and the default false. Rename the column.
+--       General: all of it. Rahisisha-specific: the word marketplace.
+--
+-- WHEN SOMETHING GOES WRONG
+--   - "relation products does not exist": wrong database (check \l, connect to rahisisha).
+--   - "must be owner of table": run as the owner role.
+--   - A CI failure "column list_in_marketplace does not exist": SCHEMA.sql was not updated.
+--   - The API answers 500 on /v1/products after deploy: the API went live BEFORE this
+--     file was applied. Apply it, no restart needed.
+--
+-- HOW TO UNDO (rollback note)
+--   ALTER TABLE products DROP COLUMN IF EXISTS list_in_marketplace;
+--   Data lost: which products the owner had switched on. Deploy the old API first.
+-- =============================================================================
+
+-- EXPLAINED PIECE BY PIECE
+--   Piece 1 = remember, per product, whether the owner wants it on the marketplace.
+
+-- PIECE 1: the switch.
+-- Real life: a "display in the shop window" sticker on each item. No sticker = stays
+-- inside. NOT NULL DEFAULT false means every existing product starts without the sticker,
+-- so running this file changes nothing anyone can see.
+ALTER TABLE products
+  ADD COLUMN IF NOT EXISTS list_in_marketplace BOOLEAN NOT NULL DEFAULT false;

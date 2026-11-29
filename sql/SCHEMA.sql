@@ -51,6 +51,8 @@
 --  33. stock holds and order source (migration 036, Week 30 Day 3, Batch 2: safe stock
 --      at payment; stock_reservations.order_id and orders.source, added at the END of
 --      this file because stock_reservations is created before orders)
+--  34. products.list_in_marketplace (migration 037, Week 30 Day 3, Products page: the
+--      owner's per-product marketplace switch; written directly into table 5 above)
 -- =============================================================
 
 
@@ -190,6 +192,7 @@ CREATE TABLE IF NOT EXISTS products (
                           CHECK (status IN ('draft', 'active', 'archived')),
   option1_name TEXT,                  -- migration 034: what choice 1 is called, "Size"
   option2_name TEXT,                  -- migration 034: what choice 2 is called, "Pattern"
+  list_in_marketplace BOOLEAN NOT NULL DEFAULT false, -- migration 037: owner wants it on the marketplace
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   deleted_at  TIMESTAMPTZ,         -- soft delete
