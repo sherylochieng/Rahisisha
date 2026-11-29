@@ -99,3 +99,20 @@ Undoes the transaction and ignores a dead connection.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day3.md`). Last updated 16 November 2026.*
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+**Related:** [orderPayment.service.js](../services/orderPayment.service.md) · [stockReservation.service.js](../services/stockReservation.service.md) · [payments.stock.test.js](../../tests/payments.stock.test.md) · [ADR-0004](../../../../../capstone/adr/ADR-0004-safe-stock-at-payment.md)
+
+**What changed:** a SUCCESSFUL payment now calls `markOrderPaid` (order paid + stock taken, one transaction) instead of its own UPDATE. A FAILED payment calls `releaseOrderHold` after closing the attempt, so the item goes back on sale (unless another attempt is still pending).
+
+**Real life:** M-Pesa says "paid": the dress leaves the rail. M-Pesa says "failed": the sticky note comes off.
+
+**When something goes wrong:**
+| Symptom | Cause | Fix |
+|---|---|---|
+| Paid order, stock not lower | `applyPayment` no longer calls `markOrderPaid` | Restore the call (test 1 in payments.stock) |
+| Item stays "sold out" after a failed payment | `markFailed` skipped `releaseOrderHold` | Restore (test 3) |
+
+**Nothing important removed:** only the old inline UPDATE of the order status moved into `markOrderPaid`, with the same condition.

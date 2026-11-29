@@ -121,6 +121,11 @@
  */
 import { queryStkStatus } from '../services/daraja.service.js';
 import { credit } from '../services/wallet.service.js';
+// (Batch 2, Week 30 Day 3) ONE shared "order is paid" step (marks the order and takes the
+// stock) and the release of the hold when a payment fails. The reconcile job uses the same two
+// functions, so the two payment paths cannot drift apart.
+import { markOrderPaid } from '../services/orderPayment.service.js';
+import { releaseOrderHold } from '../services/stockReservation.service.js';
 
 // -------------------------------------------------------------
 // PIECE 1: the one answer we always give Safaricom
@@ -249,7 +254,7 @@ async function markFailed(db, cb) {
   try {
     await db.query('BEGIN');
     const { rows } = await db.query(
-      `SELECT id, status FROM payment_attempts
+      `SELECT id, order_id, status FROM payment_attempts
         WHERE checkout_request_id = $1 FOR UPDATE`,
       [cb.checkoutRequestId]
     );
@@ -259,6 +264,10 @@ async function markFailed(db, cb) {
         code: cb.resultCode,
         desc: cb.resultDesc || 'not_paid',
       });
+      // (Batch 2) the payment did not happen: put the items back on the shelf (unless
+      // another payment for this order is still pending). Stock never changed, so only the
+      // hold changes.
+      await releaseOrderHold(db, rows[0].order_id);
     }
     await db.query('COMMIT');
   } catch (err) {
@@ -325,14 +334,9 @@ async function applyPayment(db, tenantId, cb) {
     await closeAttempt(db, attempt.id, {
       status: 'paid', receipt: cb.receipt, code: 0, desc: cb.resultDesc || 'paid',
     });
-    const updated = await db.query(
-      `UPDATE orders SET status = 'paid', updated_at = NOW()
-        WHERE id = $1 AND status = 'created'`,
-      [attempt.order_id]
-    );
-    if (updated.rowCount !== 1) {
-      throw new Error('order could not be marked paid');   // rolls everything back
-    }
+    // (Batch 2) the shared step: marks the order paid (exactly one row, or it throws and
+    // everything rolls back, as before) AND takes the stock for what was sold.
+    await markOrderPaid(db, attempt.order_id);
 
     await db.query('COMMIT');
   } catch (err) {
