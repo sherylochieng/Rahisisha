@@ -276,3 +276,7 @@ The sizes and stock routes are mounted at /v1/products/:productId/variants behin
 ## ADDED IN FEATURE 3 (Week 30 Day 3): PRODUCT PHOTOS
 
 The photos routes are mounted at /v1/products/:productId/photos behind requireAuth, withTenant and blockWritesWhenSuspended, in the line right after the sizes (variants) router and before the products router (its address is longer, so it must come first). One import line was added with it. Nothing existing was changed.
+
+## ADDED IN THE MARKETPLACE DATA API (Week 30 Day 3, step 3)
+
+Two imports and one line were added to app.js: `marketplaceRouter` and `createPublicRateLimit`, and `app.use('/v1/marketplace', createPublicRateLimit(), marketplaceRouter);` placed right after the categories route. It is public on purpose: no login and no shop lock, only the request limiter (120 per minute per address). The data is read through the read-only window in `services/marketplaceSession.js`. Guides: [marketplace.routes](routes/marketplace.routes.md), [publicRateLimit](middleware/publicRateLimit.md). Nothing was removed.

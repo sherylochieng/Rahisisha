@@ -54,6 +54,9 @@ import categoriesRouter from './routes/categories.routes.js';
 import shopProfileRouter from './routes/shopProfile.routes.js';
 import { blockWritesWhenSuspended } from './middleware/blockWritesWhenSuspended.js';
 import uploadsRouter from './routes/uploads.routes.js';
+// (Week 30 Day 3, marketplace data API) the public marketplace: read-only, no login, rate limited
+import marketplaceRouter from './routes/marketplace.routes.js';
+import { createPublicRateLimit } from './middleware/publicRateLimit.js';
 
 
 // Load .env variables (DATABASE_URL, JWT_SECRET, etc.) into process.env
@@ -110,6 +113,11 @@ app.use('/v1', authRouter);
 // Categories (Week 30 Day 3, Batch 4a-1) — PUBLIC, read-only. The same short list for
 // everyone: the product form, the shop page and (later) the marketplace read it.
 app.use('/v1/categories', categoriesRouter);
+
+// Marketplace (Week 30 Day 3) — PUBLIC, read-only. Products from every shop that opted in, found through a
+// read-only database window (services/marketplaceSession.js). The only guard here is a request limiter
+// (120 per minute per address), because anyone on the internet can call it.
+app.use('/v1/marketplace', createPublicRateLimit(), marketplaceRouter);
 
 // Product routes — PROTECTED
 // requireAuth: checks the JWT cookie, sets req.userId, req.tenantId, req.role
