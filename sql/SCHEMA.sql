@@ -46,6 +46,8 @@
 --  31. variant options (migration 034, Week 30 Day 3, Batch 4c-1: product option
 --      names, product_variants.option1_value / option2_value, one unique index and
 --      the length/stock limits; written directly into tables 5 and 6 above)
+--  32. product photo limits (migration 035, Week 30 Day 3, Feature 3a: at most 3
+--      photos per product; written directly into table 7 above)
 -- =============================================================
 
 
@@ -280,6 +282,14 @@ CREATE INDEX product_media_product_idx
   ON product_media (product_id, position);
 CREATE INDEX product_media_tenant_idx
   ON product_media (tenant_id);
+
+-- migration 035: a product holds at most 3 photos (seats 0, 1 and 2).
+-- Seat 0 is the cover. The database refuses a 4th seat and two photos in one
+-- seat, even if a bug or a script skips the API checks.
+ALTER TABLE product_media
+  ADD CONSTRAINT product_media_position_range CHECK (position BETWEEN 0 AND 2);
+CREATE UNIQUE INDEX product_media_product_position_unique
+  ON product_media (product_id, position);
 
 ALTER TABLE product_media ENABLE ROW LEVEL SECURITY;
 ALTER TABLE product_media FORCE  ROW LEVEL SECURITY;
