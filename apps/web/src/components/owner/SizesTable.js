@@ -2,6 +2,21 @@
 // FILE: apps/web/src/components/owner/SizesTable.js   (Week 30 Day 3, Batch 4c-3b)
 // =============================================================================
 //
+// ADDED (Week 30 Day 3, Batch 4c-4): THE TAP SCREEN
+//   RELATED FILES (added):
+//     - apps/web/src/components/owner/OptionsBuilder.js ... the new tap screen this card now shows
+//     - apps/web/src/lib/optionsBuilder.js ................. its rules (taps, rows, decode of saved products)
+//     - apps/web/docs/src/components/owner/OptionsBuilder.md  its guide
+//   What changed here, in plain words:
+//     1. The first thing the owner sees is now a short orange guide box ("Add your stock here") and
+//        step 1: two big boxes, "One kind only" or "Different choices". They do the job the small
+//        on/off switch did (toggle() below).
+//     2. When the product has choices AND they can be shown as taps (builderFromSizes is not null),
+//        the card shows <OptionsBuilder/>. Otherwise it shows the OLD typed table, kept exactly as it
+//        was, so an older product with unusual column names never loses a row.
+//     3. New optional prop `productPrice` (KES text) so the screen can say what buyers will pay.
+//   Nothing about the saved shape changes: sizesToBody, validateSizes and the API are untouched.
+//
 // WHY THIS FILE EXISTS
 //   The inside of card 3, "Sizes, colours and stock". The owner switches on "This comes in
 //   different sizes or colours", names the two choices (for example Size and Pattern), and
@@ -76,11 +91,16 @@
 //   addRow/removeRow= ADD OR TEAR OFF A LINE.
 //   GRID_WITH_2 / GRID_WITH_1 = THE COLUMN WIDTHS ON A COMPUTER (with or without the second choice).
 //   Cell            = ONE LABELLED BOX: label, input, error. Used for every cell so they all behave alike.
+//   chooseKind(want)= (4c-4) THE TWO BIG BOXES OF STEP 1: "One kind only" or "Different choices".
+//   builder         = (4c-4) THE TICKS FOR THE TAP SCREEN, OR null = USE THE OLD TYPED TABLE.
 // =============================================================================
 
 'use client';
 
 import { FieldError, inputClass } from '../shared/formParts';
+import OptionsBuilder from './OptionsBuilder';
+import { useOptionsBuilder } from '../../hooks/useOptionsBuilder';
+import { ChoiceCard, StatusChip, StepTitle } from './optionParts';
 import {
   MAX_ROWS,
   newRow,
@@ -93,12 +113,8 @@ import {
 const GRID_WITH_2 = 'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_90px_110px_140px_auto]';
 const GRID_WITH_1 = 'md:grid-cols-[minmax(0,1.4fr)_90px_110px_140px_auto]';
 
-// Colour per status tone (words always shown as well).
-const CHIP_TONES = {
-  ok: 'bg-green-100 text-green-800',
-  low: 'bg-amber-100 text-amber-800',
-  out: 'bg-red-100 text-red-800',
-};
+// (Batch 4c-4) The colour per status tone now lives in optionParts.js (StatusChip), so the old table
+// and the tap screen show the same chip from ONE definition (it was a copy here before).
 
 // One labelled input with its error. `labelText` is shown above the input on a phone and is
 // visually hidden on a computer (the header row names the column there), but it is ALWAYS the
@@ -125,7 +141,7 @@ function Cell({ id, labelText, value, onChange, disabled, error, placeholder, in
   );
 }
 
-export default function SizesTable({ sizes, onChange, errors = { rows: {} }, disabled = false }) {
+export default function SizesTable({ sizes, onChange, errors = { rows: {} }, productPrice = '', disabled = false }) {
   const rowErrors = errors.rows ?? {};
   const name1 = sizes.option1Name.trim() || 'Choice';
   const name2 = sizes.option2Name.trim();     // '' = no second choice
@@ -145,6 +161,16 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, dis
     }
   }
 
+  // (Batch 4c-4) The two big boxes of step 1. `want` is true for "Different choices".
+  // - Turning choices ON with the tap screen: rows are built from the ticks (none yet = no rows, so
+  //   no blank row to confuse her). If rows already exist they are kept.
+  // - Turning choices OFF: only the flag changes, so the rows come back when she turns them on again.
+  // - The old typed table (builder is null) keeps its original behaviour through toggle().
+  function chooseKind(want) {
+    if (want === sizes.hasOptions) return;
+    if (!switchTo(want)) toggle();     // the hook says false for an old product: use the old switch
+  }
+
   function updateRow(key, patch) {
     update({ rows: sizes.rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) });
   }
@@ -160,34 +186,48 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, dis
 
   const on = sizes.hasOptions;
 
+  // (Batch 4c-4) The ticks for the tap screen, or null when this product must use the old typed table.
+  const { builder, switchTo } = useOptionsBuilder(sizes, onChange);
+
   return (
     <div className="flex flex-col gap-4">
-      {/* THE SWITCH */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span id="has-options-label" className="text-sm font-semibold text-gray-800">
-          This comes in different sizes or colours
-        </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-labelledby="has-options-label"
-          onClick={toggle}
-          disabled={disabled}
-          className={`relative h-[26px] w-11 shrink-0 rounded-full transition-colors ${
-            on ? 'bg-brand-orange' : 'bg-gray-400'
-          }`}
-        >
-          {/* The round knob slides left/right (3px or 21px from the left). */}
-          <span
-            className={`absolute top-[3px] h-5 w-5 rounded-full bg-white transition-all ${
-              on ? 'left-[21px]' : 'left-[3px]'
-            }`}
-          />
-        </button>
+      {/* (Batch 4c-4) THE ORANGE GUIDE BOX: tells her what this card is for, in one breath. */}
+      <div className="rounded-xl bg-brand-orange p-4 text-gray-900">
+        <p className="text-xl font-extrabold">Add your stock here</p>
+        <p className="mt-1 text-sm font-semibold leading-relaxed">
+          Tell us how many you have and we do the counting. Buyers see &quot;Only 2 left&quot; or &quot;Sold out&quot;,
+          and you always know what to restock.
+        </p>
       </div>
 
-      {on ? (
+      {/* (Batch 4c-4) STEP 1: HOW DO YOU SELL THIS PRODUCT? Two big boxes replace the small on/off switch. */}
+      <div className="flex flex-col gap-3">
+        <StepTitle n={1}>How do you sell this product?</StepTitle>
+        <p className="text-sm text-gray-700"><strong>Tap ONE of the two boxes.</strong> Pick the one that sounds like this product.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            [false, 'One kind only', 'Everyone who buys it gets the same thing. There is nothing to choose.', 'a tote bag, a pair of earrings.'],
+            [true, 'Different choices', 'Buyers pick one choice before they buy.', 'a dress in S, M and L, a bottle of oil in 1 L and 5 L, a soap in 3 scents.'],
+          ].map(([want, title, text, example]) => (
+            <ChoiceCard
+              key={title}
+              tagged
+              on={on === want}
+              disabled={disabled}
+              title={title}
+              text={text}
+              example={example}
+              onClick={() => chooseKind(want)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {on && builder !== null ? (
+        // (Batch 4c-4) THE TAP SCREEN: steps 2 and on. All its rules are in lib/optionsBuilder.js.
+        <OptionsBuilder sizes={sizes} onChange={onChange} errors={errors} productPrice={productPrice} disabled={disabled} />
+      ) : on ? (
+        // THE OLD TYPED TABLE: kept for older products whose column names cannot be shown as taps.
         <div className="flex flex-col gap-4">
           <p className="text-sm leading-relaxed text-gray-600">
             Add one row for each choice a buyer can pick, and say how many you have. You can
@@ -304,13 +344,7 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, dis
 
                   {/* WHAT BUYERS WILL SEE for this row */}
                   <div className="col-span-1 flex min-h-[40px] items-center md:min-h-[40px]">
-                    {status && (
-                      <span
-                        className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${CHIP_TONES[status.tone]}`}
-                      >
-                        {status.text}
-                      </span>
-                    )}
+                    <StatusChip status={status} />
                   </div>
 
                   <div className="col-span-1 flex items-center justify-end md:min-h-[40px]">

@@ -44,3 +44,27 @@ Two layouts from one grid via CSS means slightly dense class strings; chosen ove
 - Column names: first required when on, second optional ("Only sizes? Leave this empty.").
 - `updateRow`, `addRow`, `removeRow`: build a new table object and call `onChange` (never mutate).
 - Footer: total from `sizesTotal`; plain-stock box when the switch is off.
+
+---
+
+## ADDED (Week 30 Day 3, Batch 4c-4): the card now leads to a tap screen
+
+**RELATED FILES (added):** [OptionsBuilder.js](../../../../src/components/owner/OptionsBuilder.js) ([guide](OptionsBuilder.md)), [optionParts.js](../../../../src/components/owner/optionParts.js) ([guide](optionParts.md)), [useOptionsBuilder.js](../../../../src/hooks/useOptionsBuilder.js) ([guide](../../hooks/useOptionsBuilder.md)), [optionsBuilder.js](../../../../src/lib/optionsBuilder.js) ([guide](../../lib/optionsBuilder.md)).
+
+**What changed, in plain words**
+1. The card now starts with an orange guide box ("Add your stock here") and **step 1: How do you sell this product?** Two big boxes, "One kind only" and "Different choices", replace the small on/off switch. They do the same job (`chooseKind` -> `switchTo`, or the old `toggle()` for old products).
+2. When the product has choices and the saved names can be shown as taps (`builder` is not null), the card shows `<OptionsBuilder/>` (steps 2 and on). Otherwise it shows the OLD typed table, unchanged, so an older product with unusual column names never loses a row.
+3. New optional prop `productPrice` (the Price box text from `ProductForm`), so the screen can say what buyers will pay.
+4. The status chip is now the shared `StatusChip` (the colours are written once in `optionParts.js`).
+
+**What was removed or adjusted, and why**
+- The local `CHIP_TONES` table: moved to `optionParts.js` (one definition for both screens).
+- The switch markup: replaced by the two step-1 boxes (same job, same `toggle()` for the old table).
+- The `{on ? (` branch: now `{on && builder !== null ? (<OptionsBuilder/>) : on ? (...old table...)}`; the old table text is unchanged.
+- The function signature gained `productPrice = ''`.
+
+**WHEN SOMETHING GOES WRONG (added)**
+- A product opens in the old typed table: its saved names are not Size/Amount, Colour, Pattern, and one custom name in that order. Safe fallback (see the optionsBuilder guide, rule 6).
+- Tapping "Different choices" shows no rows: correct, nothing is ticked yet (no blank row on purpose).
+
+**Piece by piece (added):** `chooseKind(want)` = the two big boxes of step 1; `builder` = the ticks for the tap screen, or `null` = use the old table; `switchTo` (from the hook) = false means "use the old switch".
