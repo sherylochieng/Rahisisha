@@ -87,6 +87,23 @@
 //   CASE WHEN $7 THEN $8 ...   = the SQL version of that switch.
 //
 // -----------------------------------------------------------------------------
+// ADDED (Week 30 Day 3, Products page, step 1)
+//   RELATED FILES (new): services/productFilters.js (the filter words and SQL),
+//     services/productCounts.service.js (the numbers on the filter pills),
+//     sql/migrations/037_product_marketplace_flag.sql (products.list_in_marketplace),
+//     tests/products.listing.test.js, tests/productFilters.test.js,
+//     tests/isolation/products.listing.cross-tenant.test.js.
+//   WHAT CHANGED:
+//     1. listInMarketplace (true/false) can be sent on create and PATCH, and every product
+//        in the list and in "get one" carries list_in_marketplace. Off by default.
+//     2. The list accepts  ?show=visible|hidden  ?marketplace=yes|no  ?stock=low|out|none
+//        and  ?q=<search>  next to the old limit, cursor and category. A bad word is a 400.
+//     3. New handler getProductCounts: GET /v1/products/summary gives the numbers for the
+//        filter pills and the "Needs your attention" box.
+//   DANGER: PATCH uses COALESCE for the switch; a false value must reach the SQL as false
+//     (not be turned into "not sent"), see the note beside updateProduct.
+//   Nothing removed from this file; only added and adjusted.
+// -----------------------------------------------------------------------------
 // The original Week 28 notes of this file continue below, unchanged.
 // -----------------------------------------------------------------------------
 
@@ -115,6 +132,15 @@ import {
 } from '../services/categories.service.js';
 // (Batch 4c-3a) the owner's stock line for each product (label, real total, size count)
 import { readStockSummaries, NOT_TRACKED } from '../services/stockSummary.service.js';
+// (Products page, step 1) the filter words + SQL pieces, and the numbers for the filter pills
+import {
+  parseProductFilters,
+  likePattern,
+  STOCK_TOTALS_JOIN,
+  FILTER_SQL,
+} from '../services/productFilters.js';
+import { readProductCounts } from '../services/productCounts.service.js';
+import { LOW_STOCK_AT } from '../utils/stockLabel.js';
 
 // ─── VALIDATION SCHEMAS ───────────────────────────────────────
 //
@@ -153,6 +179,12 @@ const ProductCreate = z.object({
   //   missing = keep (or none on create), an id = set it, null = remove it.
   // It must be a real, active category (checked in refusedCategory below).
   categoryId: z.string().uuid().nullable().optional(),
+
+  // listInMarketplace = the owner's "also show this on the marketplace" switch
+  // (Products page, migration 037). true/false only; missing = keep (PATCH) / off (create).
+  // Real life: the display-window sticker on one item. Being on is NOT enough by itself:
+  // the product must also be active and the shop itself must agree (migration 033).
+  listInMarketplace: z.boolean().optional(),
 });
 
 // ─── VALIDATION ERROR HELPER ──────────────────────────────────
@@ -288,6 +320,17 @@ export async function listProducts(req, res) {
     category = word;
   }
 
+  // (Products page, step 1) The four new filters: show, marketplace, stock, q.
+  // A word that is not allowed is a 400 naming the field, never silently ignored.
+  const parsed = parseProductFilters(req.query);
+  if (!parsed.ok) {
+    return res.status(400).json({
+      data: null,
+      error: { code: 'validation', message: 'Request validation failed', details: parsed.details },
+    });
+  }
+  const f = parsed.filters;
+
   // We fetch limit + 1 rows on purpose.
   // If we get 11 back when limit=10, there IS a next page.
   // We return only 10 to the caller but use the 11th to set nextCursor.
@@ -297,17 +340,20 @@ export async function listProducts(req, res) {
   // RLS on the database ensures only this tenant's rows come back
   const { rows } = await req.db.query(
     `SELECT p.id, p.sku, p.name, p.description, p.price_cents, p.status, p.image_url,
-            p.category_id, c.name AS category_name, p.created_at
+            p.category_id, c.name AS category_name, p.created_at,
+            p.list_in_marketplace
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
+     ${STOCK_TOTALS_JOIN}
      WHERE p.deleted_at IS NULL
        AND ($1::uuid IS NULL OR p.id > $1)
        AND ($3::text IS NULL
             OR ($3 = '${NO_CATEGORY}' AND p.category_id IS NULL)
             OR ($3 <> '${NO_CATEGORY}' AND c.slug = $3))
+     ${FILTER_SQL}
      ORDER BY p.id
      LIMIT $2`,
-    [cursor, limit + 1, category]
+    [cursor, limit + 1, category, f.show, f.marketplace, f.stock, likePattern(f.q), LOW_STOCK_AT]
   );
 
   // Did we get an extra row? If yes, there are more pages.
@@ -375,6 +421,7 @@ export async function createProduct(req, res) {
     status      = 'draft',
     imageUrl    = null,
     categoryId  = null,
+    listInMarketplace = false,
   } = result.data;
 
   // Refuse a photo address that is not this shop's own photo
@@ -386,10 +433,10 @@ export async function createProduct(req, res) {
     // RETURNING * tells Postgres to give us back the full created row
     // This saves us doing a second SELECT after the INSERT
     const { rows } = await req.db.query(
-      `INSERT INTO products (tenant_id, name, price_cents, sku, description, status, image_url, category_id)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `INSERT INTO products (tenant_id, name, price_cents, sku, description, status, image_url, category_id, list_in_marketplace)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
-      [req.tenantId, name, priceCents, sku, description, status, imageUrl, categoryId]
+      [req.tenantId, name, priceCents, sku, description, status, imageUrl, categoryId, listInMarketplace]
     );
 
     // 201 Created — not 200. 201 means "a new thing was created"
@@ -410,6 +457,22 @@ export async function createProduct(req, res) {
     // Express will catch it and return a 500
     throw err;
   }
+}
+
+// =============================================================
+// HANDLER: getProductCounts   (Week 30 Day 3, Products page, step 1)
+// Route:   GET /v1/products/summary
+//
+// The numbers behind the filter pills and the "Needs your attention" box:
+//   { all, visible, hidden, marketplace, low, soldOut, notCounted }
+// Each number equals the length of the list its pill opens (same rules, one file:
+// productFilters.js). Row level security limits it to THIS shop (req.db).
+// Real life: the tally board at the top of the stockroom door.
+// =============================================================
+
+export async function getProductCounts(req, res) {
+  const data = await readProductCounts(req.db);
+  res.json({ data, error: null });
 }
 
 // =============================================================
@@ -455,7 +518,7 @@ export async function updateProduct(req, res) {
   const result = ProductCreate.partial().safeParse(req.body);
   if (!result.success) return validationError(res, result.error);
 
-  const { name, priceCents, sku, description, status, imageUrl, categoryId } = result.data;
+  const { name, priceCents, sku, description, status, imageUrl, categoryId, listInMarketplace } = result.data;
 
   // Refuse a photo address that is not this shop's own photo
   if (refusedImageUrl(req, res, imageUrl)) return;
@@ -482,13 +545,17 @@ export async function updateProduct(req, res) {
          status      = COALESCE($5, status),
          image_url   = CASE WHEN $7::boolean THEN $8::text ELSE image_url END,
          category_id = CASE WHEN $9::boolean THEN $10::uuid ELSE category_id END,
+         list_in_marketplace = COALESCE($11::boolean, list_in_marketplace),
          updated_at  = NOW()
      WHERE id = $6
        AND deleted_at IS NULL
      RETURNING *`,
     // ?? null converts undefined to null so COALESCE works correctly
     // undefined would break the query — null is what Postgres expects
-    [name ?? null, priceCents ?? null, sku ?? null, description ?? null, status ?? null, req.params.id, setImage, imageUrl ?? null, setCategory, categoryId ?? null]
+    [name ?? null, priceCents ?? null, sku ?? null, description ?? null, status ?? null, req.params.id, setImage, imageUrl ?? null, setCategory, categoryId ?? null,
+      // (Products page) the marketplace switch. `?? null` keeps a real false as false:
+      // only undefined (not sent) becomes null, and COALESCE then keeps the old value.
+      listInMarketplace ?? null]
   );
 
   if (!rows[0]) {

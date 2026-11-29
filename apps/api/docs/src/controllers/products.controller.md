@@ -146,3 +146,20 @@ Turns zod's list of problems into the standard sad note:
 - Proved by `tests/products.stock.test.js` and `tests/stockSummary.service.test.js`.
 - Nothing removed; no existing field changed.
 
+---
+## ADDED (Week 30 Day 3, Products page, step 1)
+**RELATED FILES (new):** [productFilters.js](../services/productFilters.md) (the filter words and SQL) · [productCounts.service.js](../services/productCounts.service.md) (pill numbers) · [037 migration guide](../../../../../docs/sql/migrations/037_product_marketplace_flag.md) · tests [products.listing.test.js](../../tests/products.listing.test.md), [productFilters.test.js](../../tests/productFilters.test.md), [products.listing.cross-tenant.test.js](../../tests/isolation/products.listing.cross-tenant.test.md)
+
+**What changed (nothing removed):**
+1. `listInMarketplace` (true/false) is accepted on create and PATCH, and every product in the list and in "get one" carries `list_in_marketplace`. Off by default.
+2. `GET /v1/products` accepts `?show=visible|hidden`, `?marketplace=yes|no`, `?stock=low|out|none` and `?q=<search>` next to `limit`, `cursor` and `category`. A bad word is a 400 with `details` naming the field.
+3. New handler `getProductCounts` for `GET /v1/products/summary`: `{ all, visible, hidden, marketplace, low, soldOut, notCounted }`.
+
+**In the code:**
+- `ProductCreate` gets `listInMarketplace: z.boolean().optional()`. Because PATCH uses `ProductCreate.partial()`, the same line covers both.
+- `createProduct`: `listInMarketplace = false` by default, written as `$9` in the INSERT.
+- `updateProduct`: `list_in_marketplace = COALESCE($11::boolean, list_in_marketplace)` and the argument is `listInMarketplace ?? null`. DANGER: `?? null` only turns "not sent" into null. Writing `|| null` would turn `false` into "keep", and the owner could never switch a product off (test 5 guards it).
+- `listProducts`: calls `parseProductFilters(req.query)` first (400 on a bad word); the SQL gets `${STOCK_TOTALS_JOIN}` and `${FILTER_SQL}`; the parameter list is `[cursor, limit+1, category, show, marketplace, stock, likePattern(q), LOW_STOCK_AT]`.
+- `getProductCounts`: one line over `readProductCounts(req.db)`.
+
+**If something goes wrong:** pill number differs from its list -> a rule exists in two places (keep it only in `productFilters.js`); a 500 on every product call after deploy -> migration 037 not applied to that database.
