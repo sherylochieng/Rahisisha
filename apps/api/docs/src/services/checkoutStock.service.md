@@ -49,3 +49,12 @@ if (problems.length) { await db.query('ROLLBACK'); return fail(res, 409, 'out_of
 
 ## 13. REUSE
 Any shop or booking system that needs a pre-payment availability check: pure rule function + one batched read + a refusal that rolls back and never reveals exact inventory.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+**Related:** [orderLines.js](../utils/orderLines.md) · [orderLines.test.js](../../tests/orderLines.test.md) tests 23 to 27 · [ADR-0004](../../../../../capstone/adr/ADR-0004-safe-stock-at-payment.md)
+
+**What changed:** a pure `checkLinesStock(lines, availability)` that checks stock per size line, reusing `findStockProblems`. Untracked lines are skipped; a size missing from the availability list counts as 0. `checkStockForOrder` is kept and tested but checkout no longer calls it.
+
+**When something goes wrong:** orderLines tests 23 to 27 fail -> the rule above changed.

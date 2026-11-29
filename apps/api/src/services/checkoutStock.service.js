@@ -74,6 +74,8 @@
 
 import { readStockSummaries } from './stockSummary.service.js';
 import { LOW_STOCK_AT } from '../utils/stockLabel.js';
+// (Batch 2) displayName gives "Ankara dress, M" for messages about one size.
+import { displayName } from '../utils/orderLines.js';
 
 // -----------------------------------------------------------------------------
 // findStockProblems(wanted, summaries, byId)   (PURE: no database in here)
@@ -133,5 +135,35 @@ export function problemsToDetails(problems) {
 // -----------------------------------------------------------------------------
 export async function checkStockForOrder(db, wanted, byId) {
   const summaries = await readStockSummaries(db, [...wanted.keys()]);
+  return findStockProblems(wanted, summaries, byId);
+}
+
+// -----------------------------------------------------------------------------
+// checkLinesStock(lines, availability)   (Batch 2: PURE, no database)
+//   The size-aware check. Checkout now works in LINES (one per size), not per product.
+//   lines        : trusted lines from resolveOrderLines ({ key, variantId, quantity, ... })
+//   availability : Map variantId -> { available } from readLineAvailability
+//                  (stock minus other shoppers' live holds)
+//   It REUSES findStockProblems above (DRY): we only translate lines into the Maps that
+//   function already understands, using the line KEY instead of the product id.
+//     - a line with no variantId is "stock not tracked": left out, so it is allowed
+//       (the same RULE 1 as before: never treat uncounted stock as zero)
+//     - a size missing from `availability` (removed since the page loaded) counts as 0
+//   Returns the same problems list, so problemsToDetails works unchanged and the
+//   details are keyed by the same key as the shopper's basket row.
+//   Real life: the assistant checks each SIZE on the shelf, not just the dress rail.
+// -----------------------------------------------------------------------------
+export function checkLinesStock(lines, availability) {
+  const wanted = new Map();
+  const summaries = new Map();
+  const byId = {};
+
+  for (const line of lines) {
+    if (!line.variantId) continue; // not tracked
+    wanted.set(line.key, line.quantity);
+    summaries.set(line.key, { stock_total: availability.get(line.variantId)?.available ?? 0 });
+    byId[line.key] = { name: displayName(line) };
+  }
+
   return findStockProblems(wanted, summaries, byId);
 }
