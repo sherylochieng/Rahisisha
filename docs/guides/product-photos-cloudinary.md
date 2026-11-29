@@ -98,3 +98,26 @@ Leave the line alone, write a new line, or rub it out.
 2. Apply migration 027 (`products.image_url`) to the Neon database **by hand**. Code deploys automatically from GitHub, but database migrations do not.
 3. Add the three `CLOUDINARY_*` settings in Render.
 4. Then push the code and test one upload on the live site.
+
+---
+
+## UPDATE: UP TO THREE PHOTOS PER PRODUCT (Week 30 Day 3, Feature 3)
+
+This update supersedes the "one photo per product" decision above. Everything else in this guide (signed upload, the address check, the settings) still applies exactly as written.
+
+**What changed**
+1. A product now has up to **3 photos**. The first is the **cover**: the one shoppers see on the list. Per-file guides: `productPhotos.service.md`, `photos.controller.md`, `photos.routes.md`, `035_product_media_limits.md`.
+2. Photos are saved in the existing `product_media` table (one row per photo, `position` 0 to 2). The database refuses a fourth photo (migration 035).
+3. `products.image_url` stays. It is the **cover shortcut**, always equal to the first photo, kept in step by the API. So the shop page, the owner's list and the marketplace keep working unchanged.
+4. New doors: `GET` and `PUT /v1/products/:productId/photos` (the PUT replaces the whole list). Every address is checked with `isShopImageUrl` exactly as before.
+5. The product form saves in this order: the product, then the photos (only if the list changed), then the sizes. The form no longer sends `imageUrl`.
+6. Photos are shown as **small copies** (Cloudinary resizes them; `lib/photoUrl.js`: thumb 200 px, card 600 px, medium 1000 px) so a list of products does not download full 4 MB pictures.
+
+**Going live (do it in this order)**
+1. Back up the Neon database (`pg_dump`).
+2. Apply migration `035_product_media_limits.sql` to Neon by hand (database migrations do not deploy automatically).
+3. Then push the code and test on the live site: add a product with 3 photos, make the second one the cover, save, open the shop page.
+
+**Still not done (known)**
+- A photo removed from a product stays at Cloudinary (a clean-up job is future work).
+- The public shop page and the coming product page will use `photoUrl(..., 'card')` and `photoUrl(..., 'medium')`.
