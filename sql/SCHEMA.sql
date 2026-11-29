@@ -53,6 +53,8 @@
 --      this file because stock_reservations is created before orders)
 --  34. products.list_in_marketplace (migration 037, Week 30 Day 3, Products page: the
 --      owner's per-product marketplace switch; written directly into table 5 above)
+--  35. marketplace_read policies, takedown columns and indexes (migration 038, Week 30
+--      Day 3, marketplace data API: the read-only public window; written near the end of this file)
 -- =============================================================
 
 
@@ -1024,6 +1026,69 @@ ALTER TABLE orders
   ADD CONSTRAINT orders_source_chk CHECK (source IN ('shop', 'marketplace'));
 ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS stock_issue TEXT;
+
+
+-- =============================================================
+-- Migration 038 (Week 30 Day 3, marketplace data API): the read-only public marketplace window
+-- =============================================================
+-- 1. Head office's "take it down" switches (empty = not taken down).
+--    A shop taken down disappears from the marketplace only; its own shop link keeps working.
+ALTER TABLE tenants  ADD COLUMN IF NOT EXISTS marketplace_blocked_at TIMESTAMPTZ;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS marketplace_blocked_at TIMESTAMPTZ;
+
+-- 2. The public window, row by row. Each policy is SELECT-only and true ONLY while the connection says
+--    app.marketplace = 'on' (services/marketplaceSession.js switches it on inside a read-only transaction).
+
+-- 2a. A shop's business card is visible only if the shop opted in and is active and not taken down.
+DROP POLICY IF EXISTS marketplace_read ON brand_profiles;
+CREATE POLICY marketplace_read ON brand_profiles
+  FOR SELECT
+  USING (
+    current_setting('app.marketplace', TRUE) = 'on'
+    AND list_in_marketplace
+    AND EXISTS (
+      SELECT 1 FROM tenants t
+       WHERE t.id = brand_profiles.tenant_id
+         AND t.status = 'active'
+         AND t.marketplace_blocked_at IS NULL
+    )
+  );
+
+-- 2b. A product is visible only if it is active, not deleted, switched on, not taken down, and its
+--     shop's card is visible (which already means the shop opted in, is active and not taken down).
+DROP POLICY IF EXISTS marketplace_read ON products;
+CREATE POLICY marketplace_read ON products
+  FOR SELECT
+  USING (
+    current_setting('app.marketplace', TRUE) = 'on'
+    AND status = 'active'
+    AND deleted_at IS NULL
+    AND list_in_marketplace
+    AND marketplace_blocked_at IS NULL
+    AND EXISTS (SELECT 1 FROM brand_profiles b WHERE b.tenant_id = products.tenant_id)
+  );
+
+-- 2c. A stock row is visible only if its product is visible (used to say In stock / Only a few left /
+--     Sold out; the numbers themselves are never sent to the public).
+DROP POLICY IF EXISTS marketplace_read ON product_variants;
+CREATE POLICY marketplace_read ON product_variants
+  FOR SELECT
+  USING (
+    current_setting('app.marketplace', TRUE) = 'on'
+    AND deleted_at IS NULL
+    AND EXISTS (SELECT 1 FROM products p WHERE p.id = product_variants.product_id)
+  );
+
+-- 3. Indexes so the public pages stay fast with thousands of products (partial: only listed rows).
+CREATE INDEX IF NOT EXISTS products_marketplace_newest_idx
+  ON products (created_at DESC, id DESC)
+  WHERE status = 'active' AND deleted_at IS NULL AND list_in_marketplace;
+CREATE INDEX IF NOT EXISTS products_marketplace_price_idx
+  ON products (price_cents, id)
+  WHERE status = 'active' AND deleted_at IS NULL AND list_in_marketplace;
+CREATE INDEX IF NOT EXISTS product_variants_product_idx
+  ON product_variants (product_id)
+  WHERE deleted_at IS NULL;
 
 
 -- =============================================================
