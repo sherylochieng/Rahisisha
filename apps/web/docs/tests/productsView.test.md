@@ -73,3 +73,9 @@ cd apps/web ; node --test tests/productsView.test.mjs   (or npm test for the who
 
 ## 14. IF YOU ONLY READ THIS PART
 Run `node --test tests/productsView.test.mjs`. A red test names a rule; the table says who suffers. Fix `lib/productsView.js`, not the test.
+
+## ADDED IN PRODUCTS PAGE STEP 2c (Week 30 Day 3): 2 more tests (now 25)
+| Test | Real life: who is hurt if it fails |
+|---|---|
+| 24. anchorHref puts the filters anchor on the end of an address | After pressing a pill the owner is thrown back to the top of the page and cannot see the filters. |
+| 25. anchorHref works on an address with no query | The "All" pill throws the owner to the top while every other pill lands correctly. |

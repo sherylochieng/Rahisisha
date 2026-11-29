@@ -55,7 +55,7 @@ import assert from 'node:assert/strict';
 import {
   parseProductsParams, listQuery, hasActiveFilters, PILLS, activePillKey, pillsFor,
   attentionItems, rowView, visibilityBody, marketplaceBody, emptyMessage,
-  MAX_SEARCH_LENGTH, PAGE_SIZE,
+  MAX_SEARCH_LENGTH, PAGE_SIZE, anchorHref, FILTERS_ANCHOR,
 } from '../src/lib/productsView.js';
 import { productsHref } from '../src/lib/productsHref.js';
 import { shopQuery } from '../src/lib/shopParams.js';
@@ -252,4 +252,16 @@ test('23. a category alone is not counted as an active filter', () => {
   assert.equal(hasActiveFilters({ ...none, category: 'shoes' }), false);
   assert.equal(hasActiveFilters({ ...none, q: 'a' }), true);
   assert.equal(hasActiveFilters({ ...none, show: 'hidden' }), true);
+});
+
+// REAL LIFE: after you press "Low stock" the page must land where the pills and the search are still visible,
+// not at the very top of the page.
+test('24. anchorHref puts the filters anchor on the end of an address', () => {
+  assert.equal(FILTERS_ANCHOR, 'products-filters');
+  assert.equal(anchorHref('/products?stock=low'), '/products?stock=low#products-filters');
+});
+
+// REAL LIFE: the "All" pill has no query at all and must still land at the filters.
+test('25. anchorHref works on an address with no query', () => {
+  assert.equal(anchorHref('/products'), '/products#products-filters');
 });
