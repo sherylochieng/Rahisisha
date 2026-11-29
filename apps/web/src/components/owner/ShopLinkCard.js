@@ -56,59 +56,76 @@
 
 // useEffect (Week 29 Weekend): lets us ask the browser about the Share sheet
 // AFTER the page has loaded, not while it is first being drawn
-import { useEffect, useState } from 'react';
+import { useCopyLink } from '../../hooks/useCopyLink';
+import { shopShareText, whatsappHref } from '../../lib/shareLinks';
+// (previously: import { useEffect, useState } from 'react';)
 
 export default function ShopLinkCard({ url, shopName }) {
-  // Short message after a click: '' (nothing), 'Copied!' or a gentle error
-  const [message, setMessage] = useState('');
+  // (Week 30 Day 3, Products page step 2b) The copy / share / "Copied!" behaviour now lives in ONE
+  // hook (hooks/useCopyLink.js) and the WhatsApp words in lib/shareLinks.js, because the Products
+  // page needs the same thing on many buttons. The card behaves exactly as before:
+  //   message  = '' or 'Copied!' or the gentle error      canShare = does this browser have a Share sheet
+  //   copy(url) = copy the link                            share({...}) = open the phone's Share sheet
+  const { message, canShare, copy, share } = useCopyLink();
 
-  // Is the phone-style Share sheet available in this browser?
+  // The WhatsApp address with the sentence "Visit <shop> online: <link>" already written.
+  const whatsappLink = whatsappHref(shopShareText(shopName, url));
+
+  // Click handlers: tiny wrappers so the buttons below read the same as before.
+  const handleCopy = () => copy(url);
+  const handleShare = () => share({ title: shopName, text: `Visit ${shopName} online`, url });
+
+  // ---- THE PREVIOUS INLINE VERSION, kept for the record (same behaviour, now in the hook) ----
+  //   // Short message after a click: '' (nothing), 'Copied!' or a gentle error
+  //   const [message, setMessage] = useState('');
   //
-  // WEEK 29 WEEKEND FIX (stability, no new feature)
-  //   WHAT CHANGED: canShare now starts as false and is switched on by
-  //   useEffect right after the page loads.
-  //   WHY: before, it read `navigator` while drawing. The server has no Share
-  //   sheet (it drew 3 buttons) but the browser has one (it drew 4), so React
-  //   saw two different pages and printed "Hydration failed" in the terminal.
-  //   Now both start with the same 3 buttons, and the Share button appears a
-  //   moment later in browsers that support it. Same result for the owner,
-  //   no error.
-  //   BEFORE (kept here for the record):
-  //     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const [canShare, setCanShare] = useState(false);
-  useEffect(() => {
-    // Runs only in the browser, after the first drawing matched the server's
-    setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
-  }, []);
-
-  // The words that go with the link when it is shared
-  const shareText = `Visit ${shopName} online: ${url}`;
-
-  // WhatsApp opens with the message ready to send. encodeURIComponent makes
-  // spaces and symbols safe inside the address
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-
-  // Copy the link to the clipboard
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setMessage('Copied!');
-    } catch {
-      // Blocked or unsupported: the link is still visible above to select by hand
-      setMessage('Could not copy. Select the link and copy it by hand.');
-    }
-    // Clear the message after a few seconds
-    setTimeout(() => setMessage(''), 3000);
-  }
-
-  // Open the phone's own Share sheet (WhatsApp, SMS, email, ...)
-  async function handleShare() {
-    try {
-      await navigator.share({ title: shopName, text: `Visit ${shopName} online`, url });
-    } catch {
-      // The owner closed the sheet: that is not an error, so say nothing
-    }
-  }
+  //   // Is the phone-style Share sheet available in this browser?
+  //   //
+  //   // WEEK 29 WEEKEND FIX (stability, no new feature)
+  //   //   WHAT CHANGED: canShare now starts as false and is switched on by
+  //   //   useEffect right after the page loads.
+  //   //   WHY: before, it read `navigator` while drawing. The server has no Share
+  //   //   sheet (it drew 3 buttons) but the browser has one (it drew 4), so React
+  //   //   saw two different pages and printed "Hydration failed" in the terminal.
+  //   //   Now both start with the same 3 buttons, and the Share button appears a
+  //   //   moment later in browsers that support it. Same result for the owner,
+  //   //   no error.
+  //   //   BEFORE (kept here for the record):
+  //   //     const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  //   const [canShare, setCanShare] = useState(false);
+  //   useEffect(() => {
+  //     // Runs only in the browser, after the first drawing matched the server's
+  //     setCanShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+  //   }, []);
+  //
+  //   // The words that go with the link when it is shared
+  //   const shareText = `Visit ${shopName} online: ${url}`;
+  //
+  //   // WhatsApp opens with the message ready to send. encodeURIComponent makes
+  //   // spaces and symbols safe inside the address
+  //   const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+  //
+  //   // Copy the link to the clipboard
+  //   async function handleCopy() {
+  //     try {
+  //       await navigator.clipboard.writeText(url);
+  //       setMessage('Copied!');
+  //     } catch {
+  //       // Blocked or unsupported: the link is still visible above to select by hand
+  //       setMessage('Could not copy. Select the link and copy it by hand.');
+  //     }
+  //     // Clear the message after a few seconds
+  //     setTimeout(() => setMessage(''), 3000);
+  //   }
+  //
+  //   // Open the phone's own Share sheet (WhatsApp, SMS, email, ...)
+  //   async function handleShare() {
+  //     try {
+  //       await navigator.share({ title: shopName, text: `Visit ${shopName} online`, url });
+  //     } catch {
+  //       // The owner closed the sheet: that is not an error, so say nothing
+  //     }
+  //   }
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-6">
@@ -135,7 +152,7 @@ export default function ShopLinkCard({ url, shopName }) {
         </button>
 
         <a
-          href={whatsappHref}
+          href={whatsappLink}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50"
@@ -202,4 +219,12 @@ export default function ShopLinkCard({ url, shopName }) {
 // rel="noopener noreferrer" : opens a new tab and stops that tab from
 //                       controlling this one (a standard safety habit)
 // role="status"       : screen readers read out "Copied!" when it appears
+// =============================================================================
+// =============================================================================
+// ADDED IN PRODUCTS PAGE STEP 2b (Week 30 Day 3)
+// =============================================================================
+// The copy / share / "Copied!" code that used to sit inside this file now lives in hooks/useCopyLink.js,
+// and the sentence and WhatsApp address in lib/shareLinks.js, so the Products page uses exactly the same
+// behaviour. What the owner sees is unchanged. The old inline code is kept above as comments.
+// RELATED FILES (added): apps/web/src/hooks/useCopyLink.js, apps/web/src/lib/shareLinks.js
 // =============================================================================

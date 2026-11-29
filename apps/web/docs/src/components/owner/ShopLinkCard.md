@@ -79,3 +79,6 @@ Opens a new tab that cannot control this one. A standard safety habit.
 ## FOLLOW-UP (18 November 2026): the "coming soon" note was replaced
 
 The public shop page now exists (`apps/web/src/app/shop/[slug]/page.js`), so the small note under the link no longer says it is "coming soon". It now reads: "Customers who open this link see your shop and the products you have set to active." Only that comment and sentence changed. Copy, WhatsApp, Share and Open work exactly as before, and the link they use now leads to the real shop window.
+
+## ADDED IN PRODUCTS PAGE STEP 2b (Week 30 Day 3)
+The card now uses `useCopyLink` (copy, "Copied!", Share sheet) and `shareLinks` (the sentence "Visit <shop> online: <link>" and the WhatsApp address) instead of its own copies of that code. The owner sees exactly the same card and the same words. The old inline code is kept in the file as comments. New related files: [useCopyLink.js](../../../../src/hooks/useCopyLink.js), [shareLinks.js](../../../../src/lib/shareLinks.js). If Copy link stops working here, look at useCopyLink first (its guide has the checklist).
