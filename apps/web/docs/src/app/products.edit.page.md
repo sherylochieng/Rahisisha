@@ -22,3 +22,9 @@ Opened from the Products list "Edit" link. One extra request per page open (the 
 
 ## 12. PIECE BY PIECE
 `params` and `searchParams` are promises in Next 16 (awaited). `serverGetOptional` returns null instead of throwing on 404. `requireSession` gives `tenant.name`.
+
+## ADDED IN FEATURE 3 (Week 30 Day 3): PHOTOS ON THE EDIT PAGE
+
+- The page now also reads `/products/:id/photos` (in the same `Promise.all` as the sizes, so there is no extra waiting) and gives the form `photos={photosFromApi(photoData)}`.
+- `?notice=` can now hold one or two words: `sizes`, `photos` or `photos,sizes`. A second amber note, "Your product was added, but its photos could not be saved...", shows for `photos`. The sizes note is unchanged.
+- If the photos could not be read at all (`null`), the form falls back to the product's cover (`image_url`), so nothing looks lost.

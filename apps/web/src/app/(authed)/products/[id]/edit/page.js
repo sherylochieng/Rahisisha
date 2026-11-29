@@ -53,6 +53,7 @@ import { serverGetOptional } from '../../../../../lib/serverApi';
 import ProductForm from '../../../../../components/owner/ProductForm';
 // (Batch 4c-3b) the login session, for the shop's name in the live preview
 import { requireSession } from '../../../../../lib/session';
+import { photosFromApi } from '../../../../../lib/photoRules';
 
 export const metadata = {
   title: 'Edit product',
@@ -76,14 +77,19 @@ export default async function EditProductPage({ params, searchParams }) {
   // (Batch 4c-3b) The saved sizes of this product, the shop's name for the preview, and the
   // address words. Asked together (none depends on another). The sizes call can answer null;
   // the form then simply starts with an empty table.
-  const [variantSet, { tenant }, query] = await Promise.all([
+  // (Feature 3) The photos are read with the same trip as the sizes (all at once, not one after another).
+  const [variantSet, photoData, { tenant }, query] = await Promise.all([
     serverGetOptional(`/products/${id}/variants`),
+    serverGetOptional(`/products/${id}/photos`),
     requireSession(),
     searchParams,
   ]);
   // After a NEW product was saved but its sizes could not be, the form sends the owner here with
   // ?notice=sizes so she knows to add them. Any other value is ignored.
-  const sizesFailed = query?.notice === 'sizes';
+  // ?notice= can hold one or two words, e.g. "sizes", "photos" or "photos,sizes" (Feature 3).
+  const notices = String(query?.notice ?? '').split(',');
+  const sizesFailed = notices.includes('sizes');
+  const photosFailed = notices.includes('photos');
 
   return (
     <div className="space-y-6">
@@ -99,6 +105,13 @@ export default async function EditProductPage({ params, searchParams }) {
         </div>
       )}
 
+      {/* (Feature 3) Shown only right after a new product was saved without its photos */}
+      {photosFailed && (
+        <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Your product was added, but its photos could not be saved. Add them in the photos card below and press Save changes.
+        </div>
+      )}
+
       <div>
         <h1 className="font-display text-2xl font-bold text-brand-navy">Edit product</h1>
         <p className="mt-1 text-sm text-gray-500">
@@ -107,7 +120,7 @@ export default async function EditProductPage({ params, searchParams }) {
       </div>
 
       {/* key: a fresh form for each product, so no old values linger */}
-      <ProductForm key={product.id} product={product} variantSet={variantSet} shopName={tenant.name} />
+      <ProductForm key={product.id} product={product} variantSet={variantSet} photos={photosFromApi(photoData)} shopName={tenant.name} />
     </div>
   );
 }
