@@ -7,3 +7,6 @@
 2. **`api.saveVariants(productId, body)`**: `PUT /products/:id/variants`. Replaces the product's whole sizes table in one request (the API either applies all rows or refuses the whole thing). Body comes from `sizesToBody` in `lib/sizesTable.js`.
 
 Nothing else changed. Real life: the counter gets one new form to hand over (the stock sheet) and the clerk now writes the reason code on every refusal slip.
+
+## ADDED IN FEATURE 3 (Week 30 Day 3)
+**`api.savePhotos(productId, body)`**: `PUT /products/:id/photos`. Replaces the product's whole photo list in one request. `body` is `{ photos: [address, ...] }` (at most 3, the first is the cover), built by `photosToBody` in `lib/photoRules.js`. The API checks every address belongs to this shop, keeps the cover (`image_url`) in step with the first photo, and answers `{ data: { photos: [{ id, url, position }] } }`. On a 400 the thrown error carries `err.details.photos` (the reason in one short sentence), which `photoErrorText` turns into plain words. Nothing else changed. Real life: handing the display board's new set of photos over the counter in one go.

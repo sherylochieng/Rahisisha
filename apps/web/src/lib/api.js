@@ -231,6 +231,19 @@ export const api = {
     });
   },
 
+  // (Feature 3) Save a product's whole photo list in one go (PUT replaces the list).
+  // body = { photos: [address, address, ...] }, at most 3, the first is the cover.
+  // The API checks every address belongs to this shop, keeps the cover (image_url) in step with
+  // the first photo, and answers { data: { photos: [{ id, url, position }] } }.
+  // On a 400 the thrown error carries err.details.photos (the reason in one short sentence).
+  // Real life: handing the display board's new set of photos over the counter in one go.
+  savePhotos(productId, body) {
+    return request(`/products/${encodeURIComponent(productId)}/photos`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  },
+
   deleteProduct(id) {
     return request(`/products/${encodeURIComponent(id)}`, {
       method: 'DELETE',
