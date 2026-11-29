@@ -111,3 +111,6 @@ When the API refuses Pay with `409 out_of_stock` (Batch 4c-5a), the red box now 
 - The refusal happens at the **order-creation** call, so no payment prompt is sent and no order exists. The shopper changes the basket on the shop page and tries again.
 - Verified in a fake browser: with a basket of 3 dresses and the API answering out_of_stock, the line, the message and the shop link appear and only the checkout call was made (no payment call).
 - Nothing removed: validation, remembering the customer's details, creating the order, reusing the order on a retry, starting the payment and all other messages are unchanged.
+## ADDED IN FEATURE 3b: ONE ROW PER SIZE
+
+In the "Your order" list: the row key is now `lineKey(line.productId, line.variantId)` (so "dress M" and "dress L" are two rows, not a clash), and the chosen size is shown under the product name when there is one. The import line gained `lineKey`. Checkout still sends only product and quantity (sizes of one product added together) until the safe-stock feature. Nothing else changed.

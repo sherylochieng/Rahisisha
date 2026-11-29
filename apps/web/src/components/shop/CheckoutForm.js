@@ -95,7 +95,7 @@ import { useEffect, useState } from 'react';
 
 import { useCart } from './CartProvider';
 import { formatKes } from '../../lib/format';
-import { loadCustomer, saveCustomer, toCheckoutItems } from '../../lib/cart';
+import { loadCustomer, saveCustomer, toCheckoutItems, lineKey } from '../../lib/cart';
 import { createOrder, startPayment } from '../../lib/checkoutApi';
 // (Batch 4c-5b) lines for the "sold out / only 2 left" answer, and which errors get the shop link
 import { outOfStockLines, needsShopLink } from '../../lib/checkoutErrors';
@@ -246,7 +246,8 @@ export default function CheckoutForm({ slug, onStarted }) {
 
         <ul className="mt-3 divide-y divide-gray-100">
           {items.map((line) => (
-            <li key={line.productId} className="flex items-center gap-3 py-3">
+            <li key={lineKey(line.productId, line.variantId)} className="flex items-center gap-3 py-3">
+              {/* (Feature 3b) key = product + size, so "dress M" and "dress L" are two rows */}
               {/* The product's photo, or a letter tile if it has none. */}
               {line.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -266,6 +267,8 @@ export default function CheckoutForm({ slug, onStarted }) {
               {/* Name and "2 × KES 80.00". */}
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm font-semibold text-brand-navy">{line.name}</p>
+                {/* (Feature 3b) the chosen size, when there is one */}
+                {line.variantLabel && <p className="text-xs text-gray-500">{line.variantLabel}</p>}
                 <p className="text-xs text-gray-500">
                   {line.quantity} × {formatKes(line.priceCents)}
                 </p>
