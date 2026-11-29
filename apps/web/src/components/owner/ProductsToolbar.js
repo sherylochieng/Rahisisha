@@ -42,6 +42,7 @@
 // DECISIONS
 //   - router.replace (not push): each pause in typing would otherwise add a history step.
 //   - Links for pills: no JavaScript needed to filter.
+//   - scroll: false on the search, and a #products-filters anchor on pills and attention buttons: typing never moves the page, and filter clicks land where the filters are visible.
 //
 // WHERE USED
 //   app/(authed)/products/page.js.
@@ -76,7 +77,7 @@ import { useRouter } from 'next/navigation';
 
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { productsHref } from '../../lib/productsHref';
-import { MAX_SEARCH_LENGTH } from '../../lib/productsView';
+import { MAX_SEARCH_LENGTH, anchorHref } from '../../lib/productsView';
 
 // ProductsToolbar: the filter pills (with counts) and the search box.
 //   pills   from pillsFor(): [{ key, label, count, href, active }]
@@ -95,7 +96,9 @@ export default function ProductsToolbar({ pills, params }) {
     // Same as what the address already says: nothing to do (this also stops a loop).
     if (wanted === (params.q || '')) return;
     // A new search starts again from the first page, so cursor is dropped.
-    router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }));
+    // { scroll: false } keeps the page exactly where it is, so the owner keeps seeing the search box and
+    // the results while typing. (Without it, every search jumped back to the top of the page.)
+    router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false });
   }, [calm, params, router]);
 
   return (
@@ -105,7 +108,9 @@ export default function ProductsToolbar({ pills, params }) {
         {pills.map((pill) => (
           <Link
             key={pill.key}
-            href={pill.href}
+            // anchorHref adds #products-filters, so after the click the page lands where the pills and the
+            // search are still visible (not at the very top, not down at the list).
+            href={anchorHref(pill.href)}
             aria-current={pill.active ? 'page' : undefined}
             className={`rounded-full border px-4 py-2 text-sm font-medium ${
               pill.active

@@ -36,6 +36,7 @@ Under the attention box on /products.
 ## 10. DECISIONS
 - router.replace (not push): each pause in typing would otherwise add a history step.
 - Links for pills: no JavaScript needed to filter.
+- scroll: false on the search, and a #products-filters anchor on pills and attention buttons: typing never moves the page, and filter clicks land where the filters are visible.
 
 ## 11. WHERE USED
 app/(authed)/products/page.js.
@@ -64,14 +65,14 @@ const calm = useDebouncedValue(text, 350);
 useEffect(() => {
   const wanted = calm.trim();
   if (wanted === (params.q || '')) return;
-  router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }));
+  router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false });
 }, [calm, params, router]);
 ```
-When the paused text differs from the address, go to the same list with the new word and without a cursor. The early `return` prevents a loop.
+When the paused text differs from the address, go to the same list with the new word and without a cursor. The early `return` prevents a loop. `{ scroll: false }` keeps the page where it is, so you keep seeing the search box and the results while typing (before, every search jumped to the top).
 ```jsx
 {pills.map((pill) => <Link href={pill.href} aria-current={pill.active ? 'page' : undefined} ...>{pill.label} <span>{pill.count ?? ''}</span></Link>)}
 ```
-One link per pill; the active one is orange and marked with `aria-current` for screen readers; the count is shown beside the label.
+One link per pill (its address goes through `anchorHref`, so the page lands where the pills and search are visible); the active one is orange and marked with `aria-current` for screen readers; the count is shown beside the label.
 ```jsx
 <input id="products-search" type="search" value={text} maxLength={MAX_SEARCH_LENGTH} onChange=... />
 ```
