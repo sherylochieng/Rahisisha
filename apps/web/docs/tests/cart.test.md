@@ -82,3 +82,8 @@ The test file has the same explanations as comments right above each piece of co
 ### How to use this when a test fails
 
 Read the failing test name as a sentence, then find its row above. The "Real life" column tells you which shopper or shop owner would have been hurt, so you know how urgent it is.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+Two `toCheckoutItems` tests were **changed on purpose** (they said "sizes added together"; they now say "one entry per size with its variantId", and the 50 cap applies per line) and one test was added: a line without a size has NO `variantId` key at all. Total web tests: 116.

@@ -215,25 +215,42 @@ test('cartCount and cartTotalCents add up across sizes', () => {
 
 // REAL LIFE: At checkout the server gets only product id and quantity. Sizes of one dress are
 //   added together (1 M + 2 L = 3). No prices are sent; the server uses its own.
-test('toCheckoutItems: one line per product, sizes added together, no prices', () => {
+// (Batch 2, Week 30 Day 3) The next two tests were CHANGED ON PURPOSE. They used to say
+// "sizes of one product are added together". The server now needs the size of every line
+// (safe stock: each size is its own stock and price), so the website sends one entry per size.
+// REAL LIFE: the order slip says "dress M x1" and "dress L x2", not "3 dresses".
+test('toCheckoutItems: one entry per basket line, each size with its variantId, no prices', () => {
   let b = addItem([], dress('v-m', 'M'));
   b = addItem(b, dress('v-l', 'L'));
   b = addItem(b, dress('v-l', 'L'));
   b = addItem(b, SODA);
   assert.deepEqual(toCheckoutItems(b), [
-    { productId: 'p-dress', quantity: 3 },
+    { productId: 'p-dress', variantId: 'v-m', quantity: 1 },
+    { productId: 'p-dress', variantId: 'v-l', quantity: 2 },
     { productId: 'p-soda', quantity: 1 },
   ]);
 });
 
 // REAL LIFE: 40 M + 40 L would be 80, but the server accepts 50 per product, so it is trimmed to
 //   50.
-test('toCheckoutItems: the summed quantity is capped at the server limit', () => {
+test('toCheckoutItems: the quantity of one line is capped at the server limit', () => {
+  // REAL LIFE: a corrupted saved basket says 90 of one size; the server refuses more than 50.
   const b = [
-    { productId: 'p', name: 'x', priceCents: 1, imageUrl: null, variantId: 'a', variantLabel: 'A', quantity: 40 },
+    { productId: 'p', name: 'x', priceCents: 1, imageUrl: null, variantId: 'a', variantLabel: 'A', quantity: 90 },
     { productId: 'p', name: 'x', priceCents: 1, imageUrl: null, variantId: 'b', variantLabel: 'B', quantity: 40 },
   ];
-  assert.deepEqual(toCheckoutItems(b), [{ productId: 'p', quantity: MAX_QUANTITY }]);
+  assert.deepEqual(toCheckoutItems(b), [
+    { productId: 'p', variantId: 'a', quantity: MAX_QUANTITY },
+    { productId: 'p', variantId: 'b', quantity: 40 },
+  ]);
+});
+
+// REAL LIFE: a product with no named sizes has no size to send. The key must be ABSENT (not
+// null), so the server treats it exactly like a basket from before sizes existed.
+test('toCheckoutItems: a line with no size has no variantId key at all', () => {
+  const [item] = toCheckoutItems(addItem([], SODA));
+  assert.equal('variantId' in item, false);
+  assert.deepEqual(item, { productId: 'p-soda', quantity: 1 });
 });
 
 // REAL LIFE: The server renders pages without a browser or saved basket. This proves loadCart
