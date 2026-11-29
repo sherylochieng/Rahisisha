@@ -103,3 +103,14 @@ The pattern "private facts in, public labels out, in a pure function" works for 
 - `src/services/variants.service.js`: the owner twin (exact numbers)
 - `src/controllers/storefront.controller.js`: consumer (4c-2b)
 - `tests/storefrontOptions.service.test.js`: the proof
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+**Related:** [stockReservation.service.js](stockReservation.service.md) (owns `HELD_QTY_SQL`) · [checkout.holds.test.js](../../tests/checkout.holds.test.md) test 8 · [ADR-0004](../../../../../capstone/adr/ADR-0004-safe-stock-at-payment.md)
+
+**What changed:** the public stock word now subtracts live holds, so while Mary holds the last dress the page already says "sold out". Formula: `CASE WHEN v.id IS NULL THEN NULL ELSE GREATEST(v.stock - HELD, 0) END`. The CASE matters: `GREATEST` ignores NULL, so without it a product with no size rows would wrongly show 0.
+
+**When something goes wrong:** a product that is not tracked shows "sold out" -> the CASE guard was removed. A held item still shows "in stock" -> `HELD_QTY_SQL` is not applied.
+
+**Nothing removed:** the word rules (`in_stock`, `low`, `sold_out`) are unchanged.

@@ -102,6 +102,10 @@
 // The shared rule for "sold out", "low", "in stock". We import it instead of re-writing
 // it, so a change to the rule (for example "low" becomes 5) applies here automatically.
 import { stockLabel, productStockLabel } from '../utils/stockLabel.js';
+// (Batch 2, Week 30 Day 3) HELD_QTY_SQL = "how many of this size are being held for shoppers who
+// are paying right now". The public page shows stock MINUS that, so while Wanjiru is paying for the
+// last dress, Achieng sees "Sold out". One definition, in the stock service, used here.
+import { HELD_QTY_SQL } from './stockReservation.service.js';
 
 // -----------------------------------------------------------------------------
 // shapePublicOptions(rows)  (PURE: rows in, answer out)
@@ -200,7 +204,13 @@ export async function readPublicOptions(db, productIds) {
   const { rows } = await db.query(
     `SELECT p.id AS product_id, p.option1_name, p.option2_name,
             v.id AS variant_id, v.option1_value, v.option2_value,
-            v.price_cents, v.stock
+            v.price_cents,
+            -- (Batch 2) what a shopper can still buy = stock minus other shoppers' live holds.
+            -- GREATEST(..., 0) so it is never negative. Same column name, so nothing else changes.
+            -- A product with NO sizes has v.* = NULL: keep NULL (stock not tracked). GREATEST would
+            -- turn NULL into 0 and make every uncounted product look sold out.
+            CASE WHEN v.id IS NULL THEN NULL
+                 ELSE GREATEST(v.stock - ${HELD_QTY_SQL}, 0) END AS stock
        FROM products p
        LEFT JOIN product_variants v
               ON v.product_id = p.id AND v.deleted_at IS NULL
