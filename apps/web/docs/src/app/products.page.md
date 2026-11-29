@@ -85,3 +85,10 @@ Each product row now has a stock line under the category tag: "12 in stock" (or 
 ## ADDED IN FEATURE 3 (Week 30 Day 3): SMALLER PHOTOS IN THE LIST
 
 Each row's photo now uses `photoUrl(product.image_url, 'thumb')`: Cloudinary sends a small 200 px copy instead of the full 3 to 5 MB picture, so the list loads faster and uses less data. `image_url` is still the cover (the first of the product's photos). Nothing was removed; the grey box for "no photo" is unchanged.
+
+## ADDED IN PRODUCTS PAGE STEP 2b (Week 30 Day 3): THE NEW SCREEN
+The page now draws the approved mockup in the project theme: the shop link bar ([ShopLinkBar](../components/owner/ShopLinkBar.md)), "Needs your attention" ([AttentionBox](../components/owner/AttentionBox.md)), filter pills with counts and a search ([ProductsToolbar](../components/owner/ProductsToolbar.md)), the category pills, and one [ProductRow](../components/owner/ProductRow.md) per product (two switches, six equal-size buttons, quick stock panel). All rules come from [productsView](../lib/productsView.md).
+**What the page does:** reads the address safely (`parseProductsParams`), builds the shop address from the login session, asks the API for the list, the pill numbers (`/products/summary`) and the categories at the same time, and keeps filters and search when you change category or turn the page.
+**Moved or replaced (nothing lost):** `PAGE_SIZE` and the cursor check moved to productsView; the coloured status tag became the Visible to buyers switch; the inline row and stock lines became ProductRow and `rowView`.
+**Not built:** sorting (Newest / Low stock first / A-Z) needs an API change because the API pages by id.
+**If something looks wrong:** pills show no numbers = `/products/summary` failed; share buttons grey on a visible product = `ROOT_DOMAIN` or the shop word; a filter does nothing = the word is not one of the lists in productsView.

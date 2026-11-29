@@ -63,54 +63,49 @@
 // =============================================================================
 
 import Link from 'next/link';
+import { headers } from 'next/headers';
 
-// serverGetPage: calls the API as the logged-in visitor, returns { data, nextCursor }
+// serverGet / serverGetPage: call the API as the logged-in visitor, on the server
 import { serverGet, serverGetPage } from '../../../lib/serverApi';
-// (Week 30 Day 3, Batch 4a-3) category filter buttons and their addresses
+// (Week 30 Day 3, Products page 2b) the shop's own details, for the shop link and share buttons
+import { requireSession } from '../../../lib/session';
+import { buildShopUrl } from '../../../lib/shopUrl';
+// (Batch 4a-3) category filter buttons and their addresses
 import CategoryPills from '../../../components/shared/CategoryPills';
 import { productsHref } from '../../../lib/productsHref';
-import { NO_CATEGORY, parseCategory, shopQuery } from '../../../lib/shopParams';
-// formatKes: 75000 -> "KES 750.00"
-import { formatKes } from '../../../lib/format';
-import { photoUrl } from '../../../lib/photoUrl';
+import { NO_CATEGORY } from '../../../lib/shopParams';
+// (2b) every rule of this screen lives in lib/productsView.js; this page only draws
+import {
+  parseProductsParams, listQuery, pillsFor, emptyMessage,
+} from '../../../lib/productsView';
 import EmptyState from '../../../components/shared/EmptyState';
-import DeleteProductButton from '../../../components/owner/DeleteProductButton';
-// (Batch 4c-3b) the shared stock tag ("Sold out" / "Few left") for each row
-import StockBadge from '../../../components/shared/StockBadge';
-
-// How many products per page
-const PAGE_SIZE = 20;
-
-// The shape of a real product id (a UUID). Used to check the address bar
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// The little colour tag next to each product (same colours as the dashboard)
-const STATUS_STYLES = {
-  active:   'bg-green-100 text-green-700',
-  draft:    'bg-gray-100 text-gray-600',
-  archived: 'bg-amber-100 text-amber-700',
-};
+import ShopLinkBar from '../../../components/owner/ShopLinkBar';
+import AttentionBox from '../../../components/owner/AttentionBox';
+import ProductsToolbar from '../../../components/owner/ProductsToolbar';
+import ProductRow from '../../../components/owner/ProductRow';
 
 // searchParams is a Promise in this version of Next.js
 export default async function ProductsPage({ searchParams }) {
-  // STEP 1: which page? Only a real id shape counts; anything else = page one
-  const { cursor: rawCursor, category: rawCategory } = await searchParams;
-  // (Batch 4a-3) which aisle the owner chose: a word like 'shoes', 'none', or null = All
-  const category = parseCategory(rawCategory);
-  const cursor = typeof rawCursor === 'string' && UUID_PATTERN.test(rawCursor) ? rawCursor : null;
-  const query = shopQuery({ limit: PAGE_SIZE, cursor, category });
+  // STEP 1: read the address bar safely. Unknown words and bad bookmarks are ignored, never trusted.
+  const params = parseProductsParams(await searchParams);
+  const { category, cursor } = params;
 
-  // STEP 2: ask the API. While we wait here, Next.js shows loading.js
-  // The products, and (Batch 4a-3) the aisles this shop's own products use. Asked
-  // together so the page waits only once.
-  const [{ data: products, nextCursor }, aisles] = await Promise.all([
-    serverGetPage(`/products${query}`),
+  // STEP 1b: the shop's public address, built from the login session (never from the visitor).
+  // A bad shop word gives null and the share buttons switch off.
+  const { tenant } = await requireSession();
+  const host = (await headers()).get('host');
+  const shopUrl = buildShopUrl({ slug: tenant.slug, host, rootDomain: process.env.ROOT_DOMAIN });
+
+  // STEP 2: ask the API for the list, the numbers for the pills, and the aisles, all together
+  // so the page waits only once. While we wait here, Next.js shows loading.js
+  const [{ data: products, nextCursor }, counts, aisles] = await Promise.all([
+    serverGetPage(`/products${listQuery(params)}`),
+    serverGet('/products/summary'),
     serverGet('/products/categories'),
   ]);
 
-  // The filter buttons: the aisles in use, plus "No category" when something still
-  // needs filing. With no aisle in use yet there is nothing to filter, so no buttons.
-  const pills =
+  // The aisle buttons: the aisles in use, plus "No category" when something still needs filing.
+  const aisleButtons =
     aisles.categories.length === 0
       ? []
       : [
@@ -118,10 +113,13 @@ export default async function ProductsPage({ searchParams }) {
           ...(aisles.uncategorised ? [{ slug: NO_CATEGORY, name: 'No category' }] : []),
         ];
 
+  // The other choices, kept when the owner changes aisle or turns the page.
+  const keep = { show: params.show, marketplace: params.marketplace, stock: params.stock, q: params.q };
+  const empty = emptyMessage(params);
+
   return (
     <div className="space-y-6">
-           {/* Week 29 Day 4 follow-up: title on the left, the Add product button on the right.
-          flex-wrap lets the button drop under the title on a small phone screen */}
+      {/* Title on the left, Add product on the right. flex-wrap drops the button under the title on a phone. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold text-brand-navy">Products</h1>
         <Link
@@ -130,124 +128,66 @@ export default async function ProductsPage({ searchParams }) {
         >
           Add product
         </Link>
-
       </div>
+
+      {/* (2b) THE SHOP LINK: copy it or send it on WhatsApp. Hidden when the address is unknown. */}
+      <ShopLinkBar url={shopUrl} shopName={tenant.name} />
+
+      {/* (2b) WHAT NEEDS YOU: sold out, low, never counted, hidden. Draws nothing when all is well. */}
+      <AttentionBox counts={counts} />
+
+      {/* (2b) THE FILTERS AND SEARCH. Only when the shop has products at all. */}
+      {counts.all > 0 && <ProductsToolbar pills={pillsFor(counts, params)} params={params} />}
+
       {/* (Batch 4a-3) THE AISLE SIGNS: All, Food and groceries, Shoes, No category */}
       <CategoryPills
-        categories={pills}
+        categories={aisleButtons}
         active={category}
-        hrefFor={(c) => productsHref({ category: c })}
+        hrefFor={(c) => productsHref({ ...keep, category: c })}
       />
 
-      {/* STEP 3a: no products yet */}
+      {/* STEP 3a: nothing to show */}
       {products.length === 0 ? (
-        <EmptyState
-          title={category ? 'No products in this category' : 'No products yet'}
-          message={
-            category
-              ? 'Nothing here right now. Try All, or choose this category on a product\'s Edit page.'
-              : 'Your products will appear here once you add them.'
-          }
-        />
+        <EmptyState title={empty.title} message={empty.message} />
       ) : (
-        <div className="bg-white rounded-2xl border border-gray-100">
-          {/* STEP 3b: the list. divide-y draws a thin line between rows */}
-          <ul className="divide-y divide-gray-100">
+        <>
+          {/* STEP 3b: the list. Each product is its own card (ProductRow) with a gap between cards,
+              so one product is easy to tell from the next. */}
+          <ul className="space-y-4">
             {products.map((product) => (
-              <li key={product.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-                {/* Left: photo, then name, code and price. min-w-0 lets a long name shrink */}
-                <div className="flex min-w-0 items-center gap-3">
-                  {product.image_url ? (
-                    // Plain <img>: the picture lives on Cloudinary
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photoUrl(product.image_url, 'thumb')}
-                      alt={product.name}
-                      loading="lazy"
-                      className="h-12 w-12 shrink-0 rounded-lg border border-gray-200 object-cover"
-                    />
-                  ) : (
-                    <div className="h-12 w-12 shrink-0 rounded-lg bg-gray-100" aria-hidden="true" />
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-brand-navy break-words">{product.name}</p>
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      {formatKes(product.price_cents)}
-                      <span className="mx-1.5 text-gray-300">|</span>
-                      SKU: {product.sku || '—'}
-                    </p>
-                    {/* (Batch 4a-3) The aisle this product is filed under. A product
-                        with none is shown softly, so the owner sees it needs filing */}
-                    <p className="mt-1 text-xs">
-                      {product.category_name ? (
-                        <span className="rounded bg-brand-cream px-2 py-0.5 text-brand-navy">
-                          {product.category_name}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">No category</span>
-                      )}
-                    </p>
-                    {/* (Batch 4c-3b) The owner's stock line: the real total, how many choices, and a
-                        tag when it is low or sold out. stock_total is null when she never counted
-                        this product, shown softly (not as "0"). */}
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-600">
-                      {product.stock_total === null || product.stock_total === undefined ? (
-                        <span className="text-gray-400">Stock not counted</span>
-                      ) : (
-                        <span>
-                          {product.stock_total} in stock
-                          {product.sizes_count > 1 ? ` in ${product.sizes_count} choices` : ''}
-                        </span>
-                      )}
-                      <StockBadge label={product.stock_label} />
-                    </p>
-                  </div>
-                </div>
-
-                {/* Right: status tag */}
-                <span
-                  className={`shrink-0 text-xs font-medium rounded-full px-2.5 py-1 ${
-                    STATUS_STYLES[product.status] || STATUS_STYLES.draft
-                  }`}
-                >
-                  {product.status}
-                </span>
-
-                {/* Week 30: row actions. flex-wrap on the <li> and w-full here put
-                    these on their own line under the name and status, so they fit
-                    on a phone */}
-                <div className="flex w-full items-center gap-4">
-                  <Link
-                    href={`/products/${product.id}/edit`}
-                    className="text-sm font-medium text-brand-orange hover:underline"
-                    aria-label={`Edit ${product.name}`}
-                  >
-                    Edit
-                  </Link>
-                  <DeleteProductButton productId={product.id} productName={product.name} />
-                </div>
-              </li>
+              <ProductRow
+                key={product.id}
+                product={product}
+                shopUrl={shopUrl}
+                shopName={tenant.name}
+                slug={tenant.slug}
+              />
             ))}
           </ul>
-        </div>
+        </>
       )}
 
-      {/* STEP 4: paging links */}
+      {/* STEP 4: paging links. Both keep the filters and the search. */}
       <div className="flex items-center justify-between text-sm">
         {cursor ? (
-          <Link href={productsHref({ category })} className="text-brand-orange font-medium hover:underline">
+          <Link href={productsHref({ ...keep, category })} className="text-brand-orange font-medium hover:underline">
             Back to first page
           </Link>
         ) : <span />}
         {nextCursor && (
           <Link
-            href={productsHref({ category, cursor: nextCursor })}
+            href={productsHref({ ...keep, category, cursor: nextCursor })}
             className="text-brand-orange font-medium hover:underline"
           >
             Next page
           </Link>
         )}
       </div>
+
+      <p className="text-xs text-gray-400">
+        Buyers never see your exact numbers, only &quot;In stock&quot;, &quot;Only 2 left&quot; or &quot;Sold out&quot;.
+        Hidden products stay in your list but are not shown to buyers.
+      </p>
     </div>
   );
 }
@@ -307,3 +247,22 @@ export default async function ProductsPage({ searchParams }) {
 // <StockBadge label={...} /> : the shared tag. It draws "Sold out" or "Few left" and nothing for a
 //     normal product, so a healthy list stays calm. (Same component the public shop page uses.)
 // Nothing removed: photo, name, price, SKU, category, status tag, Edit and Delete are as before.
+
+// =============================================================================
+// ADDED IN PRODUCTS PAGE STEP 2b (Week 30 Day 3): THE NEW SCREEN
+// =============================================================================
+// This page was rewritten to match the approved mockup. What it does now:
+//   parseProductsParams(await searchParams) : reads show / marketplace / stock / q / category / cursor safely
+//   requireSession + buildShopUrl           : the shop's public address, built on the server from the session
+//   serverGet('/products/summary')          : the numbers for the pills and the attention box
+//   <ShopLinkBar>, <AttentionBox>, <ProductsToolbar>, <CategoryPills>, <ProductRow> : the pieces, each in its own file
+//   emptyMessage(params)                    : the right words when nothing matches
+// Paging links keep the filters and the search (the `keep` object).
+// Moved or replaced from the old page (nothing is lost, it now lives elsewhere):
+//   PAGE_SIZE                -> lib/productsView.js (PAGE_SIZE, used through listQuery)
+//   UUID_PATTERN             -> lib/productsView.js (parseProductsParams checks the cursor)
+//   STATUS_STYLES + status tag -> replaced by the "Visible to buyers" switch in ProductRow
+//   the inline row markup    -> components/owner/ProductRow.js
+//   the inline stock lines   -> rowView() in lib/productsView.js, drawn in ProductRow
+// Not built yet: sorting (Newest / Low stock first / A-Z). The API pages by id, so sorting needs an API change.
+// =============================================================================
