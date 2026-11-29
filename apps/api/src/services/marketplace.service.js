@@ -41,7 +41,8 @@
 //   Single source of truth for "listed" (LISTED_FROM/LISTED_WHERE), defence in depth (policy + WHERE), keyset pagination, parameterised SQL, least data (public fields only), DRY (stockLabel and CURSOR_TS_SQL reused).
 //
 // RULES
-//   - A product shows only when product active, not deleted, switched on, not blocked; shop active, not blocked, opted in; and not sold out.
+//   - A product shows only when product active, not deleted, switched on, not blocked, HAS A PHOTO (image_url); shop active, not blocked, opted in; and not sold out.
+//   - The photo rule is a display rule (an empty grey box spoils the page), so it lives in this file and not in the database policies.
 //   - A product with no stock rows counts as in stock ("never counted").
 //   - Sold-out is judged from stock totals only (reservation holds are private to each shop, so they are not counted).
 //   - Fetch limit+1 rows; the extra one says another page exists.
@@ -59,7 +60,7 @@
 //   - Shop-level and product-level checks both written in SQL even though policies exist: if a policy is ever dropped by mistake, the WHERE still protects.
 //
 // WHERE USED
-//   Used by: marketplace.controller.js. Tested by: tests/marketplace.routes.test.js (23 tests) and isolation/marketplace.cross-tenant.test.js.
+//   Used by: marketplace.controller.js. Tested by: tests/marketplace.routes.test.js (24 tests) and isolation/marketplace.cross-tenant.test.js.
 //
 // TRADEOFFS
 //   Gain: one place for the rule. Cost: a lateral join per product row for stock totals (fine with the index; revisit if pages slow down). Change it when: services join the marketplace or featured shops need ranking.
@@ -74,7 +75,7 @@
 //   Checklist: copy this file, the session helper, filters, controller, routes and tests; run the isolation test first.
 //
 // WHEN SOMETHING GOES WRONG
-//   Symptom: a product that should show is missing. Check, in order: status, deleted_at, list_in_marketplace, shop list_in_marketplace, tenants.status, marketplace_blocked_at, stock total.
+//   Symptom: a product that should show is missing. Check, in order: status, deleted_at, list_in_marketplace, image_url (no photo = not shown), shop list_in_marketplace, tenants.status, marketplace_blocked_at, stock total.
 //   Symptom: page 2 repeats rows. Cause: cursor value lost microseconds; check CURSOR_TS_SQL.
 //   Symptom: 500 "column does not exist". Cause: migration 038 not run.
 //
@@ -96,7 +97,9 @@ import { stockLabel } from '../utils/stockLabel.js';
 //   p = product, t = its shop, b = the shop's business card, c = its category (may be none),
 //   tot = how many stock rows it has and the total left (never sent out as a number).
 // A product shows when ALL are true: product active, not deleted, switched on for the marketplace and not
-// blocked by head office; the shop active, not blocked, and has switched the marketplace on; and it is not sold out.
+// blocked by head office; it has a photo; the shop active, not blocked, and has switched the marketplace on; and it is not sold out.
+// The photo rule is about looks, not privacy, so it lives here and not in the database policies: a product
+// without a photo would be an empty grey box on the marketplace homepage (decided with Sheryl, Week 30 Day 3).
 // Real life: the checklist the clerk ticks before a dress goes into the shop window on the high street.
 const LISTED_FROM = `
   FROM products p
@@ -115,6 +118,7 @@ const LISTED_WHERE = `
     AND p.deleted_at IS NULL
     AND p.list_in_marketplace
     AND p.marketplace_blocked_at IS NULL
+    AND p.image_url IS NOT NULL
     AND t.status = 'active'
     AND t.marketplace_blocked_at IS NULL
     AND b.list_in_marketplace
