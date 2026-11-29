@@ -161,3 +161,8 @@ Each card now has ONE button of the same size under the photo and words, so the 
 | Sold out | A grey disabled **Sold out**. |
 
 The decision is `cardAction(product)` in `lib/productPage.js`; the drawing is `components/shop/CardAction.js`. The button sits BELOW the card's link, not inside it (a button inside a link is invalid HTML and a tap on Add would also open the product page). The `<li>` became a flex column so the button stays at the bottom of every card. The earlier note that "the Add button left the card" is replaced by this: the Add button is back, but smarter. Nothing else on the page changed.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: size prices shown)
+The card price now reads "From KES x" when a product's sizes cost different amounts (`displayPrice(p, null)`), and the plain price otherwise. Rules: [productPage.md](../lib/productPage.md).

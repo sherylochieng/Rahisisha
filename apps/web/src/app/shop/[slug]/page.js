@@ -181,6 +181,7 @@ import StockBadge from '../../../components/shared/StockBadge';
 import CategoryPills from '../../../components/shared/CategoryPills';
 import { shopHref } from '../../../lib/shopHref';
 import { productHref } from '../../../lib/productHref';
+import { displayPrice } from '../../../lib/productPage';
 import CardAction from '../../../components/shop/CardAction';
 import { photoUrl } from '../../../lib/photoUrl';
 import { parseCategory } from '../../../lib/shopParams';
@@ -310,7 +311,9 @@ export default async function ShopPage({ params, searchParams }) {
                   {/* (Feature 3b) "by <shop>": the card says whose it is */}
                   <p className="mt-0.5 text-xs text-gray-500">by {shop.name}</p>
                   <p className="mt-auto pt-3 text-sm font-bold text-brand-navy">
-                    {formatKes(p.price_cents)}
+                    {/* (Batch 2) "From ..." when the sizes cost different amounts */}
+                    {displayPrice(p, null).from && <span className="mr-1 text-xs font-semibold text-gray-500">From</span>}
+                    {formatKes(displayPrice(p, null).cents)}
                   </p>
                 </div>
                 </Link>
