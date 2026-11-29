@@ -92,3 +92,8 @@ The test file has the same explanations as comments right above each piece of co
 ### How to use this when a test fails
 
 Read the failing test name as a sentence, then find its row above. The "Real life" column tells you which shopper or shop owner would have been hurt, so you know how urgent it is.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: size prices shown)
+Five tests: `sizeChoices` carries the size price or null; `priceFor` (own price wins, else product); `displayPrice` ("from" only when sizes differ; a chosen size shows exactly its price); `basketProduct` carries the chosen size's price. Real life: dress 2,500, L 2,800. Total web tests: 121.

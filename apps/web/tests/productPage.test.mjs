@@ -74,6 +74,8 @@ import {
   sizeLabel,
   heading,
   sizeChoices,
+  priceFor,
+  displayPrice,
   findChoice,
   buyState,
   reasonText,
@@ -312,4 +314,55 @@ test('cardAction: sizes with no name do not count, so it is a plain add', () => 
 test('cardAction: missing data is a safe add, never a crash', () => {
   assert.equal(cardAction({}), 'add');
   assert.equal(cardAction(null), 'add');
+});
+
+// ── SIZE PRICES (Batch 2, Week 30 Day 3) ──
+// WHAT THIS IS: A dress at KES 2,500 where size L is dearer (KES 2,800) and M has no price of
+// its own. The server charges exactly these amounts, so the page must show them.
+const PRICED = {
+  option1_name: 'Size',
+  option2_name: null,
+  variants: [
+    { id: 'v-m', option1_value: 'M', option2_value: null, stock_label: 'in_stock', left: null, price_cents: null },
+    { id: 'v-l', option1_value: 'L', option2_value: null, stock_label: 'in_stock', left: null, price_cents: 280000 },
+  ],
+};
+const PRICED_DRESS = { ...DRESS, options: PRICED };
+
+// REAL LIFE: the chip remembers the size's own price (a whole number) or null for "same as the product".
+test('sizeChoices: carries the size\'s own price, or null', () => {
+  assert.deepEqual(sizeChoices(PRICED).map((c) => c.priceCents), [null, 280000]);
+  assert.deepEqual(sizeChoices({ variants: [{ id: 'x', option1_value: 'S', price_cents: 12.5 }] }).map((c) => c.priceCents), [null]);
+});
+
+// REAL LIFE: choosing L shows 2,800; choosing M (no own price) shows the product's 2,500.
+test('priceFor: the size\'s own price wins, otherwise the product price', () => {
+  const [m, l] = sizeChoices(PRICED);
+  assert.equal(priceFor(DRESS, l), 280000);
+  assert.equal(priceFor(DRESS, m), 250000);
+  assert.equal(priceFor(DRESS, null), 250000);
+});
+
+// REAL LIFE: before choosing, the page says "From 2,500" when sizes cost different amounts,
+// the plain price when they all cost the same, and the plain price for a product with no sizes.
+test('displayPrice: "from" only when the sizes cost different amounts', () => {
+  assert.deepEqual(displayPrice(PRICED_DRESS, null), { cents: 250000, from: true });
+  assert.deepEqual(displayPrice(DRESS, null), { cents: 250000, from: false });
+  assert.deepEqual(displayPrice(MUG, null), { cents: 50000, from: false });
+  const cheaperL = { ...DRESS, options: { variants: [{ id: 'a', option1_value: 'S', price_cents: 200000 }, { id: 'b', option1_value: 'M', price_cents: null }] } };
+  assert.deepEqual(displayPrice(cheaperL, null), { cents: 200000, from: true });
+});
+
+// REAL LIFE: once a size is chosen there is no "from": just that size's price.
+test('displayPrice: a chosen size shows exactly its price', () => {
+  const l = sizeChoices(PRICED)[1];
+  assert.deepEqual(displayPrice(PRICED_DRESS, l), { cents: 280000, from: false });
+});
+
+// REAL LIFE: the basket line carries the size's price, so the basket total, the checkout page
+// and the M-Pesa prompt all agree.
+test('basketProduct: the basket line carries the chosen size\'s price', () => {
+  const l = sizeChoices(PRICED)[1];
+  assert.equal(basketProduct(PRICED_DRESS, l).price_cents, 280000);
+  assert.equal(basketProduct(PRICED_DRESS, sizeChoices(PRICED)[0]).price_cents, 250000);
 });
