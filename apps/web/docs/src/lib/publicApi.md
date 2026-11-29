@@ -98,3 +98,11 @@ Checked against the sandbox API on 18 November 2026: known shop gives data, unkn
 ## ADDED IN BATCH 4a-2 (Week 30 Day 3): CATEGORY
 
 `fetchStorefront(slug, cursor = null, category = null)` now builds its query with `shopQuery` from `lib/shopParams.js` (`?category=shoes&cursor=...`, the same builder the page links use), keeps the category when it retries after a stale bookmark, and returns `categories: [{slug, name}]` (empty list when the API sends none). Nothing removed.
+## ADDED IN FEATURE 3b (the product page): `fetchStorefrontProduct(slug, productId)`
+
+Asks `GET /v1/storefront/<slug>/products/<id>` and returns `{ shop, product }`, or `null` when the API answers 404 (no such PUBLIC product: a draft, a removed one, a made-up id, another shop's).
+
+- **Why `null` and not an error:** "not found" is a normal answer for a stranger with an old link. The page turns `null` into the friendly 404 screen. Any other failure (the API is down) throws, so Next.js shows the error page instead of a wrong "not found".
+- **Why `no-store`:** a price or stock change must show at once, the same rule as `fetchStorefront`.
+- Both parts of the address are encoded (`encodeURIComponent`).
+- Nothing existing was changed: the new function is added at the end of the file.

@@ -124,3 +124,35 @@ export async function fetchStorefront(slug, cursor = null, category = null) {
     nextCursor: json.nextCursor ?? null,
   };
 }
+// ═══════════════════════════════════════════════════════════
+// (Feature 3b) fetchStorefrontProduct: ONE product for the public product page
+// ═══════════════════════════════════════════════════════════
+//   WHAT: asks GET /v1/storefront/<slug>/products/<id> and returns
+//         { shop, product }, or null when the API says 404 (no such PUBLIC
+//         product: a draft, a removed one, a made-up id, another shop's).
+//   WHY null AND NOT AN ERROR: "not found" is a normal answer for a stranger
+//         with an old link. The page turns null into the friendly 404 screen.
+//         Any other failure (the API is down) throws, so Next.js shows the
+//         error page instead of a wrong "not found".
+//   WHY no-store: a price or stock change must show at once, the same rule
+//         as the shop window above.
+//   REAL LIFE: asking the assistant "do you have this one?" She either brings
+//         it (the product) or says "no" (null); a fire alarm (a thrown error)
+//         is a different thing.
+export async function fetchStorefrontProduct(slug, productId) {
+  const res = await fetch(
+    `${API_URL}/storefront/${encodeURIComponent(slug)}/products/${encodeURIComponent(productId)}`,
+    { cache: 'no-store' }
+  );
+
+  // A plain "no such product": the page shows its not-found screen.
+  if (res.status === 404) return null;
+
+  // Anything else that is not a success is a real problem.
+  if (!res.ok) {
+    throw new Error(`Product ${productId} of ${slug} failed with status ${res.status}`);
+  }
+
+  const json = await res.json();
+  return { shop: json.data.shop, product: json.data.product };
+}
