@@ -29,6 +29,7 @@ import dotenv       from 'dotenv';
 import authRouter     from './routes/auth/auth.js';
 import productsRouter from './routes/products.routes.js';
 import variantsRouter from './routes/variants.routes.js';
+import photosRouter from './routes/photos.routes.js';
 import ordersRouter   from './routes/orders.routes.js';
 import dashboardRouter from './routes/dashboard.routes.js';
 import tenantsRouter from './routes/tenants.routes.js';
@@ -117,6 +118,8 @@ app.use('/v1/categories', categoriesRouter);
 // reaches the controller — it is rejected before any business logic runs
 // Sizes and stock of one product (Batch 4c-1). Mounted first: its address is longer.
 app.use('/v1/products/:productId/variants', requireAuth, withTenant, blockWritesWhenSuspended, variantsRouter);
+// Photos of one product, up to 3 (Feature 3). Mounted before /v1/products for the same reason.
+app.use('/v1/products/:productId/photos', requireAuth, withTenant, blockWritesWhenSuspended, photosRouter);
 app.use('/v1/products', requireAuth, withTenant, blockWritesWhenSuspended, productsRouter);
 
 // Shop profile (Week 30 Day 3, Batch 4b) — the owner's business card: town, one-line

@@ -272,3 +272,7 @@ The shop profile routes are mounted at /v1/shop/profile behind requireAuth, with
 ## ADDED IN BATCH 4c-1 (Week 30 Day 3)
 
 The sizes and stock routes are mounted at /v1/products/:productId/variants behind requireAuth, withTenant and blockWritesWhenSuspended. The mount line sits just BEFORE the products router, because its address is longer. Nothing existing was changed.
+
+## ADDED IN FEATURE 3 (Week 30 Day 3): PRODUCT PHOTOS
+
+The photos routes are mounted at /v1/products/:productId/photos behind requireAuth, withTenant and blockWritesWhenSuspended, in the line right after the sizes (variants) router and before the products router (its address is longer, so it must come first). One import line was added with it. Nothing existing was changed.
