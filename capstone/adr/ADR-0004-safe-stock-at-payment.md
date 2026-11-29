@@ -37,3 +37,7 @@ Hold time: `utils/stockHold.js`. Line keys, sizes, prices, limits: `utils/orderL
 
 ## How to change it later
 Longer or shorter hold: the setting. Another payment channel: call `markOrderPaid`. Another sales door: add to `orderSource.js` and the CHECK in SQL.
+
+
+## Addendum, same day: what CI taught us
+The row locks alone were not enough. The lock and the held-count shared one statement, and Postgres reads data as of the start of the statement, so a shopper who waited for the lock could still miss the hold the first shopper had just saved. About 1 run in 12 let two checkouts take the last item. The lock now has its own statement before the count (test 21 proves it every time). The money step was never at risk: stock still only drops with the atomic `stock >= qty` update.
