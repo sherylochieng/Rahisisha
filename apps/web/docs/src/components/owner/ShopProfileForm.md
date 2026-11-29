@@ -87,3 +87,6 @@ import ShopProfileForm from '../../../components/owner/ShopProfileForm';
 6. err.details        = THE SERVER POINTING AT A BOX: whatsappNumber -> the number box.
 7. note / <Toast>     = THE "CHANGES SAVED" STICKY NOTE that floats in the corner and fades away.
 ```
+
+## UPDATED (Week 30 Day 3, marketplace photo rule)
+The marketplace switch text when ON now reads: "On. Shoppers can find your shop on the marketplace. Only products that are switched on and have a photo are shown." This switch is the GATE for the whole shop: with it off, none of the shop's products show on the marketplace, whatever each product's own switch says. The earlier note that nothing public happens until the marketplace is built is kept as history; the marketplace API is live now.

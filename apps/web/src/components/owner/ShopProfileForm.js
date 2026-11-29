@@ -20,6 +20,8 @@
 //      on the public page.
 //   3. Turning the marketplace switch on only records the choice. Nothing public
 //      happens until the marketplace is built (a later batch).
+//      UPDATED (Week 30 Day 3): the marketplace API is live. This switch is the GATE: with it off, none of the shop's
+//      products show on the marketplace, whatever their own switch says. Only products with a photo are shown.
 //   4. It sends ALL the boxes on every save, so what the owner sees is what is saved.
 //      An empty box clears that field.
 //   5. No opening hours on purpose: an online shop takes orders 24/7.
@@ -276,7 +278,7 @@ export default function ShopProfileForm({ profile }) {
               </p>
               <p className="mt-1 text-xs text-gray-500">
                 {listed
-                  ? 'On. When the marketplace opens, shoppers will be able to find your shop there.'
+                  ? 'On. Shoppers can find your shop on the marketplace. Only products that are switched on and have a photo are shown.'
                   : 'Off. Only people with your shop link can see your shop. You can turn this on any time.'}
               </p>
             </div>
