@@ -94,3 +94,10 @@ navy bar         = a dark sign across the front of the kiosk. Dark against
                    the white shelves, so nobody walks past it.
 sm:justify-center= on a wide screen, the vendor stands in the middle of the
                    counter with the total and the "pay" button together.
+## ADDED IN FEATURE 3b: THE LEFT SIDE OPENS THE BASKET PANEL
+
+The count and total on the left of the bar are now a `<button>` (label "View basket, 3 items, KES 5,080", `aria-haspopup="dialog"`, a small ⌃ arrow). Tapping it opens `BasketPanel`, where the shopper can make an item one more or one less, remove it, then Checkout or Keep shopping. Before this there was no place to take something out of the basket.
+
+What was added: a `useState` for open/closed, the `BasketPanel` import, the button wrapper (the badge and the words are exactly as before, just inside the button) and the panel rendered under the bar. The orange **Checkout** link on the right is unchanged. The bar still shows nothing while the basket is empty. A note was added to the header. Nothing was removed.
+
+Tested by 4 component checks (K1 to K4): the bar shows the count and total, the left side opens the panel, Close works, and the Checkout link is unchanged.

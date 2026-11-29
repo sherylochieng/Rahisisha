@@ -82,18 +82,30 @@
 //                      the white shelves, so nobody walks past it.
 //   sm:justify-center= on a wide screen, the vendor stands in the middle of the
 //                      counter with the total and the "pay" button together.
+//
+// (Feature 3b) THE BASKET PANEL
+//   The left side of the bar (the count and the total) is now a button. Tapping
+//   it opens BasketPanel, where the shopper can make an item one more or one
+//   less, remove it, and then Checkout or Keep shopping. Before this there was
+//   no place to take something OUT of the basket. The Checkout button on the
+//   bar is unchanged. Real life: the customer lifts the basket onto the counter
+//   to look through it before paying.
 
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 
 import { useCart } from './CartProvider';
+import BasketPanel from './BasketPanel';
 import { formatKes } from '../../lib/format';
 
 export default function BasketBar({ slug }) {
   // The shared basket: how many things, what they cost together, and whether
   // the saved basket has finished loading.
   const { ready, count, totalCents } = useCart();
+  // (Feature 3b) Is the basket panel open? Tapping the left side of the bar opens it.
+  const [panelOpen, setPanelOpen] = useState(false);
 
   // Nothing to show yet (still loading) or nothing in the basket: draw nothing.
   if (!ready || count === 0) return null;
@@ -113,8 +125,16 @@ export default function BasketBar({ slug }) {
         {/* justify-between on a phone (info left, button right, button fills
             the rest); sm:justify-center on a laptop (everything together). */}
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:justify-center sm:gap-8">
-          {/* Left: the number of items (in a white badge) and the total in white. */}
-          <div className="flex items-center gap-3">
+          {/* Left: the number of items (in a white badge) and the total in white.
+              (Feature 3b) It is now a BUTTON: tapping it opens the basket panel,
+              where the shopper can change quantities or remove things. */}
+          <button
+            type="button"
+            onClick={() => setPanelOpen(true)}
+            aria-haspopup="dialog"
+            aria-label={`View basket, ${count} ${count === 1 ? 'item' : 'items'}, ${formatKes(totalCents)}`}
+            className="flex items-center gap-3 text-left"
+          >
             <span
               className="flex h-9 min-w-9 items-center justify-center rounded-full bg-white px-2 text-sm font-bold text-brand-navy"
               aria-hidden="true"
@@ -125,7 +145,9 @@ export default function BasketBar({ slug }) {
               <p className="text-xs text-gray-300">{count === 1 ? '1 item' : `${count} items`}</p>
               <p className="text-lg font-bold text-white">{formatKes(totalCents)}</p>
             </div>
-          </div>
+            {/* The little arrow says "this opens something". Decoration only. */}
+            <span aria-hidden="true" className="text-white/70">⌃</span>
+          </button>
 
           {/* Right: the big orange Checkout button. flex-1 on a phone so it
               fills the space (easy thumb target); normal width on a laptop. */}
@@ -139,6 +161,9 @@ export default function BasketBar({ slug }) {
           </Link>
         </div>
       </div>
+
+      {/* (Feature 3b) The basket panel itself. It draws nothing until opened. */}
+      <BasketPanel slug={slug} open={panelOpen} onClose={() => setPanelOpen(false)} />
     </>
   );
 }
