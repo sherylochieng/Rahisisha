@@ -76,6 +76,22 @@
 // HOW TO USE
 //   import { loadCart, saveCart, addItem, cartCount } from '../lib/cart';
 //
+// ADDED IN FEATURE 3b (the product page): SIZE-AWARE LINES
+//   A basket line is now one product IN ONE SIZE. "Ankara dress, M" and
+//   "Ankara dress, L" are two lines, each with its own quantity. The line's
+//   identity is lineKey(productId, variantId): the product id alone when the
+//   product has no size (so every old basket keeps working), or
+//   "productId:variantId" when a size was chosen.
+//   - The size functions take an OPTIONAL last argument (variantId, default
+//     null), so every existing call keeps its old meaning.
+//   - The line remembers variantId and variantLabel ("M") only to SHOW them
+//     and, later, to send them. Until the safe-stock feature, checkout still
+//     sends only productId + quantity (toCheckoutItems adds the sizes of one
+//     product together into one line, because the checkout address takes one
+//     line per product).
+//   - Real life: the assistant writes "dress, M" and "dress, L" on two lines
+//     of the order slip, not one line "2 dresses".
+//
 // ═══════════════════════════════════════════════════════════
 // PIECE BY PIECE — real life: the customer's basket at the market
 // ═══════════════════════════════════════════════════════════
@@ -143,6 +159,9 @@ export function loadCart(slug) {
             name: String(l.name || ''),
             priceCents: Number.isInteger(l.priceCents) ? l.priceCents : 0,
             imageUrl: typeof l.imageUrl === 'string' ? l.imageUrl : null,
+            // (Feature 3b) The chosen size, if any. An old saved line has none: null / ''.
+            variantId: typeof l.variantId === 'string' ? l.variantId : null,
+            variantLabel: typeof l.variantLabel === 'string' ? l.variantLabel.slice(0, 60) : '',
             quantity: Math.min(MAX_QUANTITY, Math.max(1, l.quantity)),
           }))
           .slice(0, MAX_LINES)
@@ -177,15 +196,34 @@ export function clearCart(slug) {
 
 // ── THE BASKET RULES (pure: they return a NEW list, never change the old) ────
 
+// (Feature 3b) The identity of a basket line: the product, plus the size when there is one.
+// No size  -> just the product id (so every basket saved before sizes still matches).
+// A size   -> "productId:variantId". Real life: the label on a line of the order slip,
+// "dress" for an unsized item or "dress, M" for the medium.
+export function lineKey(productId, variantId = null) {
+  return variantId ? `${productId}:${variantId}` : productId;
+}
+
+// The key of an existing basket line (it stores productId and variantId separately).
+const keyOfLine = (l) => lineKey(l.productId, l.variantId ?? null);
+
+// (Feature 3b) Is this exact product-in-this-size already in the basket?
+export function hasLine(items, productId, variantId = null) {
+  const key = lineKey(productId, variantId);
+  return items.some((l) => keyOfLine(l) === key);
+}
+
 // Put one product in. `product` is a product as the shop page has it
-// ({ id, name, price_cents, image_url }).
+// ({ id, name, price_cents, image_url }), plus, when the shopper chose a size,
+// { variantId, variantLabel } (Feature 3b).
 export function addItem(items, product) {
-  // Is it already in the basket?
-  const existing = items.find((l) => l.productId === product.id);
+  const key = lineKey(product.id, product.variantId ?? null);
+  // Is it already in the basket (in this size)?
+  const existing = items.find((l) => keyOfLine(l) === key);
   if (existing) {
     // Yes: one more (but never past the limit).
     return items.map((l) =>
-      l.productId === product.id
+      keyOfLine(l) === key
         ? { ...l, quantity: Math.min(MAX_QUANTITY, l.quantity + 1) }
         : l,
     );
@@ -200,21 +238,27 @@ export function addItem(items, product) {
       name: product.name,
       priceCents: product.price_cents,
       imageUrl: product.image_url || null,
+      variantId: product.variantId ?? null,
+      variantLabel: product.variantLabel ?? '',
       quantity: 1,
     },
   ];
 }
 
 // "Make that N". N of 0 or less takes the line out. N above the limit stops at the limit.
-export function setQuantity(items, productId, quantity) {
-  if (!Number.isFinite(quantity) || quantity <= 0) return removeItem(items, productId);
+// (Feature 3b) The optional last argument names the size; leave it out for an unsized product.
+export function setQuantity(items, productId, quantity, variantId = null) {
+  if (!Number.isFinite(quantity) || quantity <= 0) return removeItem(items, productId, variantId);
   const q = Math.min(MAX_QUANTITY, Math.floor(quantity));
-  return items.map((l) => (l.productId === productId ? { ...l, quantity: q } : l));
+  const key = lineKey(productId, variantId);
+  return items.map((l) => (keyOfLine(l) === key ? { ...l, quantity: q } : l));
 }
 
 // Take one product out of the basket completely.
-export function removeItem(items, productId) {
-  return items.filter((l) => l.productId !== productId);
+// (Feature 3b) Optional size, as above: removing "dress, M" leaves "dress, L" in the basket.
+export function removeItem(items, productId, variantId = null) {
+  const key = lineKey(productId, variantId);
+  return items.filter((l) => keyOfLine(l) !== key);
 }
 
 // How many things in total (2 sodas + 1 dress = 3). The number on the basket bar.
@@ -229,15 +273,27 @@ export function cartTotalCents(items) {
 
 // How many of this product are in the basket right now (0 if none).
 // The shop page uses it to show "1 in basket" on the card.
-export function quantityOf(items, productId) {
-  const line = items.find((l) => l.productId === productId);
+// (Feature 3b) Optional size: quantityOf(items, id, 'm-id') counts only the medium.
+export function quantityOf(items, productId, variantId = null) {
+  const key = lineKey(productId, variantId);
+  const line = items.find((l) => keyOfLine(l) === key);
   return line ? line.quantity : 0;
 }
 
 // The shape the checkout API wants: only the product id and the quantity.
 // Notice: NO price. The server reads prices from the database.
+// (Feature 3b) The checkout address takes ONE line per product, so the sizes of one
+// product are added together here ("dress M x1" + "dress L x2" -> "dress x3", capped at
+// MAX_QUANTITY). The sizes themselves start travelling with the safe-stock feature.
 export function toCheckoutItems(items) {
-  return items.map((l) => ({ productId: l.productId, quantity: l.quantity }));
+  const byProduct = new Map();
+  for (const l of items) {
+    byProduct.set(l.productId, (byProduct.get(l.productId) ?? 0) + l.quantity);
+  }
+  return [...byProduct].map(([productId, quantity]) => ({
+    productId,
+    quantity: Math.min(MAX_QUANTITY, quantity),
+  }));
 }
 
 // ── REMEMBERING THE CUSTOMER ─────────────────────────────────────────────────
