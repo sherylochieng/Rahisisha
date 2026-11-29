@@ -509,3 +509,7 @@ Migration 031 added the table `notifications`: one row per message to send (for 
 ## UPDATE, Batch 4a-1 (Week 30 Day 3)
 
 Migration 032 adds two policies on `categories` (`categories_read`, `admin_all`). The expected policy count is now 27 (was 25), enforced by `scripts/reset-db.sh`. `categories` has no `tenant_id`, so it is outside the tenant-table coverage guard on purpose.
+
+## UPDATE, marketplace data API (Week 30 Day 3, step 3)
+
+Migration 038 adds three SELECT-only policies named `marketplace_read` (on `brand_profiles`, `products` and `product_variants`), true only while `app.marketplace = 'on'`, which `services/marketplaceSession.js` sets inside a read-only transaction. The expected policy count is now **30** (was 27), enforced by `scripts/reset-db.sh` (`EXPECTED_POLICIES=30`). `tenants` and `users` have no RLS (existing design), so the marketplace reads shop name, slug and verified date from `tenants` with explicit conditions. New proof: [marketplace.cross-tenant.test.md](isolation/marketplace.cross-tenant.test.md) (7 checks: a shop still sees only its own products, the window cannot write, sees only listed rows, cannot see private tables, closes after use, leaks no private details, and a marketplace takedown leaves the shop's own link working). The Query B result should now also list the three `marketplace_read` rows.
