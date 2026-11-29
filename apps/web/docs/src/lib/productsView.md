@@ -129,3 +129,6 @@ Search first ("No products match your search"), then a pill ("Nothing here right
 
 ## 17. IF YOU ONLY READ THIS PART
 `productsView.js` is the rulebook of the Products page: it reads the address safely, asks the API for exactly what the owner chose, works out the pills and the attention lines from the API's numbers, and decides the words and the save bodies for each row. It has no React and no network, so tests/productsView.test.mjs proves it fast. If a pill, a count or a row sentence looks wrong, look here first, then at the API's productFilters.js.
+
+## ADDED IN PRODUCTS PAGE STEP 2c (Week 30 Day 3): WHERE THE PAGE LANDS
+`FILTERS_ANCHOR` is `'products-filters'`, the id of the block holding the pills and the search. `anchorHref(href)` returns the address with `#products-filters` on the end, so after a pill, aisle or attention-button click the page lands where the filters are still visible. Real life: `anchorHref('/products?stock=low')` gives `/products?stock=low#products-filters`. Next page and Back to first page do not use it (they land at the top), and the search uses `{ scroll: false }` instead. If a click lands at the very top again: the address is missing the anchor, or the `id` was removed from the block in `products/page.js`. Tests: `anchorHref` has two tests in [productsView.test.mjs](../../../tests/productsView.test.mjs).

@@ -332,3 +332,18 @@ export function emptyMessage(params) {
   }
   return { title: 'No products yet', message: 'Your products will appear here once you add them.' };
 }
+
+// =============================================================================
+// ADDED IN PRODUCTS PAGE STEP 2c (Week 30 Day 3): WHERE THE PAGE LANDS AFTER A FILTER CLICK
+// =============================================================================
+// FILTERS_ANCHOR : the id of the block that holds the pills and the search on the Products page.
+// anchorHref(href): adds "#products-filters" to an address. After the click the browser lands where the pills
+//   and search are visible (not the very top, not down at the list). Real life: a "you are here" arrow on the
+//   shop-floor map that points at the filter counter, not at the entrance.
+//   anchorHref('/products?stock=low') -> '/products?stock=low#products-filters'
+// Next page / Back to first page do NOT use it, so they still land at the top. Search does not use it either:
+// it passes { scroll: false } so typing never moves the page.
+export const FILTERS_ANCHOR = 'products-filters';
+export function anchorHref(href) {
+  return `${href}#${FILTERS_ANCHOR}`;
+}
