@@ -52,6 +52,15 @@
 //     (lib/cart.js + CartProvider). A bar at the bottom (BasketBar) shows the
 //     count and total and links to the checkout page. The page itself stays a
 //     Server Component: only the small basket parts run in the browser.
+//   - (Feature 3b, the product page) The card's picture and words are ONE LINK
+//     to the product page (app/shop/[slug]/p/[id]): photo, name, "by <shop>"
+//     and price. The description and the size tags moved to that page. Below
+//     the link sits ONE button of the same size on every card (CardAction):
+//     "Add" for a product with no sizes (a quick one-tap sale, with the small
+//     - 1 + control once added), "Choose size" for a product with sizes (it
+//     opens the product page, because a card button cannot ask "which size?"),
+//     or "Sold out". The card photo is the 600 px version (photoUrl 'card').
+//     The SizeChips file stays in the project, unused here.
 //   - The page title is the shop's name, via generateMetadata, so a
 //     WhatsApp link preview says "Brio Hardware".
 //   - "Powered by Rahisisha Biashara" sits in a small footer.
@@ -164,15 +173,16 @@ import { formatKes } from '../../../lib/format';
 import EmptyState from '../../../components/shared/EmptyState';
 // (Week 30) The basket: shared memory, the Add button and the bottom bar
 import { CartProvider } from '../../../components/shop/CartProvider';
-import AddToBasket from '../../../components/shop/AddToBasket';
 import BasketBar from '../../../components/shop/BasketBar';
 import BasketLink from '../../../components/shop/BasketLink';
 // (Week 30 Day 3, Batch 4c-4a) stock tags and size chips (labels only, from the API)
 import StockBadge from '../../../components/shared/StockBadge';
-import SizeChips from '../../../components/shop/SizeChips';
 // (Week 30 Day 3, Batch 4a-2) the aisle buttons and the shared address builder
 import CategoryPills from '../../../components/shared/CategoryPills';
 import { shopHref } from '../../../lib/shopHref';
+import { productHref } from '../../../lib/productHref';
+import CardAction from '../../../components/shop/CardAction';
+import { photoUrl } from '../../../lib/photoUrl';
 import { parseCategory } from '../../../lib/shopParams';
 
 // Same shape rule as the Orders page: only characters our bookmarks use
@@ -257,8 +267,14 @@ export default async function ShopPage({ params, searchParams }) {
             {products.map((p) => (
               <li
                 key={p.id}
-                className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white"
+                className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition hover:border-gray-300 hover:shadow-md"
               >
+                {/* (Feature 3b) THE PICTURE AND WORDS ARE ONE LINK to the product page:
+                    photo, name, shop and price. A calm card (no description, no size
+                    tags). The button sits BELOW the link, not inside it: a button
+                    inside a link is not allowed in HTML, and a tap on "Add" must not
+                    also open the product page. */}
+                <Link href={productHref(slug, p.id)} className="flex flex-1 flex-col">
                 {/* (4c-4a) `relative` makes this box the anchor for the badge, so the
                     badge can sit in the photo's top-left corner. A sold-out photo is
                     dimmed (opacity-60) so the shelf looks "closed" at a glance. */}
@@ -271,7 +287,7 @@ export default async function ShopPage({ params, searchParams }) {
                   {p.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={p.image_url}
+                      src={photoUrl(p.image_url, 'card')}
                       alt={p.name}
                       loading="lazy"
                       className="aspect-square w-full bg-gray-50 object-contain"
@@ -291,26 +307,19 @@ export default async function ShopPage({ params, searchParams }) {
 
                 <div className="flex flex-1 flex-col p-3">
                   <h2 className="text-sm font-semibold text-brand-navy break-words">{p.name}</h2>
-                  {p.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-gray-500">{p.description}</p>
-                  )}
-                  {/* (4c-4a) The sizes this product comes in. Display only until Batch 5. */}
-                  <SizeChips options={p.options} />
+                  {/* (Feature 3b) "by <shop>": the card says whose it is */}
+                  <p className="mt-0.5 text-xs text-gray-500">by {shop.name}</p>
                   <p className="mt-auto pt-3 text-sm font-bold text-brand-navy">
                     {formatKes(p.price_cents)}
                   </p>
+                </div>
+                </Link>
 
-                  {/* (Week 30) The Add button: one tap to put it in the basket.
-                      Only the public product fields are handed to it. */}
-                  <AddToBasket
-                    soldOut={p.stock_label === 'sold_out'}
-                    product={{
-                      id: p.id,
-                      name: p.name,
-                      price_cents: p.price_cents,
-                      image_url: p.image_url || null,
-                    }}
-                  />
+                {/* (Feature 3b) THE CARD BUTTON, the same size on every card so the grid
+                    stays even: "Add" (no sizes), "Choose size" (opens the product page)
+                    or "Sold out". CardAction decides which, from the product's sizes. */}
+                <div className="px-3 pb-3">
+                  <CardAction slug={slug} product={p} />
                 </div>
               </li>
             ))}

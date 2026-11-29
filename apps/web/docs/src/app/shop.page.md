@@ -141,3 +141,23 @@ What a shopper now sees on every product card (data comes from the storefront AP
 - Sizes cannot be chosen: the basket does not carry a size until Batch 5.
 - The server does not yet refuse a sold-out product at checkout (Batch 4c-5).
 
+## ADDED IN FEATURE 3b (the product page): THE CARD BECAME A LINK
+
+What changed in `app/shop/[slug]/page.js` (12 lines added, the removed lines are the parts that moved to the product page):
+1. Each card is now ONE `<Link>` to `productHref(slug, p.id)`: photo, name, `by <shop>` and price. The `<li>` gained a gentle hover (`hover:shadow-md`).
+2. The card photo uses `photoUrl(p.image_url, 'card')` (the 600 px copy) instead of the original.
+3. The description line, the size tags (`SizeChips`) and the `Add` button (`AddToBasket`) left the card. A button on the card could not ask "which size?", so choosing a size and buying moved to the product page.
+4. Imports: `productHref`, `photoUrl` added; `AddToBasket` and `SizeChips` imports removed (their files stay in the project, unused here). `StockBadge`, `BasketBar`, `BasketLink`, `CategoryPills` and everything else are unchanged.
+5. A note in the header explains the change.
+
+Nothing else on the page was touched (header, category pills, paging, empty states, footer).
+## ADDED IN FEATURE 3b (second step): THE CARD BUTTON
+
+Each card now has ONE button of the same size under the photo and words, so the grid stays even:
+| The product | The button |
+|---|---|
+| No sizes entered by the owner | **Add** (solid orange). After a tap it becomes the small `− 1 +` control, in the same box, so the card never changes height. |
+| Has sizes | **Choose size** (orange outline). It opens the product page, because a card button cannot ask "which size?". |
+| Sold out | A grey disabled **Sold out**. |
+
+The decision is `cardAction(product)` in `lib/productPage.js`; the drawing is `components/shop/CardAction.js`. The button sits BELOW the card's link, not inside it (a button inside a link is invalid HTML and a tap on Add would also open the product page). The `<li>` became a flex column so the button stays at the bottom of every card. The earlier note that "the Add button left the card" is replaced by this: the Add button is back, but smarter. Nothing else on the page changed.
