@@ -48,6 +48,9 @@
 --      the length/stock limits; written directly into tables 5 and 6 above)
 --  32. product photo limits (migration 035, Week 30 Day 3, Feature 3a: at most 3
 --      photos per product; written directly into table 7 above)
+--  33. stock holds and order source (migration 036, Week 30 Day 3, Batch 2: safe stock
+--      at payment; stock_reservations.order_id and orders.source, added at the END of
+--      this file because stock_reservations is created before orders)
 -- =============================================================
 
 
@@ -996,6 +999,28 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS category_id UUID
 CREATE INDEX IF NOT EXISTS products_category_idx
   ON products (category_id)
   WHERE status = 'active' AND deleted_at IS NULL;
+
+
+-- =============================================================
+-- migration 036 (Week 30 Day 3, Batch 2: safe stock at payment)
+-- A hold says which order it belongs to, an order says which door it came through.
+-- Written here at the END because stock_reservations (table 11) is created before
+-- orders (table 13), so the foreign key to orders cannot sit inside table 11.
+-- =============================================================
+ALTER TABLE stock_reservations
+  ADD COLUMN IF NOT EXISTS order_id UUID REFERENCES orders(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS stock_reservations_order_idx
+  ON stock_reservations (order_id)
+  WHERE order_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS stock_reservations_order_variant_pending_unique
+  ON stock_reservations (order_id, variant_id)
+  WHERE status = 'pending' AND order_id IS NOT NULL;
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'shop';
+ALTER TABLE orders
+  ADD CONSTRAINT orders_source_chk CHECK (source IN ('shop', 'marketplace'));
+ALTER TABLE orders
+  ADD COLUMN IF NOT EXISTS stock_issue TEXT;
 
 
 -- =============================================================
