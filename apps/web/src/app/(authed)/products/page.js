@@ -72,6 +72,7 @@ import { productsHref } from '../../../lib/productsHref';
 import { NO_CATEGORY, parseCategory, shopQuery } from '../../../lib/shopParams';
 // formatKes: 75000 -> "KES 750.00"
 import { formatKes } from '../../../lib/format';
+import { photoUrl } from '../../../lib/photoUrl';
 import EmptyState from '../../../components/shared/EmptyState';
 import DeleteProductButton from '../../../components/owner/DeleteProductButton';
 // (Batch 4c-3b) the shared stock tag ("Sold out" / "Few left") for each row
@@ -160,7 +161,7 @@ export default async function ProductsPage({ searchParams }) {
                     // Plain <img>: the picture lives on Cloudinary
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={product.image_url}
+                      src={photoUrl(product.image_url, 'thumb')}
                       alt={product.name}
                       loading="lazy"
                       className="h-12 w-12 shrink-0 rounded-lg border border-gray-200 object-cover"

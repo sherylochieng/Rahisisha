@@ -81,3 +81,7 @@ Back to first page and Next page, shown only when they make sense.
 ## ADDED IN BATCH 4c-3b (Week 30 Day 3): STOCK ON EACH ROW
 
 Each product row now has a stock line under the category tag: "12 in stock" (or "12 in stock in 3 choices" when it has several sizes), or a soft grey "Stock not counted" when the product has no sizes and no number. A `StockBadge` ("Few left" / "Sold out") is shown beside it when relevant. The numbers come from the API's list (`stock_total`, `sizes_count`, `stock_label`, added in Batch 4c-3a); the owner sees the real total because this is her own list. Nothing was removed: photo, name, price, SKU, category, status tag, Edit and Delete are unchanged.
+
+## ADDED IN FEATURE 3 (Week 30 Day 3): SMALLER PHOTOS IN THE LIST
+
+Each row's photo now uses `photoUrl(product.image_url, 'thumb')`: Cloudinary sends a small 200 px copy instead of the full 3 to 5 MB picture, so the list loads faster and uses less data. `image_url` is still the cover (the first of the product's photos). Nothing was removed; the grey box for "no photo" is unchanged.
