@@ -73,3 +73,15 @@ if (ok) await api.saveVariants(id, sizesToBody(sizes));
 
 ## 14. REUSE
 Any editable table that talks to a "replace the whole list" API: keep state as text, convert at the edge, key rows locally, map server paths back to row keys.
+
+---
+
+## ADDED (Week 30 Day 3, Batch 4c-4): a note on what sits on top of this file
+
+Nothing in `lib/sizesTable.js` changed except its header, which now lists the new RELATED FILES. The owner's tap screen builds the SAME `sizes` state this file already understands.
+
+**RELATED FILES (added):** [optionsBuilder.js](../../../src/lib/optionsBuilder.js) ([guide](optionsBuilder.md)), [useOptionsBuilder.js](../../../src/hooks/useOptionsBuilder.js) ([guide](../hooks/useOptionsBuilder.md)), [OptionsBuilder.js](../../../src/components/owner/OptionsBuilder.js) ([guide](../components/owner/OptionsBuilder.md)), [optionsBuilder.test.mjs](../../../tests/optionsBuilder.test.mjs) ([guide](../../tests/optionsBuilder.test.md)).
+
+**What to remember**
+- Up to four kinds are squeezed into the two columns: the first kind is `option1Name`; the others are joined with `" / "` into `option2Name` (`"Colour / Pattern"`) and `option2Value` (`"Blue / Floral"`). `validateSizes` still checks the 30-letter limit on both.
+- `validateSizes`, `sizesToBody`, `serverErrorsToSizes` and `sameSizes` are unchanged and still the only way anything is checked or saved.

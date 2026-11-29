@@ -2,6 +2,16 @@
 // FILE: apps/web/src/lib/sizesTable.js   (Week 30 Day 3, Batch 4c-3b)
 // =============================================================================
 //
+// RELATED FILES (added Week 30 Day 3, Batch 4c-4: the tap screen sits on top of this file)
+//   - apps/web/docs/src/lib/sizesTable.md ........................ this file's guide
+//   - apps/web/src/lib/optionsBuilder.js ......................... builds the `sizes` state from taps (never replaces this file)
+//   - apps/web/src/hooks/useOptionsBuilder.js .................... wires optionsBuilder.js to React
+//   - apps/web/src/components/owner/SizesTable.js ................ the card; shows the tap screen or the old typed table
+//   - apps/web/src/components/owner/OptionsBuilder.js ............ the tap screen
+//   - apps/web/tests/sizesTable.test.mjs ......................... tests for this file
+//   - apps/web/tests/optionsBuilder.test.mjs ..................... tests for the tap rules built on this file
+//   Nothing in THIS file changed in Batch 4c-4: the tap screen produces the same state shape.
+//
 // WHY THIS FILE EXISTS
 //   The owner's "Sizes, colours and stock" card is a small table the owner types into.
 //   Everything that is NOT drawing lives here, as plain functions with no React:
