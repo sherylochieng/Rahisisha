@@ -79,6 +79,10 @@
 //   add / setQty / remove / clear
 //                    = the four things a customer can do: put in, change the
 //                      amount, take out, empty after paying.
+//                      (Feature 3b) setQty and remove take an OPTIONAL last
+//                      argument, the size (variantId): setQty(id, 3, 'v-m')
+//                      changes only the medium; leaving it out keeps the old
+//                      meaning for products with no sizes.
 //   count / totalCents
 //                    = the number on the basket bar and the sum shown on it.
 //   useCart()        = how a screen asks "may I see the basket?".
@@ -131,9 +135,11 @@ export function CartProvider({ slug, children }) {
       // Put a product in (or one more of it).
       add: (product) => setItems((prev) => addItem(prev, product)),
       // "Make that N" (0 takes it out).
-      setQty: (productId, quantity) => setItems((prev) => setQuantity(prev, productId, quantity)),
+      setQty: (productId, quantity, variantId = null) =>
+        setItems((prev) => setQuantity(prev, productId, quantity, variantId)),
       // Take a product out.
-      remove: (productId) => setItems((prev) => removeItem(prev, productId)),
+      remove: (productId, variantId = null) =>
+        setItems((prev) => removeItem(prev, productId, variantId)),
       // Empty the basket (after a successful payment) and forget it on the phone too.
       clear: () => {
         setItems([]);

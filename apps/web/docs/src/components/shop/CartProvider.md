@@ -94,3 +94,6 @@ add / setQty / remove / clear
 count / totalCents
                  = the number on the basket bar and the sum shown on it.
 useCart()        = how a screen asks "may I see the basket?".
+## ADDED IN FEATURE 3b: SIZES IN `setQty` AND `remove`
+
+`setQty(productId, quantity, variantId = null)` and `remove(productId, variantId = null)` now pass an OPTIONAL size on to `lib/cart.js`. Leave it out and they behave exactly as before. `add(product)` needed no change: it passes the product (with `variantId` and `variantLabel` when a size was chosen) straight to `addItem`. Two lines changed, a comment added; nothing removed.
