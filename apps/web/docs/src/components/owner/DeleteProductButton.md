@@ -28,3 +28,6 @@ Always confirm first. Disable the buttons while deleting so it cannot be sent tw
 
 ## HOW TO USE
 `<DeleteProductButton productId={product.id} productName={product.name} />`
+
+## ADDED IN PRODUCTS PAGE STEP 2b (Week 30 Day 3)
+New optional prop `buttonClassName`: the look of the first Delete button. Not given = small red text exactly as before. The Products page passes `BTN.danger` ([buttonStyles.js](../../../../src/components/owner/buttonStyles.js)) so Delete is the same size as the other five buttons. One line changed: the idle button's `className`. The "Are you sure?" step is untouched. Real life: the same lever, now painted to match the rest of the wall.

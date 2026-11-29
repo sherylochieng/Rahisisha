@@ -56,7 +56,7 @@ import { useRouter } from 'next/navigation';
 
 import { api } from '../../lib/api';
 
-export default function DeleteProductButton({ productId, productName }) {
+export default function DeleteProductButton({ productId, productName, buttonClassName = '' }) {
   const router = useRouter();
 
   // 'idle' = just the Delete button, 'confirming' = asking "are you sure?",
@@ -85,7 +85,7 @@ export default function DeleteProductButton({ productId, productName }) {
         <button
           type="button"
           onClick={() => { setError(''); setStep('confirming'); }}
-          className="text-sm font-medium text-red-600 hover:underline"
+          className={buttonClassName || 'text-sm font-medium text-red-600 hover:underline'}
           aria-label={`Delete ${productName}`}
         >
           Delete
@@ -137,4 +137,13 @@ export default function DeleteProductButton({ productId, productName }) {
 //                     same product is never deleted twice
 // aria-label        : a screen reader says "Delete Sample: Sugar 1kg" instead
 //                     of just "Delete", so people know which row
+// =============================================================================
+// =============================================================================
+// ADDED IN PRODUCTS PAGE STEP 2b (Week 30 Day 3)
+// =============================================================================
+// buttonClassName (optional prop): the look of the first Delete button. When it is not given the button looks
+// exactly as before (small red text). The Products page passes the shared equal-size danger button
+// (BTN.danger in components/owner/buttonStyles.js) so Delete matches the other five buttons.
+// The "Are you sure?" step is unchanged. One changed line: the className now reads
+// `className={buttonClassName || 'text-sm font-medium text-red-600 hover:underline'}`.
 // =============================================================================
