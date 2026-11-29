@@ -60,3 +60,12 @@ Until the safe-stock feature, checkout does not receive the size. The chosen siz
 
 ## PIECE BY PIECE
 `lineKey` is the label on a line of the order slip: "dress" or "dress, M". `keyOfLine` reads that label from a saved line. `addItem` writes a new line or adds one to the matching one. `toCheckoutItems` adds up the sizes of one product for the till, which wants one line per product.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+**What changed:** `toCheckoutItems` now sends ONE entry per basket line with its `variantId` (only when the line has a size), quantity capped at 50 per line. Before, it added the sizes of a product together and sent no size. Related: [orderLines guide](../../../../api/docs/src/utils/orderLines.md) (same key rule on the server) · [cart.test.md](../../tests/cart.test.md) · [ADR-0004](../../../../../capstone/adr/ADR-0004-safe-stock-at-payment.md)
+
+**Real life:** the order slip now reads "dress M x1" and "dress L x2", not "3 dresses".
+
+**When something goes wrong:** the red "not enough" box shows on the wrong line -> the line key rule differs from the server's (`orderLines.js lineKey`). Keep both equal.

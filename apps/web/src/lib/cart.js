@@ -89,6 +89,9 @@
 //     sends only productId + quantity (toCheckoutItems adds the sizes of one
 //     product together into one line, because the checkout address takes one
 //     line per product).
+//     (Batch 2, Week 30 Day 3) That "until" has arrived: checkout now sends the
+//     size of every line (variantId), so the server can hold, price and sell
+//     each size on its own. See toCheckoutItems below.
 //   - Real life: the assistant writes "dress, M" and "dress, L" on two lines
 //     of the order slip, not one line "2 dresses".
 //
@@ -282,18 +285,24 @@ export function quantityOf(items, productId, variantId = null) {
 
 // The shape the checkout API wants: only the product id and the quantity.
 // Notice: NO price. The server reads prices from the database.
-// (Feature 3b) The checkout address takes ONE line per product, so the sizes of one
-// product are added together here ("dress M x1" + "dress L x2" -> "dress x3", capped at
-// MAX_QUANTITY). The sizes themselves start travelling with the safe-stock feature.
+// (Feature 3b) The checkout address used to take ONE line per product, so the sizes of one
+// product were added together here ("dress M x1" + "dress L x2" -> "dress x3").
+//
+// (Batch 2, Week 30 Day 3: SAFE STOCK) CHANGED ON PURPOSE. The server now knows about sizes
+// (each size has its own stock and price, and the order records which size to pack), so every
+// basket LINE is sent as it is: one entry per size, with its variantId. A line with no size
+// (a product with no named sizes) simply has no variantId, exactly as before. Real life: the
+// order slip says "dress M x1" and "dress L x2" on two lines, not "3 dresses".
+// The quantity of one line is still capped at MAX_QUANTITY (50), the server's own limit.
+// The server also adds repeats of the same size together, so this stays simple.
 export function toCheckoutItems(items) {
-  const byProduct = new Map();
-  for (const l of items) {
-    byProduct.set(l.productId, (byProduct.get(l.productId) ?? 0) + l.quantity);
-  }
-  return [...byProduct].map(([productId, quantity]) => ({
-    productId,
-    quantity: Math.min(MAX_QUANTITY, quantity),
-  }));
+  return items.map((l) => {
+    const item = { productId: l.productId, quantity: Math.min(MAX_QUANTITY, l.quantity) };
+    // Only a chosen size travels. No size = no key at all (the server then decides:
+    // a product with named sizes asks the shopper to choose; any other needs none).
+    if (l.variantId) item.variantId = l.variantId;
+    return item;
+  });
 }
 
 // ── REMEMBERING THE CUSTOMER ─────────────────────────────────────────────────
