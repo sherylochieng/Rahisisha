@@ -11,14 +11,14 @@
 //   sql/migrations/038_marketplace_read.sql  the policies exercised
 //
 // WHY THIS FILE EXISTS
-//   Proves what a stranger sees on the marketplace. 23 tests, each with a REAL LIFE comment saying who is hurt if it fails.
+//   Proves what a stranger sees on the marketplace. 24 tests, each with a REAL LIFE comment saying who is hurt if it fails.
 //
 // WHY IMPORTANT
 //   Marketplace bugs are silent: a leak or an empty page does not crash anything. These tests are how you find out before a stranger does.
 //
 // DANGER
 //   1. If these fail, hidden products or shops may be visible to the public, or listed products may be missing.
-//   2. You notice: a suspended shop still shown, a sold-out item shown, a missing category count.
+//   2. You notice: a suspended shop still shown, a sold-out item shown, a product without a photo shown, a missing category count.
 //
 // WHAT IT SOLVES
 //   Real life: a safety inspector who tries the doors every time you change the building.
@@ -114,13 +114,18 @@ async function makeShop(key, { optIn, town }) {
   shop[key] = { cookie, tenantId, slug: await readShopSlug(tenantId) };
 }
 
+// WHAT THIS IS: the photo address every test product gets (any https address passes the database check).
+const PHOTO = 'https://res.cloudinary.com/test/image/upload/v1/rahisisha/test/photo.jpg';
+
 // WHAT THIS IS: makes one product through the real API; `stock` sets one stock row (undefined = never counted).
-async function create(shopKey, key, extra, stock) {
+// A product gets a photo unless `noPhoto: true` is passed (that one tells the story of a product without a photo).
+async function create(shopKey, key, { noPhoto = false, ...extra } = {}, stock) {
   const res = await request(app).post('/v1/products').set('Cookie', shop[shopKey].cookie).send({
     name: `${WORD} ${key}`, priceCents: 10000, status: 'active', listInMarketplace: true, ...extra,
   });
   expect(res.status).toBe(201);
   made[key] = res.body.data.id;
+  if (!noPhoto) await asShop(shop[shopKey].tenantId, 'UPDATE products SET image_url = $2 WHERE id = $1', [made[key], PHOTO]);
   if (stock !== undefined) await setStock(shopKey, key, stock);
 }
 
@@ -174,6 +179,7 @@ beforeAll(async () => {
   await create('a', 'offmkt', { listInMarketplace: false }, 5);
   await create('a', 'gone', {}, 5);
   await create('a', 'taken', {}, 5);
+  await create('a', 'nophoto', { noPhoto: true }, 5);
   expect((await request(app).delete(`/v1/products/${made.gone}`).set('Cookie', shop.a.cookie)).status).toBe(204);
   await asShop(shop.a.tenantId, 'UPDATE products SET marketplace_blocked_at = NOW() WHERE id = $1', [made.taken]);
   await asAdmin('UPDATE tenants SET verified_at = NOW() WHERE id = $1', [shop.a.tenantId]);
@@ -360,4 +366,13 @@ test('23. the owner switching the whole shop off removes all its products', asyn
   expect(keys(await ask()).sort()).toEqual(['shoes']);
   expect((await put(true)).status).toBe(200);
   expect(keys(await ask()).sort()).toEqual(['bag', 'dress', 'nostock', 'shoes']);
+});
+
+// REAL LIFE: a product without a photo is an empty grey box on the homepage, so it waits until the owner adds a photo.
+test('24. a product without a photo is not shown until it has one', async () => {
+  expect(keys(await ask())).not.toContain('nophoto');
+  await asShop(shop.a.tenantId, 'UPDATE products SET image_url = $2 WHERE id = $1', [made.nophoto, PHOTO]);
+  expect(keys(await ask())).toContain('nophoto');
+  await asShop(shop.a.tenantId, 'UPDATE products SET image_url = NULL WHERE id = $1', [made.nophoto]);
+  expect(keys(await ask())).not.toContain('nophoto');
 });

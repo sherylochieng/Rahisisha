@@ -4,14 +4,14 @@
 **RELATED FILES:** [marketplace.routes.test.md](marketplace.routes.test.md) its guide · [marketplace.routes.js](../../src/routes/marketplace.routes.js) the routes tested · [marketplace.controller.js](../../src/controllers/marketplace.controller.js) the handlers tested · [marketplace.service.js](../../src/services/marketplace.service.js) the SQL tested · [marketplaceFilters.js](../../src/services/marketplaceFilters.js) the checks tested · [038_marketplace_read.sql](../../../../sql/migrations/038_marketplace_read.sql) the policies exercised
 
 ## 1. WHY THIS FILE EXISTS
-Proves what a stranger sees on the marketplace. 23 tests, each with a REAL LIFE comment saying who is hurt if it fails.
+Proves what a stranger sees on the marketplace. 24 tests, each with a REAL LIFE comment saying who is hurt if it fails.
 
 ## 2. WHY IMPORTANT
 Marketplace bugs are silent: a leak or an empty page does not crash anything. These tests are how you find out before a stranger does.
 
 ## 3. DANGER
 1. If these fail, hidden products or shops may be visible to the public, or listed products may be missing.
-2. You notice: a suspended shop still shown, a sold-out item shown, a missing category count.
+2. You notice: a suspended shop still shown, a sold-out item shown, a product without a photo shown, a missing category count.
 
 ## 4. WHAT IT SOLVES
 Real life: a safety inspector who tries the doors every time you change the building.
@@ -82,6 +82,7 @@ Symptom: all fail with connection errors. Cause: DATABASE_URL or migration 038 m
 | 21. the owner switching a product off and on is followed | when the owner switches a product off the marketplace, it disappears at once; on again, it returns. |
 | 22. selling out hides a product and restocking brings it back | when the last unit sells, the product leaves the marketplace; when restocked, it comes back. |
 | 23. the owner switching the whole shop off removes all its products | when the owner switches the whole shop off the marketplace, every product of that shop leaves it. |
+| 24. a product without a photo is not shown until it has one | a product without a photo is an empty grey box on the homepage, so it waits until the owner adds a photo. |
 
 How to use this when a test fails: (1) read the test name as a sentence, (2) find its row, (3) the right column says who is affected and how urgent it is, (4) fix the code first, change the test only if the rule really changed. Anything touching hidden products, other shops, or writes is urgent: do not deploy.
 
@@ -141,16 +142,22 @@ async function makeShop(key, { optIn, town }) {
 In plain words: WHAT THIS IS: makes a shop through the real signup and sets its business card.
 
 ```js
-async function create(shopKey, key, extra, stock) {
+const PHOTO = 'https://res.cloudinary.com/test/image/upload/v1/rahisisha/test/photo.jpg';
+```
+In plain words: WHAT THIS IS: the photo address every test product gets (any https address passes the database check).
+
+```js
+async function create(shopKey, key, { noPhoto = false, ...extra } = {}, stock) {
   const res = await request(app).post('/v1/products').set('Cookie', shop[shopKey].cookie).send({
     name: `${WORD} ${key}`, priceCents: 10000, status: 'active', listInMarketplace: true, ...extra,
   });
   expect(res.status).toBe(201);
   made[key] = res.body.data.id;
+  if (!noPhoto) await asShop(shop[shopKey].tenantId, 'UPDATE products SET image_url = $2 WHERE id = $1', [made[key], PHOTO]);
   if (stock !== undefined) await setStock(shopKey, key, stock);
 }
 ```
-In plain words: WHAT THIS IS: makes one product through the real API; `stock` sets one stock row (undefined = never counted).
+In plain words: WHAT THIS IS: makes one product through the real API; `stock` sets one stock row (undefined = never counted). A product gets a photo unless `noPhoto: true` is passed (that one tells the story of a product without a photo).
 
 ```js
 async function setStock(shopKey, key, stock) {
@@ -212,6 +219,7 @@ In plain words: Build the test world once (shops Alpha to Echo and their product
   await create('a', 'offmkt', { listInMarketplace: false }, 5);
   await create('a', 'gone', {}, 5);
   await create('a', 'taken', {}, 5);
+  await create('a', 'nophoto', { noPhoto: true }, 5);
   expect((await request(app).delete(`/v1/products/${made.gone}`).set('Cookie', shop.a.cookie)).status).toBe(204);
   await asShop(shop.a.tenantId, 'UPDATE products SET marketplace_blocked_at = NOW() WHERE id = $1', [made.taken]);
   await asAdmin('UPDATE tenants SET verified_at = NOW() WHERE id = $1', [shop.a.tenantId]);
@@ -448,6 +456,17 @@ test('23. the owner switching the whole shop off removes all its products', asyn
 });
 ```
 In plain words: REAL LIFE: when the owner switches the whole shop off the marketplace, every product of that shop leaves it.
+
+```js
+test('24. a product without a photo is not shown until it has one', async () => {
+  expect(keys(await ask())).not.toContain('nophoto');
+  await asShop(shop.a.tenantId, 'UPDATE products SET image_url = $2 WHERE id = $1', [made.nophoto, PHOTO]);
+  expect(keys(await ask())).toContain('nophoto');
+  await asShop(shop.a.tenantId, 'UPDATE products SET image_url = NULL WHERE id = $1', [made.nophoto]);
+  expect(keys(await ask())).not.toContain('nophoto');
+});
+```
+In plain words: REAL LIFE: a product without a photo is an empty grey box on the homepage, so it waits until the owner adds a photo.
 
 ## 17. IF YOU ONLY READ THIS PART
 Read the failing test name as a sentence, find its row, fix the rule.
