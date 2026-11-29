@@ -60,7 +60,7 @@ Asks the rulebook which lines exist; none means draw nothing.
 ```jsx
 {items.map((item) => (<div key={item.key}> <span>{item.text}</span> <Link href={item.href} className={buttonClass('small')}>{item.button}</Link> </div>))}
 ```
-One row per item: the sentence and a link button to the filtered list. `key` lets React track each row.
+One row per item: the sentence and a link button to the filtered list (through `anchorHref`, so you land where the pills and search are visible). `key` lets React track each row.
 
 ## 17. IF YOU ONLY READ THIS PART
 Shows up to four "look at this" lines with a button each, or nothing when all is fine.

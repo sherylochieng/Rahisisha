@@ -66,7 +66,7 @@
 
 import Link from 'next/link';
 
-import { attentionItems } from '../../lib/productsView';
+import { attentionItems, anchorHref } from '../../lib/productsView';
 import { buttonClass } from './buttonStyles';
 
 // AttentionBox: "Needs your attention". One line per thing the owner should look at
@@ -87,8 +87,9 @@ export default function AttentionBox({ counts }) {
       {items.map((item) => (
         <div key={item.key} className="flex flex-wrap items-center gap-3">
           <span className="min-w-[240px] flex-1 text-sm text-gray-700">{item.text}</span>
-          {/* A normal link: the page reloads on the right filter, no extra code needed. */}
-          <Link href={item.href} className={buttonClass('small')}>
+          {/* A normal link: the page reloads on the right filter. anchorHref makes it land where the pills and
+              the search are visible, instead of at the very top. */}
+          <Link href={anchorHref(item.href)} className={buttonClass('small')}>
             {item.button}
           </Link>
         </div>
