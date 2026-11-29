@@ -19,3 +19,7 @@ Mutation check done: with the guard switched off, 6 of the 8 fail (tests 3 and 5
 ---
 ## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
 **Test 8 was changed on purpose.** It used to say "sizes of one product add up". With safe stock each size is its own stock, so the test now proves "each size is its own stock" using the size ids from the public product endpoint. Nothing else changed. Related: [checkout.holds.test.js](checkout.holds.test.md).
+
+---
+## ADDED (Week 30 Day 3, flaky test fix)
+**Test 6 failed in CI now and then, with no real bug.** It checks the refusal never contains the number 10 (the real stock). But the product id inside the answer is a random UUID, and about 1 in 20 of them contain the letters "10" by chance (for example ...cc02371029f4). Fix: the test now removes the id from the answer first, then checks for "10". The privacy rule it protects is unchanged: buyers never see the exact stock. **If this test fails again,** print the answer; if "10" appears outside the id, the API really is leaking the stock number, so fix the API, not the test.

@@ -120,7 +120,10 @@ describe('checkout stock guard (Batch 4c-5a)', () => {
     const res = await buy(slug, [{ productId: id, quantity: 11 }]);
     expect(res.status).toBe(409);
     expect(res.body.error.details[id]).toBe('Plenty: not enough in stock');
-    expect(JSON.stringify(res.body)).not.toContain('10');
+    // WHY THE ID IS REMOVED FIRST: the product id is a random UUID and about 1 in 20 of them
+    // contain the letters '10' by chance (e.g. ...cc02371029f4), which made this test fail in CI
+    // for no real reason. We take the id out, then check that the stock number never appears.
+    expect(JSON.stringify(res.body).split(id).join('')).not.toContain('10');
   });
 
   test('7. one sold-out item refuses the whole basket', async () => {
