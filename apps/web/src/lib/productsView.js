@@ -72,6 +72,9 @@
 //   - Search is cut to 60 letters here instead of showing the API's 400 page.
 //   - The marketplace help sentence says "when the marketplace opens" because the marketplace pages do not exist
 //     yet (honest wording, no promise of a live feature).
+//     UPDATED (Week 30 Day 3, marketplace data API): the marketplace API is live, so the sentence now says what
+//     really decides whether the product shows: the product switch, Visible to buyers, a PHOTO (products without a
+//     photo are not listed) and the SHOP switch in Shop profile. Four plain sentences, one per situation.
 //   - Sorting is NOT here: the API pages by id, so a sort would only reorder one page. Add it with the API later.
 //
 // WHERE USED
@@ -290,11 +293,15 @@ export function rowView(product) {
     visibleHelp: visible ? 'Shown on your shop link.' : 'Only you can see it. Buyers cannot find it.',
     onMarketplace,
     marketplaceWord: onMarketplace ? 'On the marketplace' : 'Not on the marketplace',
+    // Four situations, most basic first: switch off; hidden product; no photo; everything fine.
+    // (A product needs a photo to be listed: an empty grey box would spoil the marketplace page.)
     marketplaceHelp: !onMarketplace
-      ? 'Switch on to list it when the marketplace opens.'
-      : visible
-        ? 'Saved. It will show when the marketplace opens.'
-        : 'Saved, but a hidden product is not shown. Switch on Visible to buyers too.',
+      ? 'Switch on to sell it on the marketplace. It needs a photo, and your shop must be switched on in Shop profile.'
+      : !visible
+        ? 'Saved, but a hidden product is not shown. Switch on Visible to buyers too.'
+        : !product.image_url
+          ? 'Add a photo. Products without a photo are not shown on the marketplace.'
+          : 'Saved. It shows on the marketplace when your shop is switched on in Shop profile.',
     // A hidden product has no public page, so sharing its link would send buyers to nothing.
     canShare: visible,
     shareHelp: visible ? '' : 'Switch on Visible to buyers to share this product.',
