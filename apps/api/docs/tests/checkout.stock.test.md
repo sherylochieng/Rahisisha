@@ -14,3 +14,8 @@ Mutation check done: with the guard switched off, 6 of the 8 fail (tests 3 and 5
 
 ## 12. PIECE BY PIECE
 1 sold out gives 409 and names the product | 2 asking 3 when 2 left gives "only 2 left" | 3 asking exactly what exists gives 201 | 4 refusal leaves zero orders | 5 uncounted product still buyable | 6 privacy: 10 in stock, asked 11: no "10" anywhere in the answer | 7 one bad item refuses the whole basket | 8 S=1 and M=1 add up to 2.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: safe stock at payment)
+**Test 8 was changed on purpose.** It used to say "sizes of one product add up". With safe stock each size is its own stock, so the test now proves "each size is its own stock" using the size ids from the public product endpoint. Nothing else changed. Related: [checkout.holds.test.js](checkout.holds.test.md).

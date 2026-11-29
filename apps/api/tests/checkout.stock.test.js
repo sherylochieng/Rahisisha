@@ -134,11 +134,24 @@ describe('checkout stock guard (Batch 4c-5a)', () => {
     expect(await ordersOf(cookie)).toHaveLength(0);
   });
 
-  test('8. the sizes of one product add up (S=1 and M=1 means 2 available)', async () => {
+  // (Batch 2, Week 30 Day 3) CHANGED ON PURPOSE. This test used to say "the sizes of one
+  // product add up (S=1 and M=1 means 2 available)". That was the old rule, when checkout did
+  // not know which size was bought. Now every size is its own stock: a product with named sizes
+  // REQUIRES a size, and each size is checked on its own. Real life: if S=1 and M=1, you cannot
+  // sell two size-S dresses just because size M is on the shelf. The new rules are tested here
+  // and in checkout.holds.test.js.
+  test('8. each size is its own stock (S=1 and M=1 does NOT mean 2 of S)', async () => {
     const { cookie, tenantId } = await signupTestShop('Guard Sizes');
     const slug = await readShopSlug(tenantId);
     const id = await makeProduct(cookie, 'Two sizes', [1, 1]);
-    expect((await buy(slug, [{ productId: id, quantity: 2 }])).status).toBe(201);
-    expect((await buy(slug, [{ productId: id, quantity: 3 }])).status).toBe(409);
+    const shown = await request(app).get(`/v1/storefront/${slug}/products/${id}`);
+    const [s1, s2] = shown.body.data.product.options.variants.map((v) => v.id);
+    // two of size S1: only 1 exists -> refused
+    expect((await buy(slug, [{ productId: id, variantId: s1, quantity: 2 }])).status).toBe(409);
+    // one of each size: both exist -> allowed
+    expect((await buy(slug, [
+      { productId: id, variantId: s1, quantity: 1 },
+      { productId: id, variantId: s2, quantity: 1 },
+    ])).status).toBe(201);
   });
 });
