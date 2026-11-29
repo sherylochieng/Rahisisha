@@ -79,3 +79,9 @@ Run `node --test tests/productsView.test.mjs`. A red test names a rule; the tabl
 |---|---|
 | 24. anchorHref puts the filters anchor on the end of an address | After pressing a pill the owner is thrown back to the top of the page and cannot see the filters. |
 | 25. anchorHref works on an address with no query | The "All" pill throws the owner to the top while every other pill lands correctly. |
+
+## UPDATED (Week 30 Day 3, marketplace photo rule)
+Test 20 was changed: it now expects the new marketplace sentences (shop switch in Shop profile; hidden product not shown) instead of "when the marketplace opens". Two tests were added. | Test | Who is hurt if it fails |
+|---|---|
+| 20b. a product without a photo is told to add one | An owner switches a product on and forgets the photo; the page must say the photo is the reason it is not shown. |
+| 20c. the switched-off words name the photo and the shop switch | An owner is told up front what a product needs, so nothing is a surprise later. |

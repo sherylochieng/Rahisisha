@@ -227,8 +227,22 @@ test('19. only visible products can be shared', () => {
 // will not show there even if the switch is on.
 test('20. the marketplace words explain what will happen', () => {
   assert.equal(rowView({ status: 'active', list_in_marketplace: false }).onMarketplace, false);
-  assert.match(rowView({ status: 'active', list_in_marketplace: true }).marketplaceHelp, /when the marketplace opens/);
-  assert.match(rowView({ status: 'draft', list_in_marketplace: true }).marketplaceHelp, /hidden product is not shown/);
+  // CHANGED (Week 30 Day 3): the marketplace is open now, so the words name the real conditions (shop switch, photo).
+  assert.match(rowView({ status: 'active', list_in_marketplace: true, image_url: 'https://x/y.jpg' }).marketplaceHelp, /shop is switched on in Shop profile/);
+  assert.match(rowView({ status: 'draft', list_in_marketplace: true, image_url: 'https://x/y.jpg' }).marketplaceHelp, /hidden product is not shown/);
+});
+
+// REAL LIFE: an owner switches a product on but forgot its photo: the page must say the photo is why it is not shown.
+test('20b. a product without a photo is told to add one', () => {
+  assert.match(rowView({ status: 'active', list_in_marketplace: true, image_url: null }).marketplaceHelp, /Add a photo/);
+  assert.match(rowView({ status: 'active', list_in_marketplace: true }).marketplaceHelp, /without a photo are not shown/);
+});
+
+// REAL LIFE: an owner who has not switched a product on is told up front what it needs (photo and the shop switch).
+test('20c. the switched-off words name the photo and the shop switch', () => {
+  const help = rowView({ status: 'active', list_in_marketplace: false }).marketplaceHelp;
+  assert.match(help, /needs a photo/);
+  assert.match(help, /Shop profile/);
 });
 
 // REAL LIFE: turning a switch off must never delete or archive; it must be easy to bring back.
