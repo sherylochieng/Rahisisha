@@ -64,6 +64,10 @@
 //   - Size-specific prices are NOT shown yet: checkout charges the product's
 //     price, so the page must not promise a different one. They arrive with
 //     the safe-stock feature.
+//     (Batch 2, Week 30 Day 3) They have arrived: checkout now charges the size's
+//     own price, so this page shows it: the big price follows the chosen size
+//     ("From ..." before one is chosen when sizes differ), and the basket line
+//     carries it (basketProduct).
 //
 // WHERE USED
 //   app/shop/[slug]/p/[id]/page.js.
@@ -102,7 +106,9 @@ import {
   basketProduct,
   buyState,
   findChoice,
+  displayPrice,
   heading,
+  priceFor,
   reasonText,
   sizeChoices,
   stockNote,
@@ -125,6 +131,9 @@ export default function ProductBuyBox({ slug, product }) {
   const chosen = findChoice(choices, chosenId);
   const state = buyState(product, choices, chosenId);
   const note = stockNote(product, chosen);
+  // (Batch 2) The price follows the chosen size. Before a size is chosen it says "From <cheapest>"
+  // when the sizes cost different amounts.
+  const shownPrice = displayPrice(product, chosen);
   const soldOut = product.stock_label === 'sold_out';
 
   // How many of THIS item (in this size) are already in the basket.
@@ -165,6 +174,13 @@ export default function ProductBuyBox({ slug, product }) {
 
   return (
     <div>
+      {/* THE PRICE (moved here from the page in Batch 2, because it changes with the chosen
+          size and only this client component remembers the size). */}
+      <p className="mt-3 text-2xl font-bold text-brand-navy">
+        {shownPrice.from && <span className="mr-1 text-base font-semibold text-gray-500">From</span>}
+        {formatKes(shownPrice.cents)}
+      </p>
+
       {/* THE SIZES. Only when the product comes in sizes. */}
       {choices.length > 0 && (
         <div className="mt-5">
@@ -244,7 +260,7 @@ export default function ProductBuyBox({ slug, product }) {
           {/* The price stays in view on a phone (hidden on very narrow screens and on a laptop,
               where it is already shown big above). */}
           <p className="hidden shrink-0 text-sm font-bold text-brand-navy min-[400px]:block md:hidden">
-            {formatKes(product.price_cents)}
+            {formatKes(priceFor(product, chosen))}
           </p>
           {!soldOut && (
             <button

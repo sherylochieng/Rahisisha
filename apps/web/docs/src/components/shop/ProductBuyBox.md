@@ -55,3 +55,9 @@ Import it in the product page inside `CartProvider`.
 
 ## PIECE BY PIECE (real life: the assistant at the counter)
 `chosenId` is which size tag the shopper touched. `notice` is the assistant's sentence ("Which size?"). `choices` is the rail of tags. `state` is the assistant checking: size chosen? any left? `addToBasket` puts the item in the basket. `buyNow` puts it in the basket AND walks to the till (`router.push`).
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: size prices shown)
+The big price now lives in this component (moved from the product page, because it follows the chosen size and only this component remembers the size). Before a size is chosen it reads "From KES x" when sizes cost different amounts. The mobile bar price also follows the size. Rules: [productPage.md](../../lib/productPage.md).
+**When something goes wrong:** the price does not change when you tap a size: check `shownPrice = displayPrice(product, chosen)` and that the size has a `price_cents` in the API answer.
