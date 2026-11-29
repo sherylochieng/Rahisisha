@@ -76,3 +76,11 @@ Written by AI at Sheryl's request. Declared in `AI_AUDIT_week_29_day4.md` (follo
 ## TEST LOG
 
 Proved by `tests/isolation/storefront.cross-tenant.test.js` test 11: POST, PATCH, PUT and DELETE on the address all find nothing (404).
+## ADDED IN FEATURE 3b (the product page): ONE MORE DOOR
+
+`router.get('/products/:productId', asyncHandler(getStorefrontProduct));` (4 lines added: one import, one comment, one route; nothing removed).
+
+- Address: `GET /v1/storefront/:slug/products/:productId`. It sits behind the same guards as the shop window (`resolveShopBySlug` then `withTenant`, set up in `app.js`), so it can only ever read the shop named in the address.
+- It does not clash with the checkout routes (`/checkout`, `/orders/...`) mounted on the same address.
+- Read-only (GET), like the rest of this file.
+- Controller: `controllers/storefrontProduct.controller.js`. Tests: `storefrontProduct.routes.test.js` and `isolation/storefrontProduct.cross-tenant.test.js`.

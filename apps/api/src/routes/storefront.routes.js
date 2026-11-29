@@ -54,11 +54,15 @@
 
 import { Router } from 'express';
 import { getStorefront } from '../controllers/storefront.controller.js';
+import { getStorefrontProduct } from '../controllers/storefrontProduct.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
 const router = Router({ mergeParams: true });
 
 // GET /v1/storefront/:slug  ->  the shop's name and its active products
 router.get('/', asyncHandler(getStorefront));
+
+// (Feature 3b) one product's public page: photos, description, sizes
+router.get('/products/:productId', asyncHandler(getStorefrontProduct));
 
 export default router;
