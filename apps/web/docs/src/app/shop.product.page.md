@@ -46,3 +46,8 @@ Nothing to call: Next.js shows it for that address.
 
 ## PIECE BY PIECE (real life: the assistant holding up one item)
 `getProduct` asks the stockroom. `notFound()` is "sorry, we do not have that". `generateMetadata` is the label on the tab and the WhatsApp preview. The header is the shop's name board with a way back. `ProductGallery` is the photos on the counter. Name and price are the price tag. `ProductBuyBox` is "which size? buy now or add to basket". `<details>` is the folded card with the longer description. The buy bar (inside `ProductBuyBox`) is the bar at the bottom: Add to basket and Buy now, fixed in thumb reach on a phone, with "View basket" that opens the basket panel. This page deliberately has no `BasketBar` of its own: two bars at the bottom would overlap.
+
+
+---
+## ADDED (Week 30 Day 3, Batch 2: size prices shown)
+The big price line was removed from this page file on purpose and now renders inside `ProductBuyBox` (it must follow the chosen size). The page title and metadata still use the product price. Related: [ProductBuyBox guide](../components/shop/ProductBuyBox.md).

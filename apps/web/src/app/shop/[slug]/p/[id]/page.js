@@ -155,7 +155,8 @@ export default async function ProductPage({ params }) {
                 {product.name}
               </h1>
               <p className="mt-1 text-sm text-gray-500">by {shop.name}</p>
-              <p className="mt-3 text-2xl font-bold text-brand-navy">{formatKes(product.price_cents)}</p>
+              {/* (Batch 2) The big price now lives inside ProductBuyBox, because it follows the
+                  chosen size. Metadata above still uses formatKes. */}
 
               {/* THE CHOICE AND THE BUTTONS (client component: it remembers the size) */}
               <ProductBuyBox slug={slug} product={product} />
