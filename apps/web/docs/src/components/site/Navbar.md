@@ -44,3 +44,8 @@ three spans     = the hamburger icon; when open they turn into an X.
 max-h animation = the menu slides open and shut without any height maths in JavaScript.
 onClick close   = tapping a link closes the menu so it does not cover the page.
 ```
+
+
+## ADDED (Week 30 Day 3, marketplace pages, batch 1): section links now point to /sell
+
+The owner landing page moved from `/` to `/sell` (the marketplace home now owns `/`). So the three section links in this navbar changed from `/#features`, `/#services`, `/#about` to `/sell#features`, `/sell#services`, `/sell#about`, in both the desktop row and the phone menu. Nothing else changed. Real life: clicking Features on the landing page still scrolls to Features, instead of going to the marketplace home. The logo still points to `/`, which is now the marketplace.

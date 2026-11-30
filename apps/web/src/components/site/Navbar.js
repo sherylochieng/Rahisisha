@@ -52,13 +52,13 @@ export default function Navbar() {
 
         {/* Desktop nav links — hidden on mobile */}
         <div className="hidden md:flex items-center gap-8">
-          <Link href="/#features" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
+          <Link href="/sell#features" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
             Features
           </Link>
-          <Link href="/#services" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
+          <Link href="/sell#services" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
             Services
           </Link>
-          <Link href="/#about" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
+          <Link href="/sell#about" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
             About
           </Link>
         </div>
@@ -100,13 +100,13 @@ export default function Navbar() {
       <div className={`md:hidden transition-all duration-300 overflow-hidden ${menuOpen ? 'max-h-64 opacity-100' : 'max-h-0 opacity-0'}`}>
         {/* max-h animation — smooth slide open/close without JS height calculations */}
         <div className="px-6 pb-6 flex flex-col gap-4 border-t border-gray-100 pt-4">
-          <Link href="/#features" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
+          <Link href="/sell#features" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
             Features
           </Link>
-          <Link href="/#services" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
+          <Link href="/sell#services" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
             Services
           </Link>
-          <Link href="/#about" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
+          <Link href="/sell#about" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
             About
           </Link>
           <Link href="/login" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
@@ -123,4 +123,4 @@ export default function Navbar() {
       </div>
     </nav>
   );
-}
+}
