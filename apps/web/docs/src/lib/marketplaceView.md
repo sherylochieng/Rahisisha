@@ -205,12 +205,65 @@ export function shopCardView(shop) {
     town: shop.town || '',
     verified: Boolean(shop.verified),
     about: shop.short_description || '',
+    // (shops filters) up to 3 category names, shown as small tags. Empty when the API sent none.
+    categories: Array.isArray(shop.categories) ? shop.categories.map((c) => c.name).filter(Boolean).slice(0, 3) : [],
     countWords: `${n} ${n === 1 ? 'product' : 'products'}`,
     href: `/shop/${encodeURIComponent(shop.slug)}`,
   };
 }
 ```
 shopCardView(shop) What: one shop card's words. Example: product_count 5 -> "5 products".
+
+```js
+export const SHOP_SORT_WORDS = ['newest', 'most_products'];
+export const SHOP_SORT_LABELS = { newest: 'Newest', most_products: 'Most products' };
+```
+The two shop sorts (the same words the API accepts) and their friendly names.
+
+```js
+export function readShopParams(searchParams = {}) {
+  const out = { q: '', category: '', town: '', verified: false, sort: 'newest' };
+  for (const key of ['q', 'category', 'town']) {
+    const value = one(searchParams[key]);
+    if (value) out[key] = key === 'town' ? value.toLowerCase().slice(0, 60) : value.slice(0, 60);
+  }
+  out.verified = one(searchParams.verified) === '1';
+  const sort = one(searchParams.sort);
+  out.sort = SHOP_SORT_WORDS.includes(sort) ? sort : 'newest';
+  return out;
+}
+```
+readShopParams(searchParams) What: clean the shops page address into { q, category, town, verified, sort }. Why: pages never trust the address. Example: { verified:'1', sort:'bogus' } -> verified true, sort 'newest'.
+
+```js
+export function shopsHref(params = {}, cursor = '') {
+  const parts = new URLSearchParams();
+  for (const key of ['q', 'category', 'town']) {
+    const value = one(params[key]);
+    if (value) parts.set(key, value);
+  }
+  if (params.verified) parts.set('verified', '1');
+  if (params.sort && params.sort !== 'newest' && SHOP_SORT_WORDS.includes(params.sort)) parts.set('sort', params.sort);
+  if (cursor) parts.set('cursor', cursor);
+  const text = parts.toString();
+  return text ? `/shops?${text}` : '/shops';
+}
+```
+shopsHref(params, cursor) What: write the shops filters (and the Show more bookmark) into an address. Example: ({ q:'shoe', verified:true }, 'abc') -> '/shops?q=shoe&verified=1&cursor=abc'
+
+```js
+export function toShopApiQuery(params = {}, extra = {}) {
+  const query = {};
+  for (const key of ['q', 'category', 'town']) {
+    const value = one(params[key]);
+    if (value) query[key] = value;
+  }
+  if (params.verified) query.verified = '1';
+  if (params.sort && params.sort !== 'newest') query.sort = params.sort;
+  return { ...query, ...extra };
+}
+```
+toShopApiQuery(params, extra) What: the filters in the shape the shops search API wants (empty and off words left out).
 
 ## WHEN SOMETHING GOES WRONG, RECAP
 
