@@ -4,6 +4,7 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/app/(market)/baskets/page.md  (its guide, line by line)
+//   apps/web/src/components/market/BagTabs.js  (the Baskets | My orders tabs, added Week 30 Day 3)
 //   apps/web/src/components/market/BasketsView.js  (the whole body; this page only frames it)
 //   apps/web/src/components/market/BagButton.js  (the header bag that leads here)
 //   apps/web/src/components/shop/OtherBasketsNote.js  (the "View baskets" link on shop pages that leads here)
@@ -56,6 +57,7 @@
 // EXPLAINED PIECE BY PIECE (simple words)
 //   metadata: the tab title and "do not index". The page draws a heading and the BasketsView.
 // =============================================================================
+import BagTabs from '../../../components/market/BagTabs';
 import BasketsView from '../../../components/market/BasketsView';
 
 export const metadata = { title: 'Your baskets', robots: { index: false } };
@@ -65,6 +67,8 @@ export default function BasketsPage() {
     <main className="mx-auto max-w-5xl px-4 py-3.5">
       <h1 className="text-[15px] font-medium text-brand-navy">Your baskets</h1>
       <p className="mt-0.5 mb-3 text-xs text-slate-500">Saved on this phone. Each shop is paid on its own.</p>
+      {/* (Week 30 Day 3, My orders) Tabs: Baskets | My orders, so an order already started is one tap away. */}
+      <BagTabs active="baskets" />
       <BasketsView />
     </main>
   );

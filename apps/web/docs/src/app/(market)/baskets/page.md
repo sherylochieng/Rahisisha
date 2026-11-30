@@ -86,3 +86,11 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 `/baskets` is a thin page that frames `BasketsView`. Baskets live on the phone, so the page never fetches them.
+
+## Added (Week 30 Day 3, My orders): the Baskets | My orders tabs
+
+**Related:** [BagTabs.js](../../../components/market/BagTabs.md), [my-orders/page.js](../my-orders/page.md)
+
+**What changed (additive only):** the page imports `BagTabs` and draws `<BagTabs active="baskets" />` between the help line and the baskets list, so an order already started is one tap away. The `BasketsView` and every comment are untouched.
+
+**If something goes wrong:** tabs missing means the import or the tag was removed; both tabs looking the same means the `active` prop is wrong.
