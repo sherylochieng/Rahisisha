@@ -73,7 +73,7 @@ import { useScrolledPast } from '../../hooks/useScrolledPast';
 // BackToTopButton: a small round-cornered button at the bottom right that glides the page back to the top.
 // It appears only after the visitor has scrolled down a long way, so a short page never shows it.
 //   after  how many pixels of scrolling before it appears (default 600)
-export default function BackToTopButton({ after = 600 }) {
+export default function BackToTopButton({ after = 600, bottomClass = 'bottom-5' }) {
   const show = useScrolledPast(after);
 
   // Not far enough down yet: draw nothing.
@@ -90,7 +90,7 @@ export default function BackToTopButton({ after = 600 }) {
       type="button"
       onClick={goTop}
       aria-label="Back to top"
-      className="fixed bottom-5 right-5 z-40 inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand-navy bg-brand-navy px-3 text-sm font-semibold text-white shadow-lg hover:bg-brand-navy-light"
+      className={`fixed ${bottomClass} right-5 z-40 inline-flex h-10 items-center gap-1.5 rounded-lg border border-brand-navy bg-brand-navy px-3 text-sm font-semibold text-white shadow-lg hover:bg-brand-navy-light`}
     >
       {/* A small up arrow. aria-hidden because the button already has a label. */}
       <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

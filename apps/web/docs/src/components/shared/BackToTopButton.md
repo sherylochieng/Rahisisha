@@ -74,3 +74,12 @@ A real button, fixed at the bottom right, above the cards. The arrow `svg` is `a
 
 ## 17. IF YOU ONLY READ THIS PART
 A fixed "Top" button that appears after scrolling far and glides the page to the top.
+
+
+## ADDED (Week 30 Day 3, marketplace pages, batch 1): the bottomClass prop
+
+`BackToTopButton({ after = 600, bottomClass = 'bottom-5' })`. The button used to sit at `bottom-5` always. The marketplace has a fixed orange bar at the bottom, so the marketplace layout passes `bottomClass="bottom-16"` to lift the button above it. Every other page passes nothing and keeps `bottom-5`, so nothing changed for owner pages. The class is part of the button's template string, so Tailwind still finds `bottom-16` because it is written out in full in the layout file.
+
+Real life: on the marketplace you scroll down, the Top button appears just above the orange Start selling bar instead of hiding behind it.
+
+When something goes wrong: if the button hides behind the bar, check that the marketplace layout still passes `bottomClass="bottom-16"`.
