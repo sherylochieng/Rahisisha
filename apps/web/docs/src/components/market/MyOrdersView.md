@@ -1,0 +1,93 @@
+**FILE: apps/web/src/components/market/MyOrdersView.js**
+
+## RELATED FILES
+
+- [apps/web/src/components/market/MyOrdersView.js](../../../../src/components/market/MyOrdersView.js) (the code this guide explains)
+- apps/web/docs/src/components/market/MyOrdersView.md (its guide)
+- [apps/web/src/hooks/useMyOrders.js](../../../../src/hooks/useMyOrders.js) (supplies the rows and keeps them fresh)
+- [apps/web/src/lib/myOrders.js](../../../../src/lib/myOrders.js) (agoWords and the row shape)
+- [apps/web/src/app/(market)/my-orders/page.js](../../../../src/app/%28market%29/my-orders/page.js) (places this view)
+- [apps/web/src/app/(market)/thanks/page.js](../../../../src/app/%28market%29/thanks/page.js) (where "Add delivery details" leads)
+- [apps/web/src/lib/marketplaceView.js](../../../../src/lib/marketplaceView.js) (kesWords: money in words)
+
+## WHY THIS FILE EXISTS
+
+Draws the shopper's orders: waiting for payment, payment did not go through, paid with delivery still needed, paid and done.
+It is a thin picture; every rule is in myOrders.js and every check is in the hook.
+
+## WHY IMPORTANT
+
+The row wording tells the shopper what to do next. A wrong word here ("paid" on an unpaid order) would mislead about money.
+
+## DANGER
+
+A row says "Paid" only when row.state is 'paid', which only the server's answer can cause. Never compute state in this file.
+
+## WHAT IT SOLVES
+
+Amina returns later and sees: "Zawadi, KES 1,500, Waiting for M-Pesa, started 5 min ago. We are checking" which then
+turns into "Paid. Add delivery details".
+
+## SYSTEM DESIGN
+
+Layer: component (client). Flow: useMyOrders -> rows -> Row cards -> links to /thanks (delivery) or the shop's checkout.
+In: nothing (the hook). Out: markup. Must never write storage or call the network itself.
+
+## SYSTEM DESIGN PRINCIPLE
+
+Thin component over a hook; separation of concerns; DRY (one Row for every state).
+
+## RULES
+
+waiting -> "We check every few seconds"; failed -> "Pay again"; paid and delivery needed -> orange button; paid and done -> quiet note.
+
+## DECISIONS
+
+Paid rows link to /thanks for the delivery form (one form for all shops) instead of repeating a form here (DRY).
+
+## WHERE USED
+
+my-orders/page.js.
+
+## TRADEOFFS
+
+Gain: small and consistent. Cost: the delivery form lives one tap away.
+
+## HOW TO USE (worked example)
+
+```js
+<MyOrdersView />   (no props)
+```
+
+## REUSE IN FUTURE PROJECTS
+
+A salon's "My bookings": same Row, change the words and the link target. Copy: this file and its hook.
+
+## WHEN SOMETHING GOES WRONG
+
+Symptom: empty although an order was started: another browser or private tab. Symptom: stuck "Checking": offline.
+
+## LINE BY LINE
+
+### LOOK
+A small table of label and pill colour per state: waiting is amber, failed is red, paid is green. One place to change the wording.
+
+### Row({ row })
+Draws one order: shop name (a link to the shop), the state pill, "N items · KES total · 5 min ago". Then by state:
+- waiting: a calm note "If you already entered your M-Pesa PIN, this updates here by itself. Please do not pay again yet." (prevents double payment).
+- failed: an orange "Pay again" link to that shop's checkout (the basket is still there).
+- paid: the M-Pesa receipt if known, then either "Add delivery details" (links to `/thanks`, which has the single delivery form for every shop) or a quiet "Delivery details sent to the shop".
+
+### MyOrdersView()
+Gets `{ ready, rows, waitingCount, checking, refresh }` from `useMyOrders`. Not ready: "Looking for your orders…". No rows: an empty page with Explore products and Your baskets. Otherwise: while something waits, a line "Checking your payments…" or "We check waiting payments every few seconds." with a Check now button, then a two-column grid of rows on wider screens.
+
+### Real life
+The shopper sees one honest word per order and one obvious next step, and never needs to remember an order id.
+
+## WHEN SOMETHING GOES WRONG, RECAP
+
+See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cause, then the file named there.
+
+## IF YOU ONLY READ THIS PART
+
+Thin drawing of the hook's rows. State words come only from the rows; paid orders send you to /thanks for delivery details.
