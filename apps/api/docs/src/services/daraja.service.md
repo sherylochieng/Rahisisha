@@ -98,3 +98,13 @@ Asks Safaricom whether that exact payment happened. Returns `'paid'` or `'failed
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day3.md`). Last updated 16 November 2026.*
+
+
+## UPDATED (Week 30 Day 3, payment screen): the pretend Safaricom and the production lock
+
+Additive change to `apiBase`; nothing was removed.
+
+- **Before:** `DARAJA_API_BASE`, when set, replaced Safaricom's address (meant for tests).
+- **Now:** the override is used only when `NODE_ENV` is NOT `production`. If a stray `DARAJA_API_BASE` line is ever left in a live setting, it is ignored and real Safaricom is used. Real life: the practice desk's call forwarding can never be switched on at the real bank.
+- **Why:** you can now point your local API at a pretend Safaricom ([fake-daraja.md](../../scripts/fake-daraja.md)) to test every payment ending without Safaricom's flaky sandbox. That needs the override to exist in development, so the production lock matters.
+- **Tests:** `daraja.service.test.js` checks 22 (the override wins outside production) and 23 (it is ignored in production).

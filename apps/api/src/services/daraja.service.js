@@ -135,7 +135,11 @@ const BASES = {
 // It is a function, read at call time, so a test can change it between calls.
 // Real life: a phone's "call forwarding": the number stays the same, but
 // during training the calls go to the practice desk.
-const apiBase = (env) => process.env.DARAJA_API_BASE || BASES[env];
+// (Week 30 Day 3, payment screen) SECOND LOCK: when NODE_ENV is production the override is IGNORED, even if a stray
+// DARAJA_API_BASE line was left in the live settings. Real life: the practice desk's forwarding must never be switched on at the
+// real bank. Local testing with scripts/fake-daraja.js still works, because NODE_ENV is development there.
+const apiBase = (env) =>
+  (process.env.NODE_ENV !== 'production' && process.env.DARAJA_API_BASE) || BASES[env];
 
 // -------------------------------------------------------------
 // PIECE 3: TIMEOUT_MS
