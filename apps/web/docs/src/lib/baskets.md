@@ -148,3 +148,7 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 This file finds every shop's basket in the phone's storage (`listBaskets`), adds them up (`summarizeBaskets`) and remembers shop names (`saveShopName`). One basket per shop, never merged, because each shop is paid on its own. Prices here are for showing only: the server prices the order again at checkout. Run `cd apps/web && npm test` after touching it; the first test to look at is "a broken basket is skipped and the others still show".
+
+## UPDATED (Week 30 Day 3, paid orders): shopNameFor(store, slug)
+
+New small function: the saved name for one shop, or its readable address word. The paid-orders list ([paidOrders.md](paidOrders.md)) uses it so a receipt says "Zawadi Fashions" and not "zawadi-fashions". `readShopName` and `readableShopName` are unchanged. Tested in `paidOrders.test.mjs` ("the shop name for a receipt is the saved one or a readable fallback").

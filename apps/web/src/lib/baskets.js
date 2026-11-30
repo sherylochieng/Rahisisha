@@ -125,6 +125,12 @@ function readShopName(store, slug) {
   }
 }
 
+// shopNameFor(store, slug) -> 'Zawadi Fashions'
+// What: the saved name for one shop, or its readable address word. Used by the paid-orders ledger so a receipt names the shop.
+export function shopNameFor(store, slug) {
+  return (store ? readShopName(store, slug) : '') || readableShopName(slug);
+}
+
 // listBaskets(store) -> [{ slug, shopName, items, count, totalCents }]
 // What: every shop basket on this phone that has at least one item, sorted by shop name (A to Z) so the order is steady.
 //   store = anything with length, key(i), getItem(k) (window.localStorage, or a fake in a test). null gives [].
