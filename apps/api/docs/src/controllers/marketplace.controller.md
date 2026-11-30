@@ -138,3 +138,9 @@ Validate, call, cache, respond. No SQL, no private data.
 ## ADDED (Week 30 Day 3, marketplace shops filters): two handlers
 
 `getMarketplaceShopSearch` runs `parseShopsQuery`, answers 400 with the named fields when something is wrong, otherwise calls `searchMarketplaceShops` and sets the same 60-second cache header as the other handlers. `getMarketplaceShopTowns` takes no input and returns the town list. `getMarketplaceShops` is unchanged.
+
+## UPDATED (Week 30 Day 3, filters that scale): getMarketplaceShopTowns reads filters
+
+`getMarketplaceShopTowns` used to take no input. It now runs `parseShopsQuery(req.query)` (the same gate as the shops search), then passes only `likeQ`, `category` and `verified` to `listMarketplaceShopTowns`. `town`, `sort`, `limit` and `cursor` are accepted but ignored. A bad value, such as `sort=bogus`, returns `400` with `details`, exactly like the search. With no query it returns the same answer as before.
+
+Real life: the Explore shops page asks `/shops/towns?q=dress` so the town chips match the shops list.

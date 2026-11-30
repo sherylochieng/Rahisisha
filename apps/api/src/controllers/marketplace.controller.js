@@ -157,9 +157,20 @@ export async function getMarketplaceShopSearch(req, res) {
   res.json({ data, error: null });
 }
 
-// GET /v1/marketplace/shops/towns: the towns that have listed shops, with shop counts. Takes no input.
+// GET /v1/marketplace/shops/towns: the towns that have listed shops, with shop counts.
+// UPDATED (filters that scale): it now reads the same q, category and verified words as the shops search, so the town
+// counts follow what the shopper typed. town, sort, limit and cursor are accepted but ignored here. With no words it
+// behaves exactly as before. Real life: "dress" typed, so Nairobi shows only the Nairobi shops that sell dresses.
 export async function getMarketplaceShopTowns(req, res) {
-  const data = await listMarketplaceShopTowns();
+  const parsed = parseShopsQuery(req.query);
+  if (!parsed.ok) {
+    return res.status(400).json({
+      data: null,
+      error: { code: 'validation', message: 'Invalid filters', details: parsed.details },
+    });
+  }
+  const { likeQ, category, verified } = parsed.params;
+  const data = await listMarketplaceShopTowns({ likeQ, category, verified });
   cache(res);
   res.json({ data, error: null });
 }
