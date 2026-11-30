@@ -1,0 +1,213 @@
+**FILE: apps/web/src/app/(market)/page.js**
+
+## RELATED FILES
+
+- [apps/web/docs/src/app/(market)/page.md](page.md) (its guide)
+- [apps/web/src/lib/marketplaceApi.js](../../../../src/lib/marketplaceApi.js) 
+- [apps/web/src/lib/marketplaceView.js](../../../../src/lib/marketplaceView.js) 
+- apps/web/src/components/market/*.js  (SearchBar, CategoryRow, ProductCard, ShopCard)
+- [apps/web/src/app/sell/page.js](../../../../src/app/sell/page.js) (the owner landing page that used to live here)
+
+## WHY THIS FILE EXISTS
+
+The marketplace home page, rahisishabiashara.com. It follows your homepage design: navy hero, search, category icons, shops, product grid, the "Have something to sell?" band and Show more.
+
+## WHY IMPORTANT
+
+It is the front door of the whole business and the first thing a shopper (and a future seller) sees.
+
+## DANGER
+
+If one list fails, the whole page must not. Each section is optional: a missing list hides that section only. The old owner landing page now lives at /sell; links to the old /#features were changed to /sell#features.
+
+## WHAT IT SOLVES
+
+Real life: a shopper lands, sees real products from real shops with photos and taps one to open it on the shop page.
+
+## SYSTEM DESIGN
+
+Layer: page (server). Shopper -> / -> three API reads in parallel -> cardView / shopCardView -> grids. Must never: call the API from the browser or show an error screen for a failed list. Scaling: pure rendering of one page of data, so 1 shop or 10,000 shops costs the same here.
+
+## SYSTEM DESIGN PRINCIPLE
+
+Server rendering for speed and search engines; graceful degradation; parallel reads (Promise.all).
+
+## RULES
+
+Featured and paid placement are not shown yet (no data). Only real data is printed. A product without a photo never reaches this page (the API drops it).
+
+## HOW TO USE
+
+Nothing to call: open /. To change how many products show, change the limit numbers at the top.
+
+## REUSE IN FUTURE PROJECTS
+
+Any marketplace home: keep the three-reads-in-parallel shape. Farm marketplace: swap the hero words.
+
+## WHEN SOMETHING GOES WRONG
+
+Symptom: "Nothing here yet". Cause: no shop has switched its shop and a product with a photo on in the marketplace, or the API address is wrong. Look at /v1/marketplace/products.
+
+## LINE BY LINE (each piece of code, then its explanation)
+
+```js
+import Link from 'next/link';
+```
+Plain code: it follows from the explanation above it.
+
+```js
+import CategoryRow from '../../components/market/CategoryRow';
+import ProductCard from '../../components/market/ProductCard';
+import SearchBar from '../../components/market/SearchBar';
+import ShopCard from '../../components/market/ShopCard';
+import EmptyState from '../../components/shared/EmptyState';
+import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops } from '../../lib/marketplaceApi';
+import { cardView, shopCardView } from '../../lib/marketplaceView';
+```
+Plain code: it follows from the explanation above it.
+
+```js
+export const metadata = {
+  title: 'Shop from small businesses across Kenya',
+  description: 'Browse products from verified small shops in Kenya and pay with M-Pesa.',
+};
+```
+Plain code: it follows from the explanation above it.
+
+```js
+function SectionHead({ title, note, href, linkText }) {
+  return (
+    <div className="mb-2 flex items-baseline justify-between">
+      <h2 className="text-[15px] font-medium text-brand-navy">{title}</h2>
+      {note && <span className="text-[11px] text-slate-500">{note}</span>}
+      {href && <Link href={href} className="text-xs font-medium text-orange-600 hover:underline">{linkText}</Link>}
+    </div>
+  );
+}
+```
+A short heading line used by every section.
+
+```js
+export default async function MarketHome() {
+  // Three reads at the same time. Each may come back null; the page copes.
+  const [productData, categories, shopRows] = await Promise.all([
+    fetchMarketplaceProducts({ limit: 8 }),
+    fetchMarketplaceCategories(),
+    fetchMarketplaceShops(3),
+  ]);
+```
+Plain code: it follows from the explanation above it.
+
+```js
+  const cards = (productData?.products || []).map(cardView);
+  const shops = (shopRows || []).map(shopCardView);
+  const firstRow = cards.slice(0, 4);
+  const secondRow = cards.slice(4, 8);
+```
+Plain code: it follows from the explanation above it.
+
+```js
+  return (
+    <main className="mx-auto max-w-5xl">
+      {/* HERO: navy, from your design. The price box leads to /sell. */}
+      <section className="bg-brand-navy px-4 pb-5 pt-5 text-white">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-[250px] flex-1 basis-72">
+            <h1 className="font-display text-2xl font-semibold">Sell more. <span className="text-brand-orange">Get paid by M-Pesa.</span></h1>
+            <p className="mt-2 text-sm text-slate-300">Open your shop on Rahisisha Biashara and reach shoppers all over Kenya. <span className="text-brand-orange">No commission, you keep all your money.</span></p>
+            <div className="mt-3.5 flex flex-wrap items-center gap-3">
+              <Link href="/sell" className="rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-orange-dark">Start selling</Link>
+              <Link href="/explore" className="text-[13px] text-slate-300 underline">or browse below</Link>
+            </div>
+          </div>
+          <Link href="/sell" className="group block min-w-[190px] rounded-xl border-[1.5px] border-brand-orange bg-brand-navy-light px-4 py-3">
+            <p className="text-xs text-slate-300">Start selling from as low as</p>
+            <p className="mt-0.5 text-[22px] font-medium">KES 300</p>
+            <span className="mt-2 inline-block text-[13px] font-medium text-brand-orange group-hover:underline">See all prices</span>
+          </Link>
+        </div>
+      </section>
+```
+Plain code: it follows from the explanation above it.
+
+```js
+      {/* SEARCH + category icons. */}
+      <section className="px-4 pt-3.5">
+        <SearchBar categories={categories || []} />
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          <Link href="/explore" className="rounded-full border border-brand-orange bg-orange-100 px-3 py-1 text-xs text-orange-800">Newest</Link>
+        </div>
+      </section>
+      <CategoryRow categories={categories || []} />
+```
+Plain code: it follows from the explanation above it.
+
+```js
+      {/* SHOPS. */}
+      {shops.length > 0 && (
+        <section className="px-4 py-3.5">
+          <SectionHead title="Shops on Rahisisha" />
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {shops.map((s) => <ShopCard key={s.slug} shop={s} />)}
+          </div>
+          <div className="mt-3 text-center">
+            <Link href="/shops" className="inline-block rounded-lg border border-brand-navy bg-white px-[18px] py-2 text-sm text-brand-navy">Explore more shops</Link>
+          </div>
+        </section>
+      )}
+```
+Plain code: it follows from the explanation above it.
+
+```js
+      {/* PRODUCTS. */}
+      <section className="px-4 pb-4 pt-1">
+        <SectionHead title="Products" />
+        {cards.length === 0 ? (
+          <EmptyState title="Nothing here yet" message="New products appear here as soon as shops switch them on. Check back soon." />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {firstRow.map((c) => <ProductCard key={c.id} card={c} />)}
+            </div>
+```
+Plain code: it follows from the explanation above it.
+
+```js
+            {/* The navy invitation to sell, as in your design. */}
+            <div className="my-3 flex items-center justify-between gap-3 rounded-xl bg-brand-navy px-4 py-3.5">
+              <div>
+                <p className="text-[15px] font-medium text-white">Have something to sell?</p>
+                <p className="mt-0.5 text-[13px] text-brand-orange">No commission. Open an account today.</p>
+              </div>
+              <Link href="/sell" className="whitespace-nowrap rounded-lg bg-brand-orange px-3.5 py-2 text-sm font-medium text-white">Start selling</Link>
+            </div>
+```
+Plain code: it follows from the explanation above it.
+
+```js
+            {secondRow.length > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {secondRow.map((c) => <ProductCard key={c.id} card={c} />)}
+              </div>
+            )}
+            <div className="mb-1 mt-3 text-center">
+              <Link href="/explore" className="inline-block rounded-lg border border-brand-navy bg-white px-[18px] py-2 text-sm text-brand-navy">Show more</Link>
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+```
+Plain code: it follows from the explanation above it.
+
+## WHEN SOMETHING GOES WRONG, RECAP
+
+Symptom: "Nothing here yet". Cause: no shop has switched its shop and a product with a photo on in the marketplace, or the API address is wrong. Look at /v1/marketplace/products.
+
+## IF YOU ONLY READ THIS PART
+
+The marketplace home page, rahisishabiashara.com. It follows your homepage design: navy hero, search, category icons, shops, product grid, the "Have something to sell?" band and Show more.
+
+Nothing to call: open /. To change how many products show, change the limit numbers at the top.
