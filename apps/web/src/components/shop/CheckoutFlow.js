@@ -102,7 +102,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCart } from './CartProvider';
 import CheckoutForm from './CheckoutForm';
 import PaymentStatus from './PaymentStatus';
-import { toCheckoutItems } from '../../lib/cart';
+import { cartCount, cartTotalCents } from '../../lib/cart';
+// (Week 30 Day 3, My orders) basketKeyOf is the one shared way to describe a basket; recordWaitingOrder keeps the order findable.
+import { announceWaitingChanged, basketKeyOf, recordWaitingOrder } from '../../lib/myOrders';
+import { shopNameFor } from '../../lib/baskets';
 
 // ── THE TAB'S MEMORY (sessionStorage) ────────────────────────────────────────
 
@@ -111,7 +114,9 @@ const storageKey = (slug) => `rahisisha-order:${slug}`;
 
 // A short text describing a basket (product ids + quantities, no prices).
 // Two baskets with the same things have the same key.
-const basketKey = (items) => JSON.stringify(toCheckoutItems(items));
+// (Week 30 Day 3, My orders) Now one shared function (basketKeyOf in myOrders.js), same result as before, so the waiting list and
+// this tab compare baskets the same way.
+const basketKey = (items) => basketKeyOf(items);
 
 // Take the remembered order out of the tab's memory (or null).
 function readOrder(slug) {
@@ -215,6 +220,22 @@ export default function CheckoutFlow({ slug }) {
   // show the payment screen.
   function handleStarted(orderId, phoneDisplay) {
     writeOrder(slug, { orderId, phoneDisplay, done: false, basketKey: basketKey(items) });
+    // (Week 30 Day 3, My orders) Also write the order in the shopper's own "waiting orders" list on this phone, so it can be found
+    // on the My orders page even if this tab is closed. A convenience only: the server decides what was paid. Storage blocked = skipped.
+    try {
+      const store = window.localStorage;
+      recordWaitingOrder(store, {
+        orderId,
+        slug,
+        shopName: shopNameFor(store, slug),
+        totalCents: cartTotalCents(items),
+        itemCount: cartCount(items),
+        basketKey: basketKey(items),
+      }, new Date());
+      announceWaitingChanged();
+    } catch {
+      // Storage blocked: payment is unaffected.
+    }
     setView({ mode: 'paying', orderId, phoneDisplay });
   }
 

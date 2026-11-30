@@ -106,3 +106,18 @@ basketKey           = she clips a note to your slip: "2 sodas, 1 dress". If
                       is wrong, so she writes a fresh one.
 onStarted           = "the request is sent": pin the slip in her apron.
 onChangeDetails     = "use another number": tear the slip up, start a fresh one.
+
+## Added (Week 30 Day 3, My orders): the order is also written in the "waiting orders" list
+
+**Related:** [myOrders.js](../../lib/myOrders.md), [useMyOrders.js](../../hooks/useMyOrders.md), [MyOrdersView.js](../market/MyOrdersView.md)
+
+**What changed (additive only):**
+1. Imports `cartCount`, `cartTotalCents` (instead of `toCheckoutItems`, which is no longer used here directly), `basketKeyOf`, `recordWaitingOrder`, `announceWaitingChanged` and `shopNameFor`.
+2. `basketKey(items)` now returns `basketKeyOf(items)`. Same text as before (it is the same `JSON.stringify(toCheckoutItems(items))`), but now one shared function, so the waiting list compares baskets the same way.
+3. `handleStarted` still does exactly what it did (remember the order in this tab, show the payment screen) and then, in a try/catch, writes one line in the shopper's waiting-orders list on the phone: order id, shop slug, shop name, the basket total and count (for showing only), and the basket key. Safe to repeat. If storage is blocked the payment is unaffected.
+
+**Why:** the order used to exist only in this tab. Now a shopper who closes the tab can open Your bag, My orders and find it, and the page can notice a late payment.
+
+**Nothing removed:** the existing comments, the sessionStorage record and the resume rules are untouched.
+
+**If something goes wrong:** a waiting order missing from My orders means the line was not written: check that `handleStarted` ran (the form said the request was sent) and that storage is not blocked.
