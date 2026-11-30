@@ -585,4 +585,6 @@ curl "http://localhost:3000/v1/marketplace/shops/search?category=shoes&town=nair
 
 ### GET /v1/marketplace/shops/towns (Week 30 Day 3)
 
-The towns that have at least one listed shop, for the town chips: `[ { "town": "Nairobi", "shop_count": 3 } ]`, most shops first, at most 30.
+The towns that have at least one listed shop, for the town chips: `[ { "town": "Nairobi", "shop_count": 3 } ]`, most shops first, at most 50.
+
+Optional query (UPDATED, filters that scale): `q`, `category`, `verified` (the same words as the shops search). With them, `shop_count` is the number of shops that match, so the chip counts follow what the shopper typed. `town`, `sort`, `limit` and `cursor` are accepted and ignored. Without any query, every listed shop counts, as before. Errors: `400 validation` for a bad value.
