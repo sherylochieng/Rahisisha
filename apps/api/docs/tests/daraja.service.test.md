@@ -92,3 +92,13 @@ No settings, no lock, or a key copied into another shop: refused.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day3.md`). Last updated 16 November 2026.*
+
+
+## UPDATED (Week 30 Day 3, payment screen): two more checks
+
+| Test (read it as a sentence) | Who is hurt if it fails | What to look at |
+|---|---|---|
+| 22. outside production the override wins: calls go to the pretend Safaricom | You cannot test payments locally with the pretend Safaricom | `apiBase` in `daraja.service.js` |
+| 23. in production the override is ignored: the real Safaricom address is used | A stray `DARAJA_API_BASE` on the live server would send real customers' payments to a fake: the worst case | the `NODE_ENV !== 'production'` part of `apiBase` |
+
+Test 23 is urgent if it ever fails: do not deploy until it passes.

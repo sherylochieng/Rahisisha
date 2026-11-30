@@ -658,3 +658,33 @@ describe('normalizePhone', () => {
     }
   });
 });
+
+// (Week 30 Day 3, payment screen) DARAJA_API_BASE is the door the pretend Safaricom (scripts/fake-daraja.js) uses. It must work in
+// development and tests, and must be IGNORED in production, so a stray line in a live setting can never send real customers'
+// payments to a fake.
+describe('DARAJA_API_BASE override (pretend Safaricom)', () => {
+  let savedEnv; let savedBase;
+  beforeEach(() => { savedEnv = process.env.NODE_ENV; savedBase = process.env.DARAJA_API_BASE; });
+  afterEach(() => {
+    process.env.NODE_ENV = savedEnv;
+    if (savedBase === undefined) delete process.env.DARAJA_API_BASE; else process.env.DARAJA_API_BASE = savedBase;
+  });
+
+  // CHECK 22. REAL LIFE: local testing. With the override set (and not production) every call goes to the pretend Safaricom.
+  test('22. outside production the override wins: calls go to the pretend Safaricom', async () => {
+    process.env.NODE_ENV = 'development';
+    process.env.DARAJA_API_BASE = 'http://localhost:4010';
+    await withLock(tenantA, (db) => stkPush(db, { amountCents: 150000, phone: PHONE, accountReference: 'X' }));
+    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:4010/oauth/v1/generate?grant_type=client_credentials');
+    expect(fetchMock.mock.calls[1][0]).toBe('http://localhost:4010/mpesa/stkpush/v1/processrequest');
+  });
+
+  // CHECK 23. REAL LIFE: a stray DARAJA_API_BASE line left on Render must NOT send real payments to a fake.
+  test('23. in production the override is ignored: the real Safaricom address is used', async () => {
+    process.env.NODE_ENV = 'production';
+    process.env.DARAJA_API_BASE = 'http://localhost:4010';
+    await withLock(tenantA, (db) => stkPush(db, { amountCents: 150000, phone: PHONE, accountReference: 'X' }));
+    expect(fetchMock.mock.calls[0][0].startsWith('https://sandbox.safaricom.co.ke/')).toBe(true);
+    expect(fetchMock.mock.calls[1][0].startsWith('https://sandbox.safaricom.co.ke/')).toBe(true);
+  });
+});
