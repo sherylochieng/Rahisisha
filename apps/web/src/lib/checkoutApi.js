@@ -169,10 +169,13 @@ export function createOrder(slug, body) {
 
 // 2. "Send the M-Pesa request." No body needed: the till uses the phone saved with
 //    the order. Success means "accepted", NOT "paid yet".
-export function startPayment(slug, orderId) {
+//    (Week 30 Day 3, payment screen) OPTIONAL third argument `phone`: a different M-Pesa number for the SAME order ("send it to
+//    my other phone"). It is sent as the typed text or as 2547XXXXXXXX; the till cleans it again and checks it. Without it the
+//    old behaviour is unchanged. The till still refuses a second prompt while the first may be paid (error payment_in_progress).
+export function startPayment(slug, orderId, phone) {
   return call(`${shopPath(slug)}/orders/${encodeURIComponent(orderId)}/pay`, {
     method: 'POST',
-    body: {},
+    body: typeof phone === 'string' && phone.trim() !== '' ? { phone: phone.trim() } : {},
   });
 }
 
