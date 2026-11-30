@@ -122,3 +122,31 @@ FailedView        = "That didn't go through, you cancelled it. Want to try
 handleRetry       = pressing the same button on the till again, not writing
                     a whole new order.
 clear() on paid   = only after you have paid does she empty your basket.
+
+## UPDATED (Week 30 Day 3, paid orders): Next to pay, and the receipt list
+
+Two additions to `PaymentStatus.js`; nothing was removed:
+
+1. **The receipt list.** In the same one-time step where the basket is cleared after a payment is confirmed, the screen now also writes the order into the shopper's own receipt list on the phone (`recordPaidOrder`, then `announcePaidOrdersChanged`). It records the order id, shop address word and name, total, number of items and the M-Pesa receipt. It is safe to repeat, it never decides anything about money, and a blocked storage is ignored (the payment is unaffected). See [paidOrders.md](../../lib/paidOrders.md).
+2. **`<NextToPay slug={slug} />`** in the paid view, between "Your order" and the delivery note. If other shops have baskets, it shows "Next: pay <shop>" with a button to that shop's checkout; if everything is paid and two or more orders lack delivery details, it shows "Everything is paid" with a link to `/thanks`. Otherwise it draws nothing. See [NextToPay.md](NextToPay.md).
+
+The waiting, failed and paid views, the polling, "Try again", "I've paid, check my payment" and the delivery note form are exactly as before.
+
+## UPDATED (Week 30 Day 3, payment screen): a way out of "waiting"
+
+Additions to `PaymentStatus.js`; nothing was removed.
+
+**What went wrong before.** If the M-Pesa request never arrived (a wrong number, a phone with no network), the waiting screen had no way out: no button for another number, no sign that the request had expired, and no end to the spinner.
+
+**What it does now.**
+1. **A countdown.** Under the spinner: "The request expires in 0:42", then "This request has probably expired." (rules in [paymentWait.md](../../lib/paymentWait.md)).
+2. **From 20 seconds: a help box** ("Didn't get the M-Pesa request?") with two quick checks and [ChangeNumberForm](ChangeNumberForm.md): "Send to a different number". It sends the SAME order to the new number (`handleSendToNumber` -> `startPayment(slug, orderId, msisdn)`), shows the new number on the screen (`shownPhone`) and restarts the polling and the clock.
+3. **At 75 seconds: one automatic check.** `shouldAutoCheck` is true once per prompt; the screen then runs the same `handleCheck` as the "I've paid, check my payment" button. The answer is paid, failed (then "Try again" and the different-number form appear) or "still processing". So the screen can no longer spin for ever.
+4. **The failed screen** has the same different-number form. The old "Use a different number" link built a NEW order, so it now says "Start over with new details" (same behaviour, honest name).
+5. **"Try again" errors** go through `describePayError`, so "still active, wait a minute" reads kindly.
+
+**Why there is no "Cancel" button.** Safaricom cannot cancel a request that is already on a phone. A Cancel button would only hide the screen while the request could still be paid. Instead the shopper switches number, and the till (not the screen) refuses a second request while the first may still be paid (`payment_in_progress`), so nobody is charged twice.
+
+**New state:** `shownPhone` (the latest number the request went to) and `autoChecked` (the automatic check ran for this prompt). **New refs/effects:** `checkRef` (the latest `handleCheck`) and the automatic-check effect.
+
+**When something goes wrong.** Help box never appears: the waiting clock is not counting; check the clock effect. Screen still spins after 2 minutes: the automatic check answered "still processing"; tap "I've paid, check my payment" or wait, and look in the API window for the Safaricom answer. "Still active" when sending to another number: correct and safe; wait for the first request to end.

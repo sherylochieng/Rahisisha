@@ -117,8 +117,17 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 import { useCart } from './CartProvider';
+// (Week 30 Day 3, paid orders) the next shop to pay / the thank-you link, the shopper's own receipt list, the shop's saved name
+import NextToPay from './NextToPay';
+import { shopNameFor } from '../../lib/baskets';
+import { announcePaidOrdersChanged, recordPaidOrder } from '../../lib/paidOrders';
 import { formatKes } from '../../lib/format';
 import { fetchOrderStatus, startPayment, saveDeliveryNote, checkPayment } from '../../lib/checkoutApi';
+// (Week 30 Day 3, payment screen) the way out of "waiting": the other-number form, the number written neatly, and the timing and
+// wording rules (when to offer help, when to ask M-Pesa ourselves, how to say a refusal kindly)
+import ChangeNumberForm from './ChangeNumberForm';
+import { prettyPhone } from './CheckoutForm';
+import { waitStage, secondsLeft, formatCountdown, shouldAutoCheck, describePayError } from '../../lib/paymentWait';
 
 // How often we ask the till (milliseconds).
 const POLL_FAST_MS = 2000;
@@ -176,6 +185,11 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
   const [checkNote, setCheckNote] = useState(null);
   // True once a check found that NOTHING was paid (changes the failed wording).
   const [confirmedUnpaid, setConfirmedUnpaid] = useState(false);
+  // (Week 30 Day 3, payment screen) The number the LATEST request went to, when the shopper switched number on this screen.
+  // null = still the number typed at checkout (phoneDisplay). Real life: the slip says "sent to 0712...".
+  const [shownPhone, setShownPhone] = useState(null);
+  // (Week 30 Day 3, payment screen) True once the screen has asked M-Pesa BY ITSELF for this prompt (so it does so only once).
+  const [autoChecked, setAutoChecked] = useState(false);
 
   // So the polling loop can call the latest onChangeDetails without restarting.
   const resetRef = useRef(onChangeDetails);
@@ -246,6 +260,8 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
   useEffect(() => {
     if (!isWaiting) return undefined;
     setWaitedSec(0);
+    // A new prompt (first one, "Try again" or a new number) gets its own single automatic check.
+    setAutoChecked(false);
     const id = setInterval(() => setWaitedSec((s) => s + 1), 1000);
     return () => clearInterval(id);
   }, [isWaiting, attempt]);
@@ -255,8 +271,25 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
     if (isPaid && !clearedRef.current) {
       clearedRef.current = true;
       clear();
+      // (Week 30 Day 3, paid orders) Write this payment in the shopper's own receipt list on this phone, so the
+      // "Everything is paid" page can show every receipt and ask for the delivery details once. Safe to repeat (one line per
+      // order). It is a convenience list only; it never decides anything about money.
+      try {
+        const store = window.localStorage;
+        recordPaidOrder(store, {
+          orderId,
+          slug,
+          shopName: shopNameFor(store, slug),
+          totalCents: order.totalCents,
+          itemCount: (order.items || []).reduce((n, l) => n + (l.quantity || 0), 0),
+          receipt: order.payment?.receipt || '',
+        }, new Date());
+        announcePaidOrdersChanged();
+      } catch {
+        // Storage blocked: the payment is fine, only the receipt list is skipped.
+      }
     }
-  }, [isPaid, clear]);
+  }, [isPaid, clear, order, orderId, slug]);
 
   // ── "TRY AGAIN" / "SEND THE REQUEST AGAIN" ──
   // Repeats ONLY the M-Pesa request on the SAME order. No new order is made.
@@ -268,8 +301,9 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
     const r = await startPayment(slug, orderId);
     setRetrying(false);
     if (!r.ok) {
-      // Show the till's kind message (for example "too many tries, wait a bit").
-      setRetryError(r.error);
+      // Show the till's kind message (for example "too many tries, wait a bit"). (Week 30 Day 3) describePayError makes every
+      // refusal readable, e.g. "still active, wait a minute" for payment_in_progress.
+      setRetryError({ ...r.error, message: describePayError(r.error).text });
       return;
     }
     // Show "waiting" straight away, then restart the polling loop.
@@ -277,6 +311,26 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
       prev ? { ...prev, payment: { status: 'pending', receipt: null, reason: null } } : prev
     );
     setAttempt((a) => a + 1);
+  }
+
+  // ── "SEND TO A DIFFERENT NUMBER" ──
+  // (Week 30 Day 3, payment screen) Sends the M-Pesa request for the SAME order to another phone. No new order, no new basket.
+  // The till decides whether that is allowed: while the first request may still be paid it answers payment_in_progress and the
+  // form shows that sentence. This function only passes the answer back; it never decides anything about money.
+  // Returns { ok: true } or { ok: false, error } to ChangeNumberForm.
+  async function handleSendToNumber(msisdn) {
+    const r = await startPayment(slug, orderId, msisdn);
+    if (!r.ok) return { ok: false, error: r.error };
+    // Accepted: show "waiting" for the NEW number straight away and restart the polling loop and the clock.
+    setShownPhone(prettyPhone(msisdn));
+    setConfirmedUnpaid(false);
+    setCheckNote(null);
+    setRetryError(null);
+    setOrder((prev) =>
+      prev ? { ...prev, payment: { status: 'pending', receipt: null, reason: null } } : prev
+    );
+    setAttempt((a) => a + 1);
+    return { ok: true };
   }
 
   // ── "I'VE PAID, CHECK MY PAYMENT" ──
@@ -317,6 +371,21 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
     }
   }
 
+  // ── THE AUTOMATIC CHECK ──
+  // (Week 30 Day 3, payment screen) When the request has surely expired (75 seconds), ask M-Pesa ONCE by ourselves, so the screen
+  // never spins for ever: the answer is paid, failed (then "Try again" / "different number" appear) or "still processing".
+  // checkRef always holds the latest handleCheck, so this effect does not need to restart on every draw.
+  const checkRef = useRef(handleCheck);
+  useEffect(() => {
+    checkRef.current = handleCheck;
+  });
+  useEffect(() => {
+    if (isWaiting && shouldAutoCheck(waitedSec, autoChecked)) {
+      setAutoChecked(true);
+      checkRef.current();
+    }
+  }, [isWaiting, waitedSec, autoChecked]);
+
   // The first answer has not arrived yet.
   if (!order) {
     return (
@@ -340,19 +409,21 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
         confirmedUnpaid={confirmedUnpaid}
         onRetry={handleRetry}
         onChangeDetails={onChangeDetails}
+        onSendToNumber={handleSendToNumber}
       />
     );
   }
 
   return (
     <WaitingView
-      phoneDisplay={phoneDisplay}
+      phoneDisplay={shownPhone || phoneDisplay}
       totalCents={order.totalCents}
       waitedSec={waitedSec}
       trouble={trouble}
       checking={checking}
       checkNote={checkNote}
       onCheck={handleCheck}
+      onSendToNumber={handleSendToNumber}
     />
   );
 }
@@ -384,10 +455,12 @@ function TroubleNote() {
 // WAITING: "Check your phone"
 // ═════════════════════════════════════════════════════════════════════════════
 function WaitingView({
-  phoneDisplay, totalCents, waitedSec, trouble, checking, checkNote, onCheck,
+  phoneDisplay, totalCents, waitedSec, trouble, checking, checkNote, onCheck, onSendToNumber,
 }) {
   // After 15 seconds with no answer, show the "check my payment" button.
   const canCheck = waitedSec >= CHECK_AFTER_SECONDS;
+  // (Week 30 Day 3, payment screen) Which part of the request's life are we in: 'waiting', 'help' (20s+), 'expired' (75s+).
+  const stage = waitStage(waitedSec);
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 text-center" aria-live="polite">
@@ -427,6 +500,14 @@ function WaitingView({
       <div className="mt-6">
         <Spinner />
         <p className="mt-3 text-xs text-gray-500">Waiting for your payment…</p>
+        {/* (Week 30 Day 3) A countdown for the life of the request, so the shopper knows it is not stuck for ever. */}
+        <p className="mt-1 text-xs text-gray-500" aria-live="off">
+          {stage === 'expired'
+            ? 'This request has probably expired.'
+            : secondsLeft(waitedSec) > 0
+              ? `The request expires in ${formatCountdown(waitedSec)}`
+              : 'The request is about to expire.'}
+        </p>
         {trouble && <TroubleNote />}
       </div>
 
@@ -454,6 +535,23 @@ function WaitingView({
           </button>
         </div>
       )}
+
+      {/* (Week 30 Day 3, payment screen) From 20 seconds: the way out. Same order, another number. There is deliberately no
+          "send again to the same number" here: the till refuses a second request while the first may still be paid. */}
+      {stage !== 'waiting' && (
+        <div className="mt-6 border-t border-gray-100 pt-5 text-left">
+          <h3 className="text-center text-base font-bold text-brand-navy">
+            {stage === 'expired' ? 'No payment came through?' : "Didn't get the M-Pesa request?"}
+          </h3>
+          <ul className="mx-auto mt-2 max-w-xs list-disc space-y-1 pl-5 text-sm text-gray-600">
+            <li>Check the number above is the one on your phone</li>
+            <li>Make sure the phone is on and has network</li>
+          </ul>
+          <div className="mt-4">
+            <ChangeNumberForm onSend={onSendToNumber} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -462,7 +560,7 @@ function WaitingView({
 // FAILED: a kind reason and a big "Try again"
 // ═════════════════════════════════════════════════════════════════════════════
 function FailedView({
-  reason, totalCents, retrying, retryError, confirmedUnpaid, onRetry, onChangeDetails,
+  reason, totalCents, retrying, retryError, confirmedUnpaid, onRetry, onChangeDetails, onSendToNumber,
 }) {
   // Our own wording for the reason; an unknown reason uses the generic one.
   // When a check has just confirmed that nothing was paid, say that plainly
@@ -502,12 +600,17 @@ function FailedView({
       >
         {retrying ? 'Sending M-Pesa request…' : 'Try again'}
       </button>
+      {/* (Week 30 Day 3, payment screen) Another phone for the SAME order: no new order, the basket stays as it is. */}
+      <div className="mt-3">
+        <ChangeNumberForm onSend={onSendToNumber} />
+      </div>
+      {/* The old link made a fresh order with new details. It stays, with a wording that says what it really does. */}
       <button
         type="button"
         onClick={onChangeDetails}
         className="mt-3 text-sm text-gray-600 underline hover:text-brand-navy"
       >
-        Use a different number
+        Start over with new details
       </button>
     </div>
   );
@@ -589,6 +692,9 @@ function PaidView({ slug, order }) {
           <span className="text-lg font-bold text-brand-navy">{formatKes(order.totalCents)}</span>
         </div>
       </section>
+
+      {/* (Week 30 Day 3, paid orders) "Next: pay <shop>" when other baskets wait, or "Everything is paid" with the thank-you link */}
+      <NextToPay slug={slug} />
 
       {/* ── The optional delivery note ── */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">
