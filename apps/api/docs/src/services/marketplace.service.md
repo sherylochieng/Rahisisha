@@ -232,3 +232,19 @@ In plain words: listMarketplaceShops(limit): shops that have at least one listed
 
 ## 17. IF YOU ONLY READ THIS PART
 One definition of listed, parameterised SQL, public fields only, stock as a word. If the marketplace rule changes, change the policy in migration 038 AND LISTED_WHERE here.
+
+
+## ADDED (Week 30 Day 3, marketplace shops filters): searchMarketplaceShops and listMarketplaceShopTowns
+
+Two new functions were added at the END of the file. `listMarketplaceShops` and everything above it are unchanged, because the home page still uses the plain newest-first list.
+
+**searchMarketplaceShops(params)** returns `{ shops, nextCursor }`. It reuses LISTED_FROM and LISTED_WHERE, so a shop is shown only when it has at least one listed product (the same rule as the product list). The town and verified switches are extra `AND` lines in WHERE because they are facts about the shop. The search words and the category question are in HAVING, because they are questions about the shop as a group: `t.name ILIKE` or `short_description ILIKE`, and `bool_or(c.slug = $4)` ("does this shop sell anything in the category"). This way `product_count` stays the shop's TOTAL listed products even when a category filter is on. Each shop also gets its categories (up to 3) from what it sells, using `jsonb_agg(DISTINCT ...)`. The sorts live in SHOP_SORTS (fixed SQL, never built from user words): `newest` (shop with the newest listed product first) and `most_products`, both ending with `t.slug ASC`. The keyset rule in `after` works on the pair (sort value, slug), and the bookmark is made by `encodeShopCursor`.
+
+**listMarketplaceShopTowns()** groups listed shops by town (ignoring capital letters) and returns `[{ town, shop_count }]`, at most 30. The shops page turns this into the town chips, so a town with one shop still shows.
+
+When something goes wrong: if `searchMarketplaceShops` throws "inconsistent types deduced for parameter $6", a sort's `after` uses $6 with two different casts. Each sort must use only one cast.
+
+
+## UPDATED (Week 30 Day 3, shops search words): what the search box matches
+
+`searchMarketplaceShops` now matches the search word against the shop's name, description and town, against ANY product the shop sells (`bool_or(p.name ILIKE ...)`), and against the names of the categories it sells in (`bool_or(c.name ILIKE ...)`). So "dress" finds the shops that sell dresses and "nairobi" finds shops in Nairobi. It is still inside HAVING, so `product_count` stays the shop's total listed products. Real life: a shopper types "ankara" and gets every shop with an ankara product, not just a shop called Ankara.

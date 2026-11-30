@@ -88,6 +88,7 @@
 // withMarketplaceRead opens the read-only window; encodeMarketCursor makes the next-page bookmark; CURSOR_TS_SQL keeps timestamp microseconds so paging never skips a row; stockLabel turns a stock number into the word the buyer sees.
 import { withMarketplaceRead } from './marketplaceSession.js';
 import { encodeMarketCursor } from './marketplaceFilters.js';
+import { encodeShopCursor } from './marketplaceShopFilters.js';
 import { CURSOR_TS_SQL } from '../utils/keysetCursor.js';
 import { stockLabel } from '../utils/stockLabel.js';
 
@@ -236,5 +237,103 @@ export async function listMarketplaceShops(limit) {
       [limit]
     );
     return rows.map(({ newest, ...shop }) => shop);
+  });
+}
+
+// =============================================================================
+// (Week 30 Day 3, marketplace shops filters) ADDED: shops search and towns.
+// The older listMarketplaceShops above is unchanged (the home page still uses it).
+// =============================================================================
+
+// SHOP_SORTS: fixed SQL for each shop sort (never built from user words).
+//   newest: the shop with the newest listed product first. most_products: the shop with the most listed products first.
+//   Both end with t.slug ASC so two shops never tie. `after` is the keyset rule: only shops after the bookmark.
+const SHOP_SORTS = {
+  newest: {
+    order: 'MAX(p.created_at) DESC, t.slug ASC',
+    after: '($6::timestamptz IS NULL OR MAX(p.created_at) < $6::timestamptz OR (MAX(p.created_at) = $6::timestamptz AND t.slug > $7::text))',
+    cursorValue: CURSOR_TS_SQL('MAX(p.created_at)'),
+  },
+  most_products: {
+    order: 'COUNT(*) DESC, t.slug ASC',
+    after: '($6::int IS NULL OR COUNT(*) < $6::int OR (COUNT(*) = $6::int AND t.slug > $7::text))',
+    cursorValue: 'COUNT(*)::text',
+  },
+};
+
+// searchMarketplaceShops(params): one page of shops that have at least one listed product.
+//   params = the checked values from parseShopsQuery(). Returns { shops, nextCursor }.
+//   Each shop: name, slug, town, short_description, verified, product_count, categories (up to 3, from what it sells).
+//   WHERE keeps the "listed" rule (and the town / verified switches, which are per shop).
+//   HAVING handles the per-shop questions: does the search word match the shop's name, description or town, or any product it sells, or the name of a category it sells in (so "dress" finds shops that sell dresses, and "nairobi" finds shops in Nairobi); does the shop sell in the chosen category.
+//   Real life: "verified shoe shops in Nairobi, most products first".
+export async function searchMarketplaceShops(params) {
+  const sort = SHOP_SORTS[params.sort];
+  return withMarketplaceRead(async (db) => {
+    const { rows } = await db.query(
+      `SELECT t.name, t.slug, b.town, b.short_description,
+              (t.verified_at IS NOT NULL) AS verified,
+              COUNT(*)::int AS product_count,
+              ${sort.cursorValue} AS cursor_value,
+              COALESCE(jsonb_agg(DISTINCT jsonb_build_object('slug', c.slug, 'name', c.name))
+                       FILTER (WHERE c.slug IS NOT NULL), '[]'::jsonb) AS categories
+         ${LISTED_FROM}
+         ${LISTED_WHERE}
+          AND ($2::text IS NULL OR lower(b.town) = $2)
+          AND (NOT $3::boolean OR t.verified_at IS NOT NULL)
+        GROUP BY t.id, t.name, t.slug, b.town, b.short_description, t.verified_at
+       HAVING ($1::text IS NULL OR t.name ILIKE $1 OR b.short_description ILIKE $1 OR b.town ILIKE $1
+               OR bool_or(p.name ILIKE $1) OR bool_or(c.name ILIKE $1))
+          AND ($4::text IS NULL OR bool_or(c.slug = $4))
+          AND ${sort.after}
+        ORDER BY ${sort.order}
+        LIMIT $5`,
+      [
+        params.likeQ,
+        params.town,
+        params.verified,
+        params.category,
+        params.limit + 1,                        // one spare row tells us another page exists
+        params.cursor ? params.cursor.value : null,
+        params.cursor ? params.cursor.slug : null,
+      ]
+    );
+
+    const hasMore = rows.length > params.limit;
+    const page = hasMore ? rows.slice(0, params.limit) : rows;
+    const last = page[page.length - 1];
+
+    const shops = page.map((r) => ({
+      name: r.name,
+      slug: r.slug,
+      town: r.town,
+      short_description: r.short_description,
+      verified: r.verified,
+      product_count: r.product_count,
+      categories: r.categories.slice(0, 3),
+    }));
+
+    return {
+      shops,
+      nextCursor: hasMore ? encodeShopCursor(params.sort, last.cursor_value, last.slug) : null,
+    };
+  });
+}
+
+// listMarketplaceShopTowns(): the towns that have at least one listed shop, with how many shops each.
+//   Real life: the town chips on the shops page. Built from ALL shops, so a town with one shop still shows.
+//   Towns are grouped ignoring capital letters ("nairobi" and "Nairobi" are one town).
+export async function listMarketplaceShopTowns() {
+  return withMarketplaceRead(async (db) => {
+    const { rows } = await db.query(
+      `SELECT MIN(b.town) AS town, COUNT(DISTINCT t.id)::int AS shop_count
+         ${LISTED_FROM}
+         ${LISTED_WHERE}
+          AND b.town IS NOT NULL AND btrim(b.town) <> ''
+        GROUP BY lower(btrim(b.town))
+        ORDER BY shop_count DESC, MIN(b.town)
+        LIMIT 30`
+    );
+    return rows;
   });
 }
