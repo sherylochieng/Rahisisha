@@ -98,3 +98,17 @@ See "How to use this when a test fails" in the LINE BY LINE section above.
 ## IF YOU ONLY READ THIS PART
 
 11 plain tests prove the guard stops a wrong confirmation, a wrong or look-alike host, a wrong shop, and a dead callback address, and never prints a password.
+
+## Added (Week 30 Day 3): 7 tests for the staging password reset rules
+
+| Test name | Who is hurt if it fails |
+|---|---|
+| valid input has no problems (reset) | the shop owner stays locked out |
+| a missing, wrong or seed confirmation word is refused | a login is changed by accident or from history |
+| a localhost or look-alike database is refused | the wrong database is changed |
+| a shop outside the allow-list is refused | a real customer's login is changed |
+| a password outside 8 to 72 characters is refused | the owner is locked out again by a password the login cannot use |
+| every problem is reported together (reset) | you fix mistakes one at a time |
+| no message ever contains the password | a password lands in a screenshot |
+
+Total in this file is now 18 tests. Mutation proof: three breakages (no minimum length, no allow-list, host check always true) each made tests fail.
