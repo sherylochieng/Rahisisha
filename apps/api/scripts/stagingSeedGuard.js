@@ -6,6 +6,7 @@
 //   apps/api/docs/scripts/stagingSeedGuard.md  (its guide, line by line)
 //   apps/api/scripts/seed-daraja-staging.js  (the script that calls this guard before writing anything)
 //   apps/api/tests/stagingSeedGuard.test.js  (tests every rule in this file)
+//   apps/api/scripts/reset-shop-password-staging.js  (second user of this file, Week 30 Day 3: sets a new owner password on staging, uses checkStagingPasswordReset)
 //   apps/api/scripts/seed-daraja-demo.js  (the LOCAL-only sibling: it refuses everything except your own computer)
 //
 // WHY THIS FILE EXISTS
@@ -51,6 +52,8 @@
 //
 // WHERE USED
 //   seed-daraja-staging.js and tests/stagingSeedGuard.test.js.
+//   (Week 30 Day 3, added) reset-shop-password-staging.js also uses it, through checkStagingPasswordReset. Both checks share the same
+//   Neon host rule (isNeonHost) and the same shop allow-list, so there is one place to tighten them (DRY).
 //
 // TRADEOFFS
 //   Gain: hard to misuse, tested. Cost: a second script that repeats the small encrypt-and-save step of the local one (the local
@@ -104,14 +107,8 @@ export function checkStagingSeed({ confirm, databaseUrl, slugs, callbackBase } =
     problems.push(`Set STAGING_SEED_CONFIRM to exactly ${CONFIRM_WORD} to confirm you mean the staging database.`);
   }
 
-  // Question 2: is the database Neon staging? Only the host name is read out of the address.
-  let host = '';
-  try {
-    host = new URL(databaseUrl).hostname;
-  } catch {
-    host = '';
-  }
-  if (!host.endsWith(NEON_SUFFIX)) {
+  // Question 2: is the database Neon staging? (Week 30 Day 3: the host rule now lives in isNeonHost, shared with the password reset check.)
+  if (!isNeonHost(databaseUrl)) {
     problems.push('The database host is not Neon staging. Set DATABASE_URL in this window to the staging connection address.');
   }
 
@@ -137,4 +134,38 @@ export function hostOf(databaseUrl) {
   } catch {
     return '';
   }
+}
+
+// =============================================================================
+// Added (Week 30 Day 3): the rules for resetting a shop owner's password on staging
+// =============================================================================
+
+// The second confirmation word, different from the seed's on purpose, so one cannot be mistaken for the other.
+export const RESET_CONFIRM_WORD = 'yes-reset-staging-password';
+
+// isNeonHost(databaseUrl) -> true only when the host ends with .neon.tech. The single place that rule lives (used by both checks).
+// Example: isNeonHost('postgres://u:p@ep-x.eu.aws.neon.tech/db') -> true; localhost or a look-alike such as neon.tech.evil.example -> false.
+function isNeonHost(databaseUrl) {
+  return hostOf(databaseUrl).endsWith(NEON_SUFFIX);
+}
+
+// checkStagingPasswordReset({ confirm, databaseUrl, slug, newPassword }) -> an array of problem sentences. Empty means safe to go on.
+// What: four questions, like the seed check: the confirmation word, a Neon host, one allowed shop, and a password the login accepts
+//   (8 to 72 characters, the same limits as signup: bcrypt only reads 72). Never throws and NEVER puts the password in a sentence.
+// Example: checkStagingPasswordReset({ confirm: RESET_CONFIRM_WORD, databaseUrl: 'postgres://u:p@ep-x.neon.tech/db', slug: 'aminas-boutique', newPassword: 'MyNewPass123' }) -> [].
+export function checkStagingPasswordReset({ confirm, databaseUrl, slug, newPassword } = {}) {
+  const problems = [];
+  if (confirm !== RESET_CONFIRM_WORD) {
+    problems.push(`Set STAGING_RESET_CONFIRM to exactly ${RESET_CONFIRM_WORD} to confirm you mean the staging database.`);
+  }
+  if (!isNeonHost(databaseUrl)) {
+    problems.push('The database host is not Neon staging. Set DATABASE_URL in this window to the staging connection address.');
+  }
+  if (!ALLOWED_SLUGS.includes(slug)) {
+    problems.push(`Only these shops can be changed here: ${ALLOWED_SLUGS.join(', ')}.`);
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 72) {
+    problems.push('The new password must be 8 to 72 characters (set NEW_SHOP_PASSWORD in this window).');
+  }
+  return problems;
 }

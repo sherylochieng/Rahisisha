@@ -116,3 +116,13 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 Four yes-or-no questions in front of a risky script: right confirmation word, Neon host, one of the two demo shops, live callback address. Any "no" stops it with a plain sentence. Tested without a database.
+
+## Added (Week 30 Day 3): checkStagingPasswordReset and the shared isNeonHost
+
+**Related:** [reset-shop-password-staging.js](reset-shop-password-staging.md)
+
+**What changed:** the Neon host rule moved into one small function, `isNeonHost(databaseUrl)`, and `checkStagingSeed` now calls it (same behaviour, the 4 lines that computed the host were replaced by one call; the seed tests still pass). A new export `checkStagingPasswordReset({ confirm, databaseUrl, slug, newPassword })` asks four questions and returns problem sentences: the second confirmation word `RESET_CONFIRM_WORD` (`yes-reset-staging-password`, different from the seed's on purpose), a Neon host, a shop on the allow-list, and a password of 8 to 72 characters (signup's limits; bcrypt reads only 72). The password is never put in a sentence.
+
+**Nothing removed:** every earlier rule, constant and comment is unchanged except those host lines.
+
+**If something goes wrong:** "new password must be 8 to 72 characters" means the window's `NEW_SHOP_PASSWORD` is empty or out of range; "Set STAGING_RESET_CONFIRM" means the word is missing or you used the seed's word.
