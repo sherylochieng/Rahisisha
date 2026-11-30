@@ -248,3 +248,26 @@ When something goes wrong: if `searchMarketplaceShops` throws "inconsistent type
 ## UPDATED (Week 30 Day 3, shops search words): what the search box matches
 
 `searchMarketplaceShops` now matches the search word against the shop's name, description and town, against ANY product the shop sells (`bool_or(p.name ILIKE ...)`), and against the names of the categories it sells in (`bool_or(c.name ILIKE ...)`). So "dress" finds the shops that sell dresses and "nairobi" finds shops in Nairobi. It is still inside HAVING, so `product_count` stays the shop's total listed products. Real life: a shopper types "ankara" and gets every shop with an ankara product, not just a shop called Ankara.
+
+## UPDATED (Week 30 Day 3, filters that scale): town counts follow the search
+
+`listMarketplaceShopTowns(params)` now takes an optional `{ likeQ, category, verified }`, the same three values the shops search uses. With none, it behaves exactly as before (every listed shop counts). With them, the count on a town is the number of shops you would see if you tapped it.
+
+How it works, in plain words:
+
+```sql
+WITH matching AS (
+  SELECT t.id, b.town ... GROUP BY t.id, b.town
+  HAVING (search word matches name, description, town, a product or a category) AND (sells in the category)
+)
+SELECT MIN(town) AS town, COUNT(*)::int AS shop_count FROM matching GROUP BY lower(btrim(town)) ...
+```
+
+- Step 1 (`matching`) is one row per shop that passes the same rules as the shops search, so the numbers can never disagree with the list.
+- Step 2 counts those shops per town. Towns are grouped ignoring capital letters.
+- The town itself is NOT a filter here, otherwise picking Nairobi would make every other town disappear from the chips.
+- The limit went from 30 to 50 towns because the web page now hides the long tail behind "More towns".
+
+Real life: you type "dress". Kitengela has 9 shops but only 3 sell dresses, so its chip says 3. Nairobi sells only shoes, so it drops out of the list.
+
+When something goes wrong: if a town chip number does not match the list, compare the `HAVING` here with the `HAVING` in `searchMarketplaceShops`; they must stay identical. Test 32 in `marketplace.routes.test.js` guards this.

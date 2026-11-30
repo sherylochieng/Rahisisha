@@ -320,19 +320,37 @@ export async function searchMarketplaceShops(params) {
   });
 }
 
-// listMarketplaceShopTowns(): the towns that have at least one listed shop, with how many shops each.
-//   Real life: the town chips on the shops page. Built from ALL shops, so a town with one shop still shows.
-//   Towns are grouped ignoring capital letters ("nairobi" and "Nairobi" are one town).
-export async function listMarketplaceShopTowns() {
+// listMarketplaceShopTowns(params): the towns that have at least one listed shop, with how many shops each.
+//   params (all optional) = { likeQ, category, verified } from parseShopsQuery(), the SAME search word, category and
+//   verified switch the shops list is using. So the number on a town chip is the number of shops you would see
+//   if you tapped it: type "dress" and "Nairobi" shows only the Nairobi shops that sell dresses (UPDATED, filters that scale).
+//   The town itself is never a filter here (a town chip must still show the OTHER towns), and with no params every
+//   listed shop counts, exactly as before.
+//   Towns are grouped ignoring capital letters ("nairobi" and "Nairobi" are one town). Biggest towns first, at most 50.
+//   Real life: the town chips and the "More towns" list on the shops page.
+export async function listMarketplaceShopTowns(params = {}) {
+  const { likeQ = null, category = null, verified = false } = params;
   return withMarketplaceRead(async (db) => {
+    // Step 1 (matching): one row per shop that passes the same rules as the shops search.
+    // Step 2: count those shops per town.
     const { rows } = await db.query(
-      `SELECT MIN(b.town) AS town, COUNT(DISTINCT t.id)::int AS shop_count
-         ${LISTED_FROM}
-         ${LISTED_WHERE}
-          AND b.town IS NOT NULL AND btrim(b.town) <> ''
-        GROUP BY lower(btrim(b.town))
-        ORDER BY shop_count DESC, MIN(b.town)
-        LIMIT 30`
+      `WITH matching AS (
+         SELECT t.id, b.town
+           ${LISTED_FROM}
+           ${LISTED_WHERE}
+            AND b.town IS NOT NULL AND btrim(b.town) <> ''
+            AND (NOT $3::boolean OR t.verified_at IS NOT NULL)
+          GROUP BY t.id, b.town
+         HAVING ($1::text IS NULL OR MAX(t.name) ILIKE $1 OR MAX(b.short_description) ILIKE $1 OR b.town ILIKE $1
+                 OR bool_or(p.name ILIKE $1) OR bool_or(c.name ILIKE $1))
+            AND ($2::text IS NULL OR bool_or(c.slug = $2))
+       )
+       SELECT MIN(town) AS town, COUNT(*)::int AS shop_count
+         FROM matching
+        GROUP BY lower(btrim(town))
+        ORDER BY shop_count DESC, MIN(town)
+        LIMIT 50`,
+      [likeQ, category, verified]
     );
     return rows;
   });
