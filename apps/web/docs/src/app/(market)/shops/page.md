@@ -194,3 +194,17 @@ Link to /shops or /shops?town=nairobi&verified=1.
 ## UPDATED (Week 30 Day 3, search words)
 
 The box now says "Search shops, products or towns". Nothing else on this page changed: the page still passes `q` to the API, and the API now matches shop name, description, town, any product the shop sells, and category names. Real life: typing "dress" lists every shop selling dresses; typing "Nairobi" lists shops in Nairobi.
+
+## UPDATED (Week 30 Day 3, filters that scale): categories and towns in a ChipPicker
+
+What changed in `shops/page.js`:
+
+- The long category row and town row (the first ten towns) are now two `<ChipPicker>` components. The 8 busiest categories and 6 busiest towns show in the row, with the picked one always included, and a "More categories" or "More towns" button opens a panel with a search box and the full list.
+- The town chips are asked from the API with `toTownsApiQuery(params)`, so the numbers follow the search word, category and verified switch. Type "dress" and a town with no dress shop drops out.
+- If you arrive by a link for a town that now has no matching shop, the page adds that town with 0 so the picked chip is still visible and can be cleared.
+- The page's own `Chip` (sort and Verified) now takes its look from `chipClass` in `lib/chipPicker.js`, so every chip matches. The class text itself is unchanged.
+- One header line was changed, not just added: the old DANGER text said the API had no town filter and the page filtered 24 shops itself. That has been untrue since the shops search got its own town filter, so it was rewritten and the reason is written in the file.
+
+Related files added: [ChipPicker.js](../../../../../src/components/market/ChipPicker.js) (guide [ChipPicker.md](../../../components/market/ChipPicker.md)) and [chipPicker.js](../../../../../src/lib/chipPicker.js) (guide [chipPicker.md](../../../lib/chipPicker.md)).
+
+When something goes wrong: if a town chip number looks wrong, check that the page calls `fetchMarketplaceShopTowns(toTownsApiQuery(params))`; if the picked town is missing from the row, check the key is lowercase on both sides.

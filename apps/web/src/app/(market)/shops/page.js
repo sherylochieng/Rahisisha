@@ -8,6 +8,8 @@
 //   apps/api/src/services/marketplaceShopFilters.js  (the words the API accepts for shops)
 //   apps/web/src/lib/marketplaceView.js  (readShopParams, shopsHref, toShopApiQuery, shopCardView)
 //   apps/web/src/components/market/ShopCard.js
+//   apps/web/src/components/market/ChipPicker.js  (the category and town rows: top chips + More panel)
+//   apps/web/src/lib/chipPicker.js  (the rules for which chips show and the chip look)
 //
 // WHY THIS FILE EXISTS
 //   Explore shops: every shop that has something listed, with search, category, town, verified and sort filters and Show more.
@@ -17,9 +19,10 @@
 //   find one.
 //
 // DANGER
-//   The API has no town filter for shops, so the page filters the (at most 24) shops itself.
-//   With thousands of shops this must become an API filter; until then the page shows the 24
-//   newest.
+//   (Changed in "filters that scale": the old text said the API had no town filter and the page filtered 24 shops
+//   itself. That stopped being true when the shops search got its own town filter, so the line was wrong.)
+//   The API now does every filter and the paging; this page only draws. If the category or town rows were drawn
+//   as one long chip row again, a marketplace with 60 categories and 40 towns would push the shops off the screen.
 //
 // WHAT IT SOLVES
 //   Real life: "Show me verified shoe shops in Nairobi, the ones with the most products."
@@ -31,6 +34,12 @@
 //
 // SYSTEM DESIGN PRINCIPLE
 //   URL as state; read-only public data; the address is the state; the API filters and pages (keyset bookmark).
+//
+// FILTERS THAT SCALE (added)
+//   Categories and towns are drawn by <ChipPicker>: the 8 busiest categories and 6 busiest towns show in the row (plus
+//   the one picked), and a "More ..." button opens a panel with a search box and the full list. The town counts are
+//   asked from the API with the current search word, category and verified switch, so "Nairobi (2)" means 2 shops
+//   you would really see. Real life: type "dress", and towns with no dress shop drop out of the list.
 //
 // RULES
 //   Only ?q, ?category, ?town, ?verified=1, ?sort and ?cursor are read. Ratings and Top seller are not shown until the reviews
@@ -49,17 +58,20 @@
 import Link from 'next/link';
 
 import SearchBar from '../../../components/market/SearchBar';
+import ChipPicker from '../../../components/market/ChipPicker';
 import ShopCard from '../../../components/market/ShopCard';
 import EmptyState from '../../../components/shared/EmptyState';
 import { fetchMarketplaceCategories, fetchMarketplaceShopSearch, fetchMarketplaceShopTowns } from '../../../lib/marketplaceApi';
-import { SHOP_SORT_LABELS, SHOP_SORT_WORDS, readShopParams, shopCardView, shopsHref, toShopApiQuery } from '../../../lib/marketplaceView';
+import { chipClass } from '../../../lib/chipPicker';
+import { SHOP_SORT_LABELS, SHOP_SORT_WORDS, readShopParams, shopCardView, shopsHref, toShopApiQuery, toTownsApiQuery } from '../../../lib/marketplaceView';
 
 export const metadata = { title: 'Explore shops' };
 
-// A filter chip link.
+// A filter chip link. (The look now comes from chipClass in lib/chipPicker.js, so the sort chips and the category
+// and town chips always match. It was the same class text written here before.)
 function Chip({ href, on, children }) {
   return (
-    <Link href={href} className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1 text-xs ${on ? 'border-brand-orange bg-orange-100 text-orange-800' : 'border-slate-300 bg-white text-brand-navy hover:border-brand-orange'}`}>
+    <Link href={href} className={chipClass(on)}>
       {children}
     </Link>
   );
@@ -71,17 +83,25 @@ export default async function ShopsPage({ searchParams }) {
   const cursor = typeof sp?.cursor === 'string' ? sp.cursor : '';
 
   // Three reads at the same time: this page of shops, the categories and the towns for the chips.
+  // The towns are asked with the same search word, category and verified switch, so their counts match the list.
   const [first, categories, townRows] = await Promise.all([
     fetchMarketplaceShopSearch(toShopApiQuery(params, { limit: 12, cursor })),
     fetchMarketplaceCategories(),
-    fetchMarketplaceShopTowns(),
+    fetchMarketplaceShopTowns(toTownsApiQuery(params)),
   ]);
 
   // A stale or wrong bookmark: start again from page one rather than showing an error.
   const data = first === null && cursor ? await fetchMarketplaceShopSearch(toShopApiQuery(params, { limit: 12 })) : first;
 
   const shops = (data?.shops || []).map(shopCardView);
-  const towns = (townRows || []).slice(0, 10);
+  // Chip lists for the two pickers: every choice with its finished address (ChipPicker decides which show up front).
+  const categoryItems = (categories || []).map((c) => ({ key: c.slug, label: c.name, href: shopsHref({ ...params, category: c.slug }), count: c.count }));
+  const townItems = (townRows || []).map((t) => ({ key: t.town.toLowerCase(), label: t.town, href: shopsHref({ ...params, town: t.town.toLowerCase() }), count: t.shop_count }));
+  // A town picked from a link that has no matching shop now (e.g. "dress" + Nairobi when no Nairobi shop sells dresses)
+  // is missing from the API list. Add it with 0, so the picked chip is still visible and the shopper can see and clear it.
+  if (params.town && !townItems.some((t) => t.key === params.town)) {
+    townItems.push({ key: params.town, label: params.town.charAt(0).toUpperCase() + params.town.slice(1), href: shopsHref({ ...params, town: params.town }), count: 0 });
+  }
   const here = (change) => shopsHref({ ...params, ...change });
   const filtering = params.q || params.category || params.town || params.verified;
 
@@ -102,20 +122,23 @@ export default async function ShopsPage({ searchParams }) {
           <i className="ti ti-rosette-discount-check text-green-700" aria-hidden="true" />Verified only
         </Chip>
       </div>
-      {/* Business categories: what the shop sells (only categories that have listed products). */}
-      {categories && categories.length > 0 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
-          <Chip href={here({ category: '' })} on={!params.category}>All</Chip>
-          {categories.map((c) => <Chip key={c.slug} href={here({ category: c.slug })} on={params.category === c.slug}>{c.name}</Chip>)}
-        </div>
-      )}
-      {/* Towns, taken from every listed shop. */}
-      {towns.length > 0 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
-          <Chip href={here({ town: '' })} on={!params.town}><i className="ti ti-map-pin" aria-hidden="true" />Anywhere</Chip>
-          {towns.map((t) => <Chip key={t.town} href={here({ town: t.town.toLowerCase() })} on={params.town === t.town.toLowerCase()}>{t.town} ({t.shop_count})</Chip>)}
-        </div>
-      )}
+      {/* Business categories: what the shop sells. The 8 biggest show; "More categories" opens the full list with a search box. */}
+      <ChipPicker
+        noun="categories"
+        max={8}
+        selectedKey={params.category}
+        allChip={{ label: 'All', href: here({ category: '' }) }}
+        showCount={false}
+        items={categoryItems}
+      />
+      {/* Towns: the 6 busiest show, counted for what you searched. "More towns" opens the full list with a search box. */}
+      <ChipPicker
+        noun="towns"
+        max={6}
+        selectedKey={params.town}
+        allChip={{ label: 'Anywhere', href: here({ town: '' }), icon: 'ti-map-pin' }}
+        items={townItems}
+      />
 
       <section className="mt-3.5">
         {data === null ? (
