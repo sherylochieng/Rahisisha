@@ -89,7 +89,8 @@ export default async function ProductsPage({ searchParams }) {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-3.5">
-      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} />
+      {/* Live: results follow the typing (see hooks/useLiveSearch.js); Enter still works. */}
+      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} live baseParams={params} />
 
       <div className="mt-3 flex items-baseline justify-between">
         <h1 className="text-[15px] font-medium">{params.q ? `Results for “${params.q}”` : 'Explore products'}</h1>

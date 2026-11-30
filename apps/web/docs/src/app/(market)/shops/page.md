@@ -208,3 +208,7 @@ What changed in `shops/page.js`:
 Related files added: [ChipPicker.js](../../../../../src/components/market/ChipPicker.js) (guide [ChipPicker.md](../../../components/market/ChipPicker.md)) and [chipPicker.js](../../../../../src/lib/chipPicker.js) (guide [chipPicker.md](../../../lib/chipPicker.md)).
 
 When something goes wrong: if a town chip number looks wrong, check that the page calls `fetchMarketplaceShopTowns(toTownsApiQuery(params))`; if the picked town is missing from the row, check the key is lowercase on both sides.
+
+## UPDATED (Week 30 Day 3, live search)
+
+The `SearchBar` on this page now has `live baseParams={params}`: the list updates about half a second after you stop typing (2 letters or more), keeping town, verified, sort and category. Enter still works. See [SearchBar.md](../../../components/market/SearchBar.md), [useLiveSearch.md](../../../hooks/useLiveSearch.md) and [liveSearch.md](../../../lib/liveSearch.md).

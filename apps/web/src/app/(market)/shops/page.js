@@ -10,6 +10,7 @@
 //   apps/web/src/components/market/ShopCard.js
 //   apps/web/src/components/market/ChipPicker.js  (the category and town rows: top chips + More panel)
 //   apps/web/src/lib/chipPicker.js  (the rules for which chips show and the chip look)
+//   apps/web/src/components/market/SearchBar.js + hooks/useLiveSearch.js  (live search: results follow the typing)
 //
 // WHY THIS FILE EXISTS
 //   Explore shops: every shop that has something listed, with search, category, town, verified and sort filters and Show more.
@@ -107,8 +108,8 @@ export default async function ShopsPage({ searchParams }) {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-3.5">
-      {/* Search shops by name, town or any product they sell (the API matches all of these). The category box narrows it to shops that sell in that category. */}
-      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} action="/shops" placeholder="Search shops, products or towns" />
+      {/* Live: results follow the typing (after a short pause, see hooks/useLiveSearch.js); Enter still works. Search shops by name, town or any product they sell (the API matches all of these). The category box narrows it to shops that sell in that category. */}
+      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} action="/shops" placeholder="Search shops, products or towns" live baseParams={params} />
 
       <div className="mt-3 flex items-baseline justify-between">
         <h1 className="text-[15px] font-medium">{params.q ? `Shops for “${params.q}”` : 'Explore shops'}</h1>

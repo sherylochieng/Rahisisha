@@ -185,3 +185,7 @@ Symptom: "We could not load products". Cause: the API returned null (down or rat
 Explore products: search, category, town and sort, with Show more. The whole state lives in the address, so a result page can be shared, bookmarked and used with the Back button.
 
 Link to it: <Link href="/explore?category=shoes">. Nothing to call.
+
+## UPDATED (Week 30 Day 3, live search)
+
+The `SearchBar` on this page now has `live baseParams={params}`: products update about half a second after you stop typing (2 letters or more), keeping category, sort and the other filters. Enter still works. See [SearchBar.md](../../../components/market/SearchBar.md), [useLiveSearch.md](../../../hooks/useLiveSearch.md) and [liveSearch.md](../../../lib/liveSearch.md).
