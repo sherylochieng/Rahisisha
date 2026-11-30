@@ -121,6 +121,8 @@ import { useCart } from './CartProvider';
 import NextToPay from './NextToPay';
 import { shopNameFor } from '../../lib/baskets';
 import { announcePaidOrdersChanged, recordPaidOrder } from '../../lib/paidOrders';
+// (Week 30 Day 3, My orders) once paid, the order is no longer "waiting": cross it out of the waiting list.
+import { announceWaitingChanged, dropWaitingOrder } from '../../lib/myOrders';
 import { formatKes } from '../../lib/format';
 import { fetchOrderStatus, startPayment, saveDeliveryNote, checkPayment } from '../../lib/checkoutApi';
 // (Week 30 Day 3, payment screen) the way out of "waiting": the other-number form, the number written neatly, and the timing and
@@ -285,6 +287,8 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
           receipt: order.payment?.receipt || '',
         }, new Date());
         announcePaidOrdersChanged();
+        dropWaitingOrder(store, orderId);
+        announceWaitingChanged();
       } catch {
         // Storage blocked: the payment is fine, only the receipt list is skipped.
       }

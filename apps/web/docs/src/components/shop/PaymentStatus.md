@@ -150,3 +150,15 @@ Additions to `PaymentStatus.js`; nothing was removed.
 **New state:** `shownPhone` (the latest number the request went to) and `autoChecked` (the automatic check ran for this prompt). **New refs/effects:** `checkRef` (the latest `handleCheck`) and the automatic-check effect.
 
 **When something goes wrong.** Help box never appears: the waiting clock is not counting; check the clock effect. Screen still spins after 2 minutes: the automatic check answered "still processing"; tap "I've paid, check my payment" or wait, and look in the API window for the Safaricom answer. "Still active" when sending to another number: correct and safe; wait for the first request to end.
+
+## Added (Week 30 Day 3, My orders): cross the order out of the waiting list when paid
+
+**Related:** [myOrders.js](../../lib/myOrders.md), [useMyOrders.js](../../hooks/useMyOrders.md)
+
+**What changed (additive only):** in the existing "paid" effect, after the receipt is recorded, `dropWaitingOrder(store, orderId)` removes the order from the waiting list and `announceWaitingChanged()` tells the My orders page. Both sit inside the same try/catch as the receipt, so blocked storage never affects the payment.
+
+**Why:** a paid order must not also show as "waiting". (The merge on the My orders page would hide it anyway because the paid line wins; this keeps the stored list tidy.)
+
+**Nothing removed:** the basket clearing, the receipt line and every comment are unchanged.
+
+**If something goes wrong:** an order shown both as waiting and paid means this drop did not run; the page still shows it once, as paid.
