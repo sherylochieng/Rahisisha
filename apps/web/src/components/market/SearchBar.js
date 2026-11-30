@@ -53,13 +53,14 @@
 // =============================================================================
 // SearchBar({ categories, defaultQ, defaultCategory, size })
 // What: the search form. categories: [{slug,name}] from the API. size 'sm' makes it compact (header).
-export default function SearchBar({ categories = [], defaultQ = '', defaultCategory = '', size = 'md' }) {
+// (shops filters) two new optional props: action (where the form goes, default /explore) and placeholder.
+export default function SearchBar({ categories = [], defaultQ = '', defaultCategory = '', size = 'md', action = '/explore', placeholder = 'Search for a product or shop' }) {
   // Padding changes with size; everything else stays the same.
   const pad = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2.5 text-sm';
 
   return (
     // GET form: the words go into the address, so the result page can be shared and bookmarked.
-    <form action="/explore" method="get" role="search" className="flex overflow-hidden rounded-[10px] border-[1.5px] border-brand-navy bg-white">
+    <form action={action} method="get" role="search" className="flex overflow-hidden rounded-[10px] border-[1.5px] border-brand-navy bg-white">
       {/* All categories: the left, light-orange part. The label is for screen readers. */}
       <label className="sr-only" htmlFor={`cat-${size}`}>Category</label>
       <select
@@ -82,7 +83,7 @@ export default function SearchBar({ categories = [], defaultQ = '', defaultCateg
         type="search"
         defaultValue={defaultQ}
         maxLength={60}
-        placeholder="Search for a product or shop"
+        placeholder={placeholder}
         className={`min-w-0 flex-1 ${pad} text-brand-navy outline-none placeholder:text-slate-500`}
       />
 
