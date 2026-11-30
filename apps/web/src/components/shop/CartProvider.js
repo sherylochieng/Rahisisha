@@ -91,6 +91,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
+import { saveShopName } from '../../lib/baskets';
 import {
   loadCart,
   saveCart,
@@ -105,7 +106,9 @@ import {
 // The shared "counter". null means "nobody put a basket here" (used to catch mistakes).
 const CartContext = createContext(null);
 
-export function CartProvider({ slug, children }) {
+// (Week 30 Day 3, baskets) shopName is optional: when the shop page passes it, the name is saved on the phone next to this
+// basket, so the "Your baskets" page can say "Zawadi Fashions" and not "zawadi-fashions". Old callers without it still work.
+export function CartProvider({ slug, shopName = '', children }) {
   // The list of lines in the basket. Starts EMPTY on purpose (see DANGER 2).
   const [items, setItems] = useState([]);
   // False until the saved basket has been loaded from the phone.
@@ -117,6 +120,16 @@ export function CartProvider({ slug, children }) {
     setItems(loadCart(slug));
     setReady(true);
   }, [slug]);
+
+  // (Week 30 Day 3, baskets) Remember this shop's real name for the baskets page. Runs when the shop or its name changes.
+  useEffect(() => {
+    if (!shopName) return;
+    try {
+      saveShopName(window.localStorage, slug, shopName);
+    } catch {
+      // Storage blocked: the baskets page falls back to a readable version of the address word.
+    }
+  }, [slug, shopName]);
 
   // Every time the basket changes AFTER loading, save it back to the phone.
   // We wait for `ready` so we never overwrite a saved basket with the empty start.

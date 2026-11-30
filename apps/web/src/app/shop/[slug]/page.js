@@ -144,7 +144,7 @@
 // <AddToBasket soldOut={...} />  =  "THE EMPTY-SHELF SIGN"
 //    Disabled grey "Sold out" instead of the orange Add, when the whole product is gone.
 //
-// 8. (Week 30) <CartProvider slug={slug}>  =  "THE SHARED BASKET ON THE COUNTER"
+// 8. (Week 30) <CartProvider slug={slug} shopName={shop.name}>  =  "THE SHARED BASKET ON THE COUNTER"
 //    Wraps the whole page so every Add button and the basket bar look at the
 //    SAME basket. The slug decides which shop's basket is loaded, so a customer
 //    shopping at two shops never mixes them.
@@ -175,6 +175,8 @@ import EmptyState from '../../../components/shared/EmptyState';
 import { CartProvider } from '../../../components/shop/CartProvider';
 import BasketBar from '../../../components/shop/BasketBar';
 import BasketLink from '../../../components/shop/BasketLink';
+// (Week 30 Day 3, baskets) "You also have items from N other shops" reminder
+import OtherBasketsNote from '../../../components/shop/OtherBasketsNote';
 // (Week 30 Day 3, Batch 4c-4a) stock tags and size chips (labels only, from the API)
 import StockBadge from '../../../components/shared/StockBadge';
 // (Week 30 Day 3, Batch 4a-2) the aisle buttons and the shared address builder
@@ -246,6 +248,9 @@ export default async function ShopPage({ params, searchParams }) {
           <BasketLink slug={slug} />
         </div>
       </header>
+
+      {/* (Week 30 Day 3, baskets) a reminder when other shops have baskets waiting; draws nothing otherwise */}
+      <OtherBasketsNote slug={slug} />
 
       {/* THE SHELVES */}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">

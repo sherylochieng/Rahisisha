@@ -125,7 +125,7 @@ export default async function ProductPage({ params }) {
   const photos = galleryUrls(product);
 
   return (
-    <CartProvider slug={slug}>
+    <CartProvider slug={slug} shopName={shop.name}>
       <div className="min-h-screen bg-gray-50 flex flex-col">
         {/* THE SHOP'S NAME BOARD, with a way back to the whole shop */}
         <header className="bg-brand-navy text-white">

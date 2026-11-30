@@ -97,3 +97,9 @@ useCart()        = how a screen asks "may I see the basket?".
 ## ADDED IN FEATURE 3b: SIZES IN `setQty` AND `remove`
 
 `setQty(productId, quantity, variantId = null)` and `remove(productId, variantId = null)` now pass an OPTIONAL size on to `lib/cart.js`. Leave it out and they behave exactly as before. `add(product)` needed no change: it passes the product (with `variantId` and `variantLabel` when a size was chosen) straight to `addItem`. Two lines changed, a comment added; nothing removed.
+
+## UPDATED (Week 30 Day 3, baskets): the shop's name is remembered
+
+`CartProvider` takes a new optional prop, `shopName`. When a shop page passes it, a small effect saves the name on the phone (`rahisisha-shop-meta:<slug>`, through `saveShopName` in [baskets.js](../../lib/baskets.md)) so the "Your baskets" page can say "Zawadi Fashions" and not "zawadi-fashions". Old callers without `shopName` still work: the effect does nothing and the baskets page falls back to a readable version of the address word. The shop page, the product page and the checkout page now pass `shopName={shop.name}`. A blocked storage is ignored. The basket itself, `useCart` and everything else are unchanged.
+
+The shop page and checkout page also show `OtherBasketsNote` ([OtherBasketsNote.md](OtherBasketsNote.md)), a one-line reminder when other shops have baskets waiting.

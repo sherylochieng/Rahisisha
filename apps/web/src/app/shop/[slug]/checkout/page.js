@@ -82,6 +82,8 @@ import { notFound } from 'next/navigation';
 
 import { fetchStorefront } from '../../../../lib/publicApi';
 import { CartProvider } from '../../../../components/shop/CartProvider';
+// (Week 30 Day 3, baskets) "You also have items from N other shops" reminder
+import OtherBasketsNote from '../../../../components/shop/OtherBasketsNote';
 import CheckoutFlow from '../../../../components/shop/CheckoutFlow';
 
 // Ask the API for the shop (its name). null means "no such shop".
@@ -111,7 +113,7 @@ export default async function CheckoutPage({ params }) {
 
   return (
     // The same basket the customer built on the shelves (same slug).
-    <CartProvider slug={slug}>
+    <CartProvider slug={slug} shopName={shop.name}>
       <div className="flex min-h-screen flex-col bg-gray-50">
         {/* THE SHOP'S NAME BOARD, with a way back to the shelves */}
         <header className="bg-brand-navy text-white">
@@ -126,6 +128,9 @@ export default async function CheckoutPage({ params }) {
             <p className="mt-1 text-sm text-gray-300">Checkout. Pay with M-Pesa.</p>
           </div>
         </header>
+
+        {/* (Week 30 Day 3, baskets) a reminder when other shops have baskets waiting; draws nothing otherwise */}
+        <OtherBasketsNote slug={slug} />
 
         {/* THE PAY COUNTER: the cashier component does all the work */}
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6">
