@@ -470,3 +470,26 @@ In plain words: REAL LIFE: a product without a photo is an empty grey box on the
 
 ## 17. IF YOU ONLY READ THIS PART
 Read the failing test name as a sentence, find its row, fix the rule.
+
+
+## ADDED (Week 30 Day 3, marketplace shops filters): tests 25 to 30
+
+Six tests appended at the end of the file, for the two new endpoints. They share the same world of five shops. Every shop name contains the number `rand`, so `q=<rand>` limits a search to exactly this test's shops even when other test files leave shops behind.
+
+| Test | Name as a sentence | Who is hurt if it fails | Urgency |
+|---|---|---|---|
+| 25 | shop search finds by name and never shows hidden shops | a shopper finds a suspended or opted-out shop | High: a privacy rule |
+| 26 | category filter shows shops that sell in that category, with their categories | shoppers see the wrong shops under a category | Medium |
+| 27 | town and verified switches work | "verified shops in Nairobi" gives wrong results | Medium |
+| 28 | both sorts order correctly and paging walks them all | Show more repeats or skips shops | Medium |
+| 29 | a shop in the search shows only public fields | private data leaks on a public page | High: a privacy rule |
+| 30 | towns list shows listed shops only, and bad input gets a 400 | town chips show hidden shops, or bad input crashes the page | Medium |
+
+How to use this when a test fails: read the name as a sentence, find its row, see who is hurt, fix the High rows first.
+
+
+## ADDED (Week 30 Day 3, shops search words): test 31
+
+| Test | Name as a sentence | Who is hurt if it fails | Urgency |
+|---|---|---|---|
+| 31 | shop search also matches products, towns and category names | a shopper types "dress" or "Nairobi" and finds no shops, or a hidden shop appears | High for the hidden-shop part, medium otherwise |

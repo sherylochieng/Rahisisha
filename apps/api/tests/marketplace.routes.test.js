@@ -376,3 +376,92 @@ test('24. a product without a photo is not shown until it has one', async () => 
   await asShop(shop.a.tenantId, 'UPDATE products SET image_url = NULL WHERE id = $1', [made.nophoto]);
   expect(keys(await ask())).not.toContain('nophoto');
 });
+
+// =============================================================================
+// (Week 30 Day 3, marketplace shops filters) ADDED: tests 25 to 30 for /shops/search and /shops/towns.
+// WHAT THIS IS: every shop in this file's world has the number `rand` in its name, so q=<rand> scopes a search
+// to exactly this world even when other test files have left shops behind.
+// =============================================================================
+const askShops = (query = '') => request(app).get(`/v1/marketplace/shops/search?q=${rand}${query ? `&${query}` : ''}`);
+const shopKeys = (res) => res.body.data.shops.map((s) => Object.keys(LABEL).find((k) => s.name.startsWith(LABEL[k])));
+
+// REAL LIFE: a shopper types a shop's name and finds only that shop; hidden shops never appear.
+test('25. shop search finds by name and never shows hidden shops', async () => {
+  expect(shopKeys(await askShops()).sort()).toEqual(['a', 'b']);
+  const one = await request(app).get(`/v1/marketplace/shops/search?q=${LABEL.b}`);
+  expect(shopKeys(one)).toEqual(['b']);
+  expect(shopKeys(await request(app).get('/v1/marketplace/shops/search?q=zzznothing'))).toEqual([]);
+});
+
+// REAL LIFE: "shops that sell shoes" shows the shoe shop, and its categories show as small tags.
+test('26. the category filter shows shops that sell in that category, with their categories', async () => {
+  const res = await askShops('category=shoes');
+  expect(shopKeys(res)).toEqual(['b']);
+  expect(res.body.data.shops[0].categories).toEqual([{ slug: 'shoes', name: 'Shoes' }]);
+  const a = (await askShops('category=womens-fashion')).body.data.shops[0];
+  expect(a.categories.map((c) => c.slug).sort()).toEqual(['bags-accessories', 'womens-fashion']);
+  expect(a.product_count).toBeGreaterThanOrEqual(3);
+});
+
+// REAL LIFE: "verified shops in Nairobi" must respect both switches, in any letter case.
+test('27. the town and verified switches work', async () => {
+  expect(shopKeys(await askShops('town=NAIROBI'))).toEqual(['b']);
+  expect(shopKeys(await askShops('town=kitengela'))).toEqual(['a']);
+  expect(shopKeys(await askShops('verified=1'))).toEqual(['a']);
+  expect(shopKeys(await askShops('verified=1&town=nairobi'))).toEqual([]);
+});
+
+// REAL LIFE: Show more must walk the whole list with no shop repeated or skipped, for both sorts.
+test('28. both sorts order shops correctly and paging walks them all', async () => {
+  expect(shopKeys(await askShops('sort=most_products'))).toEqual(['a', 'b']);
+  expect(shopKeys(await askShops('sort=newest'))).toEqual(['b', 'a']);
+  for (const [sort, expected] of [['newest', ['b', 'a']], ['most_products', ['a', 'b']]]) {
+    const out = [];
+    let cursor = null;
+    for (let i = 0; i < 5; i += 1) {
+      const res = await askShops(`sort=${sort}&limit=1${cursor ? `&cursor=${cursor}` : ''}`);
+      expect(res.status).toBe(200);
+      out.push(...shopKeys(res));
+      cursor = res.body.data.nextCursor;
+      if (!cursor) break;
+    }
+    expect(out).toEqual(expected);
+  }
+});
+
+// REAL LIFE: the public shop card carries only public words, never ids or private data.
+test('29. a shop in the search shows only public fields', async () => {
+  const res = await askShops();
+  const text = JSON.stringify(res.body);
+  for (const secret of ['tenant_id', 'cursor_value', 'whatsapp', 'phone']) expect(text).not.toContain(secret);
+  expect(Object.keys(res.body.data.shops[0]).sort()).toEqual(['categories', 'name', 'product_count', 'short_description', 'slug', 'town', 'verified']);
+  expect(res.headers['cache-control']).toContain('max-age=60');
+});
+
+// REAL LIFE: the town chips come from every listed shop and never from hidden ones.
+test('30. the towns list shows towns of listed shops only, and bad input gets a 400', async () => {
+  const res = await request(app).get('/v1/marketplace/shops/towns');
+  expect(res.status).toBe(200);
+  const towns = res.body.data.map((t) => t.town);
+  expect(towns).toEqual(expect.arrayContaining(['Kitengela', 'Nairobi']));
+  for (const hidden of ['Mombasa', 'Kisumu', 'Nakuru']) expect(towns).not.toContain(hidden);
+  expect(Object.keys(res.body.data[0]).sort()).toEqual(['shop_count', 'town']);
+  for (const bad of ['sort=bogus', 'limit=0', 'limit=99', 'cursor=junk', 'category=Bad%20Word']) {
+    expect((await request(app).get(`/v1/marketplace/shops/search?${bad}`)).status).toBe(400);
+  }
+});
+
+// REAL LIFE: one box finds a shop by what it sells, where it is, or its category, not only by its name.
+test('31. shop search also matches products, towns and category names', async () => {
+  const find = async (word) => (await request(app).get(`/v1/marketplace/shops/search?q=${encodeURIComponent(word)}&limit=24`)).body.data.shops.map((s) => s.slug);
+  // a product word: only shop A sells "<WORD> dress"
+  expect(await find(`${WORD} dress`)).toEqual([shop.a.slug]);
+  // a town word: shop B is in Nairobi, shop A is not
+  const nairobi = await find('nairobi');
+  expect(nairobi).toContain(shop.b.slug);
+  expect(nairobi).not.toContain(shop.a.slug);
+  // a category name: shop B sells shoes
+  expect(await find('Shoes')).toContain(shop.b.slug);
+  // hidden shops still never appear, whatever the word
+  expect(await find('Mombasa')).not.toContain(shop.c.slug);
+});
