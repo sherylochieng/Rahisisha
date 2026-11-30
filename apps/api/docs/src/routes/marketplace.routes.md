@@ -102,3 +102,8 @@ In plain words: app.js mounts this with ONLY the rate limiter: no login, no shop
 
 ## 17. IF YOU ONLY READ THIS PART
 Three GET routes, no login, behind a rate limit.
+
+
+## ADDED (Week 30 Day 3, marketplace shops filters): two routes
+
+`GET /v1/marketplace/shops/search` and `GET /v1/marketplace/shops/towns` were added under the existing `/shops` route. Like the others they have no login and sit behind the 120-per-minute limiter set in app.js. `/shops` itself is unchanged.

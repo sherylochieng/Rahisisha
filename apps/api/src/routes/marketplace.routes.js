@@ -79,6 +79,8 @@ import {
   getMarketplaceProducts,
   getMarketplaceCategories,
   getMarketplaceShops,
+  getMarketplaceShopSearch,
+  getMarketplaceShopTowns,
 } from '../controllers/marketplace.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
@@ -93,6 +95,12 @@ router.get('/categories', asyncHandler(getMarketplaceCategories));
 
 // GET /v1/marketplace/shops      shops that have listed products, newest first
 router.get('/shops', asyncHandler(getMarketplaceShops));
+
+// GET /v1/marketplace/shops/search  (Week 30 Day 3) shops with search, category, town, verified, sort and paging
+router.get('/shops/search', asyncHandler(getMarketplaceShopSearch));
+
+// GET /v1/marketplace/shops/towns   (Week 30 Day 3) the towns that have listed shops, with counts
+router.get('/shops/towns', asyncHandler(getMarketplaceShopTowns));
 
 // app.js mounts this with ONLY the rate limiter: no login, no shop lock (it reads every shop through the
 // read-only marketplace window, see services/marketplaceSession.js).
