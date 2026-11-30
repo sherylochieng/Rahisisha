@@ -69,6 +69,14 @@ test('the version part of the address appears exactly once', () => {
 ```
 REAL LIFE: an empty search box must not send q= to the API (it would be refused).
 
+```js
+test('the shops search address carries the filters', () => {
+  assert.equal(marketplaceUrl('/shops/search', { q: 'shoe', verified: '1', sort: '', cursor: 'abc' }, API),
+    'https://api.example.com/v1/marketplace/shops/search?q=shoe&verified=1&cursor=abc');
+});
+```
+---- (Week 30 Day 3, marketplace shops filters) ADDED ---- REAL LIFE: the shops search address carries every filter and the bookmark, with nothing empty.
+
 ## WHEN SOMETHING GOES WRONG, RECAP
 
 Read the test name as a sentence, then fix marketplaceUrl first.

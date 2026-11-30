@@ -53,3 +53,10 @@ test('the version part of the address appears exactly once', () => {
   const url = marketplaceUrl('/products', {}, API);
   assert.equal(url.split('/v1').length - 1, 1);
 });
+
+// ---- (Week 30 Day 3, marketplace shops filters) ADDED ----
+// REAL LIFE: the shops search address carries every filter and the bookmark, with nothing empty.
+test('the shops search address carries the filters', () => {
+  assert.equal(marketplaceUrl('/shops/search', { q: 'shoe', verified: '1', sort: '', cursor: 'abc' }, API),
+    'https://api.example.com/v1/marketplace/shops/search?q=shoe&verified=1&cursor=abc');
+});
