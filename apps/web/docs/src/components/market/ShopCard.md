@@ -66,6 +66,14 @@ export default function ShopCard({ shop, featured = false }) {
         <i className={`ti ${shop.verified ? 'ti-rosette-discount-check' : 'ti-map-pin'}`} aria-hidden="true" />
         {shop.verified ? `Verified${shop.town ? `, ${shop.town}` : ''}` : shop.town}
       </p>
+      {/* (shops filters) what the shop sells, as small tags. */}
+      {shop.categories && shop.categories.length > 0 && (
+        <p className="mt-1.5 flex flex-wrap gap-1">
+          {shop.categories.map((name) => (
+            <span key={name} className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] text-orange-800">{name}</span>
+          ))}
+        </p>
+      )}
       {shop.about && <p className="mt-1.5 line-clamp-2 text-xs text-slate-600">{shop.about}</p>}
       <p className="mt-1.5 text-xs text-slate-500">{shop.countWords}</p>
       <span className="mt-2.5 inline-flex w-full items-center justify-center rounded-lg bg-brand-navy py-2 text-sm font-medium text-white">Visit shop</span>
