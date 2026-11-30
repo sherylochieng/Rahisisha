@@ -43,3 +43,14 @@ Validation, phone check, the 404 rule, totals, order and line inserts, payment, 
 | Order created but no hold | `placeHolds` skipped | The line is untracked (no size rows) or the code path changed |
 
 **Nothing important removed.** Deliberate replacements: the per-product map and 50 check (now `resolveOrderLines`), the total loop (now `totalCents`), the sizeless order_items insert (now saves the size), and the import of `checkStockForOrder` (the function still exists and is tested; it is no longer called here; clean-up candidate in Batch 9).
+
+
+## UPDATED (Week 30 Day 3, payment screen): the "too many attempts" message says how long to wait
+
+Additive change to `payCheckoutOrder`; nothing was removed.
+
+- **Before:** the 429 said "Please wait a few minutes and try again".
+- **Now:** the same count query also works out `wait_minutes`: the time until the oldest try in the 10-minute window falls out of it (rounded UP, at least 1, at most 10). The answer is `429 too_many_attempts`, message "Too many payment tries for this number. Please wait about N minutes, or use a different number", and `error.details.retryAfterMinutes = N`.
+- **Why "or use a different number":** the limit is per NUMBER (3 prompts in 10 minutes), so another number is a fair way out. The payment screen offers it ([ChangeNumberForm](../../../../web/docs/src/components/shop/ChangeNumberForm.md)).
+- **Unchanged and now tested:** the same order can be paid to a different number after a failed try (isolation test 20), and a prompt to another number is refused with `409 payment_in_progress` while the first may still be paid (isolation test 21). That refusal is what makes the "different number" button safe.
+- **Where to look when it fails:** `tests/isolation/checkout.cross-tenant.test.js` checks 7, 20 and 21.

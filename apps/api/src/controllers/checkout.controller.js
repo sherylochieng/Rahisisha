@@ -525,16 +525,23 @@ export async function payCheckoutOrder(req, res) {
 
   // THE ANTI-ANNOYANCE LIMIT: count prompts to this number in the last 10 minutes.
   // make_interval(mins => $2) = "$2 minutes" safely, without building text by hand.
+  // (Week 30 Day 3, payment screen) The same query also works out HOW LONG the shopper must wait: the oldest try in the
+  // window falls out of it after PROMPT_WINDOW_MINUTES, which frees one place. wait_minutes is that gap, rounded UP to a whole
+  // minute (never 0 while still blocked), so the screen can say "wait about 4 minutes" instead of the vague "a few minutes".
   const { rows: counted } = await req.db.query(
-    `SELECT count(*)::int AS n
+    `SELECT count(*)::int AS n,
+            GREATEST(1, CEIL(EXTRACT(EPOCH FROM (MIN(created_at) + make_interval(mins => $2) - NOW())) / 60))::int AS wait_minutes
        FROM payment_attempts
       WHERE phone = $1 AND created_at > NOW() - make_interval(mins => $2)`,
     [phone, PROMPT_WINDOW_MINUTES]
   );
   if (counted[0].n >= MAX_PROMPTS_PER_PHONE) {
-    // 429 = "Too many requests"
+    // 429 = "Too many requests". The message names the wait and offers the way out (the limit is per NUMBER, so another
+    // number is a fair answer). details.retryAfterMinutes lets a screen show its own wording or a countdown.
+    const wait = Math.min(PROMPT_WINDOW_MINUTES, Math.max(1, counted[0].wait_minutes || PROMPT_WINDOW_MINUTES));
     return fail(res, 429, 'too_many_attempts',
-      'Too many payment tries for this number. Please wait a few minutes and try again');
+      `Too many payment tries for this number. Please wait about ${wait} minute${wait === 1 ? '' : 's'}, or use a different number`,
+      { retryAfterMinutes: wait });
   }
 
   // (Batch 2) BEFORE the M-Pesa prompt: make sure the items are still held for this order.
