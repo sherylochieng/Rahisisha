@@ -119,8 +119,10 @@ export function fetchMarketplaceShopSearch(query = {}) {
   return get('/shops/search', query);
 }
 
-// fetchMarketplaceShopTowns() -> [{ town, shop_count }] or null
+// fetchMarketplaceShopTowns(query) -> [{ town, shop_count }] or null
 // What: every town that has a listed shop, for the town chips (built from ALL shops, not just one page).
-export function fetchMarketplaceShopTowns() {
-  return get('/shops/towns');
+// UPDATED (filters that scale): an optional query { q, category, verified } makes the counts follow the search, so a
+// chip says how many MATCHING shops the town has. With no query it behaves exactly as before.
+export function fetchMarketplaceShopTowns(query = {}) {
+  return get('/shops/towns', query);
 }

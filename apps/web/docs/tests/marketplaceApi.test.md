@@ -86,3 +86,11 @@ Read the test name as a sentence, then fix marketplaceUrl first.
 Pins the address rules of the marketplace API caller.
 
 cd apps/web && npm test
+
+## ADDED (Week 30 Day 3, filters that scale)
+
+| Test | Who is hurt if it fails | Urgency | Fix first |
+|---|---|---|---|
+| the towns address carries the search words and stays clean without them | Town counts stop following the search, or an empty question mark is sent | Medium | `marketplaceUrl` in `marketplaceApi.js` |
+
+REAL LIFE: `/shops/towns?q=dress&verified=1` must carry the words, and `/shops/towns` with no words must stay clean.

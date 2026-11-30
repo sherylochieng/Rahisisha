@@ -136,3 +136,7 @@ Symptom: a section is missing on the home page. Cause: its call returned null (A
 The marketplace pages need the public list of products, categories and shops. This file is the ONE place that knows the API address, the cache time and what to do when the API is down.
 
 const r = await fetchMarketplaceProducts({ q: "dress", sort: "price_asc", limit: 24 }); if (!r) show a friendly message; else r.products and r.nextCursor.
+
+## UPDATED (Week 30 Day 3, filters that scale): fetchMarketplaceShopTowns(query)
+
+It now accepts an optional query, `{ q, category, verified }`, and passes it to `/marketplace/shops/towns`. The API then counts only matching shops per town, so a chip says how many shops you would actually see. With no query it behaves exactly as before. Real life: the shops page calls `fetchMarketplaceShopTowns(toTownsApiQuery(params))`. If the API cannot be reached it still returns `null` and the page simply draws no town chips.

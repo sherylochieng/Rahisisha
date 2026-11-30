@@ -60,3 +60,11 @@ test('the shops search address carries the filters', () => {
   assert.equal(marketplaceUrl('/shops/search', { q: 'shoe', verified: '1', sort: '', cursor: 'abc' }, API),
     'https://api.example.com/v1/marketplace/shops/search?q=shoe&verified=1&cursor=abc');
 });
+
+// ---- (Week 30 Day 3, filters that scale) ADDED ----
+// REAL LIFE: the towns address carries the search word so the chip counts follow it, and stays clean without one.
+test('the towns address carries the search words and stays clean without them', () => {
+  assert.equal(marketplaceUrl('/shops/towns', { q: 'dress', verified: '1' }, API),
+    'https://api.example.com/v1/marketplace/shops/towns?q=dress&verified=1');
+  assert.equal(marketplaceUrl('/shops/towns', {}, API), 'https://api.example.com/v1/marketplace/shops/towns');
+});
