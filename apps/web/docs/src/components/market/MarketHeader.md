@@ -146,3 +146,7 @@ Symptom: the search bar never appears while scrolling. Cause: the page scrolls i
 The marketplace top bar: brand, written links Explore products and Explore shops, Login, Become a seller. It stays on top, and after you scroll down it also shows a compact search and the categories.
 
 <MarketHeader categories={categories} /> once, in the marketplace layout.
+
+## UPDATED (Week 30 Day 3, baskets): the bag
+
+The top row now has [BagButton](BagButton.md) (a shopping-bag icon with an orange number of items across all shops) between the links and "Login". It links to `/baskets`. Nothing else in the header changed. The bag is a small client component of its own, so the header's scroll behaviour is untouched.

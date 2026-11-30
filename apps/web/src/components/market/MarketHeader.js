@@ -5,6 +5,7 @@
 // RELATED FILES
 //   apps/web/docs/src/components/market/MarketHeader.md  (its guide)
 //   apps/web/src/components/market/SearchBar.js  (the compact search it reveals)
+//   apps/web/src/components/market/BagButton.js  (the bag with the number of items across all shops, added Week 30 Day 3)
 //   apps/web/src/hooks/useScrolledPast.js  (tells it when you have scrolled)
 //   apps/web/src/app/(market)/layout.js  (renders it on every marketplace page)
 //
@@ -56,6 +57,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useScrolledPast } from '../../hooks/useScrolledPast';
+import BagButton from './BagButton';
 import SearchBar from './SearchBar';
 import { categoryIcon } from '../../lib/marketplaceView';
 
@@ -87,6 +89,8 @@ export default function MarketHeader({ categories = [] }) {
           </nav>
         </div>
         <div className="flex items-center gap-3">
+          {/* (baskets) The bag: items waiting across all shops. Opens "Your baskets". */}
+          <BagButton />
           <Link href="/login" className="text-[13px] text-brand-navy hover:text-orange-600">Login</Link>
           <Link href="/sell" className="rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-orange-dark md:px-3.5 md:text-[13px]">Become a seller</Link>
         </div>
