@@ -3,13 +3,14 @@
 ## RELATED FILES
 
 - [apps/web/docs/src/app/(market)/shops/page.md](page.md) (its guide)
-- [apps/web/src/lib/marketplaceApi.js](../../../../../src/lib/marketplaceApi.js) 
-- [apps/web/src/lib/marketplaceView.js](../../../../../src/lib/marketplaceView.js) (shopCardView, marketplaceHref)
+- [apps/web/src/lib/marketplaceApi.js](../../../../../src/lib/marketplaceApi.js) (fetchMarketplaceShopSearch, fetchMarketplaceShopTowns)
+- [apps/api/src/services/marketplaceShopFilters.js](../../../../../../api/src/services/marketplaceShopFilters.js) (the words the API accepts for shops)
+- [apps/web/src/lib/marketplaceView.js](../../../../../src/lib/marketplaceView.js) (readShopParams, shopsHref, toShopApiQuery, shopCardView)
 - [apps/web/src/components/market/ShopCard.js](../../../../../src/components/market/ShopCard.js) 
 
 ## WHY THIS FILE EXISTS
 
-Explore shops: every shop that has something listed, with town and verified filters.
+Explore shops: every shop that has something listed, with search, category, town, verified and sort filters and Show more.
 
 ## WHY IMPORTANT
 
@@ -21,7 +22,7 @@ The API has no town filter for shops, so the page filters the (at most 24) shops
 
 ## WHAT IT SOLVES
 
-Real life: "Show me verified shops in Nairobi."
+Real life: "Show me verified shoe shops in Nairobi, the ones with the most products."
 
 ## SYSTEM DESIGN
 
@@ -29,11 +30,11 @@ Layer: page (server). Address -> API shops (24) -> filter by town / verified -> 
 
 ## SYSTEM DESIGN PRINCIPLE
 
-URL as state; read-only public data; simple now, API filter later (documented tradeoff).
+URL as state; read-only public data; the address is the state; the API filters and pages (keyset bookmark).
 
 ## RULES
 
-Only ?town= and ?verified=1 are read. Ratings and Top seller are not shown until the reviews feature gives real data.
+Only ?q, ?category, ?town, ?verified=1, ?sort and ?cursor are read. Ratings and Top seller are not shown until the reviews feature gives real data.
 
 ## HOW TO USE
 
@@ -55,10 +56,11 @@ import Link from 'next/link';
 Plain code: it follows from the explanation above it.
 
 ```js
+import SearchBar from '../../../components/market/SearchBar';
 import ShopCard from '../../../components/market/ShopCard';
 import EmptyState from '../../../components/shared/EmptyState';
-import { fetchMarketplaceShops } from '../../../lib/marketplaceApi';
-import { shopCardView } from '../../../lib/marketplaceView';
+import { fetchMarketplaceCategories, fetchMarketplaceShopSearch, fetchMarketplaceShopTowns } from '../../../lib/marketplaceApi';
+import { SHOP_SORT_LABELS, SHOP_SORT_WORDS, readShopParams, shopCardView, shopsHref, toShopApiQuery } from '../../../lib/marketplaceView';
 ```
 Plain code: it follows from the explanation above it.
 
@@ -79,73 +81,99 @@ function Chip({ href, on, children }) {
 A filter chip link.
 
 ```js
-function shopsHref({ town = '', verified = false }) {
-  const parts = new URLSearchParams();
-  if (town) parts.set('town', town);
-  if (verified) parts.set('verified', '1');
-  const text = parts.toString();
-  return text ? `/shops?${text}` : '/shops';
-}
-```
-Build /shops?town=..&verified=1 from the two words.
-
-```js
 export default async function ShopsPage({ searchParams }) {
   const sp = await searchParams;
-  const town = typeof sp?.town === 'string' ? sp.town.trim().toLowerCase().slice(0, 60) : '';
-  const verified = sp?.verified === '1';
+  const params = readShopParams(sp);
+  const cursor = typeof sp?.cursor === 'string' ? sp.cursor : '';
 ```
 Plain code: it follows from the explanation above it.
 
 ```js
-  const rows = await fetchMarketplaceShops(24);
-  const all = rows || [];
-  const towns = [...new Set(all.map((s) => s.town).filter(Boolean))].slice(0, 8);
+  const [first, categories, townRows] = await Promise.all([
+    fetchMarketplaceShopSearch(toShopApiQuery(params, { limit: 12, cursor })),
+    fetchMarketplaceCategories(),
+    fetchMarketplaceShopTowns(),
+  ]);
 ```
-Plain code: it follows from the explanation above it.
+Three reads at the same time: this page of shops, the categories and the towns for the chips.
 
 ```js
-  const shops = all
-    .filter((s) => (!town || (s.town || '').toLowerCase() === town) && (!verified || s.verified))
-    .map(shopCardView);
+  const data = first === null && cursor ? await fetchMarketplaceShopSearch(toShopApiQuery(params, { limit: 12 })) : first;
+```
+A stale or wrong bookmark: start again from page one rather than showing an error.
+
+```js
+  const shops = (data?.shops || []).map(shopCardView);
+  const towns = (townRows || []).slice(0, 10);
+  const here = (change) => shopsHref({ ...params, ...change });
+  const filtering = params.q || params.category || params.town || params.verified;
 ```
 Plain code: it follows from the explanation above it.
 
 ```js
   return (
     <main className="mx-auto max-w-5xl px-4 py-3.5">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-[15px] font-medium">Explore shops</h1>
-        <span className="text-xs text-slate-500">{shops.length} {shops.length === 1 ? 'shop' : 'shops'}</span>
+      {/* Search shops by name, town or any product they sell (the API matches all of these). The category box narrows it to shops that sell in that category. */}
+      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} action="/shops" placeholder="Search shops, products or towns" />
+```
+Plain code: it follows from the explanation above it.
+
+```js
+      <div className="mt-3 flex items-baseline justify-between">
+        <h1 className="text-[15px] font-medium">{params.q ? `Shops for “${params.q}”` : 'Explore shops'}</h1>
+        {filtering && <Link href="/shops" className="text-xs text-orange-600 hover:underline">Clear filters</Link>}
       </div>
 ```
 Plain code: it follows from the explanation above it.
 
 ```js
+      {/* Sort and Verified only. */}
       <div className="mt-2.5 flex gap-2 overflow-x-auto pb-0.5">
-        <Chip href={shopsHref({ verified })} on={!town}>All</Chip>
-        {towns.map((t) => <Chip key={t} href={shopsHref({ town: t.toLowerCase(), verified })} on={town === t.toLowerCase()}>{t}</Chip>)}
-      </div>
-      <div className="mt-2 flex gap-2">
-        <Chip href={shopsHref({ town, verified: !verified })} on={verified}>
+        {SHOP_SORT_WORDS.map((s) => <Chip key={s} href={here({ sort: s })} on={params.sort === s}>{SHOP_SORT_LABELS[s]}</Chip>)}
+        <Chip href={here({ verified: !params.verified })} on={params.verified}>
           <i className="ti ti-rosette-discount-check text-green-700" aria-hidden="true" />Verified only
         </Chip>
       </div>
+      {/* Business categories: what the shop sells (only categories that have listed products). */}
+      {categories && categories.length > 0 && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
+          <Chip href={here({ category: '' })} on={!params.category}>All</Chip>
+          {categories.map((c) => <Chip key={c.slug} href={here({ category: c.slug })} on={params.category === c.slug}>{c.name}</Chip>)}
+        </div>
+      )}
+      {/* Towns, taken from every listed shop. */}
+      {towns.length > 0 && (
+        <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
+          <Chip href={here({ town: '' })} on={!params.town}><i className="ti ti-map-pin" aria-hidden="true" />Anywhere</Chip>
+          {towns.map((t) => <Chip key={t.town} href={here({ town: t.town.toLowerCase() })} on={params.town === t.town.toLowerCase()}>{t.town} ({t.shop_count})</Chip>)}
+        </div>
+      )}
 ```
 Plain code: it follows from the explanation above it.
 
 ```js
       <section className="mt-3.5">
-        {rows === null ? (
+        {data === null ? (
           <EmptyState title="We could not load shops" message="Check your connection and try again in a moment." />
         ) : shops.length === 0 ? (
-          <EmptyState title="No shops match" message="Clear the filters to see every shop." />
+          <EmptyState title="No shops match" message="Clear the filters or try another word." />
         ) : (
           <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
             {shops.map((s) => <ShopCard key={s.slug} shop={s} />)}
           </div>
         )}
       </section>
+```
+Plain code: it follows from the explanation above it.
+
+```js
+      {/* Show more: the next page, with every filter kept. */}
+      <div className="mt-4 flex items-center justify-center gap-3">
+        {cursor && <Link href={shopsHref(params)} className="text-sm text-slate-600 underline">Back to the first page</Link>}
+        {data?.nextCursor && (
+          <Link href={shopsHref(params, data.nextCursor)} className="inline-block rounded-lg border border-brand-navy bg-white px-[18px] py-2 text-sm text-brand-navy">Show more</Link>
+        )}
+      </div>
     </main>
   );
 }
@@ -158,6 +186,11 @@ Symptom: a shop is missing. Cause: it has no listed product with a photo, or its
 
 ## IF YOU ONLY READ THIS PART
 
-Explore shops: every shop that has something listed, with town and verified filters.
+Explore shops: every shop that has something listed, with search, category, town, verified and sort filters and Show more.
 
 Link to /shops or /shops?town=nairobi&verified=1.
+
+
+## UPDATED (Week 30 Day 3, search words)
+
+The box now says "Search shops, products or towns". Nothing else on this page changed: the page still passes `q` to the API, and the API now matches shop name, description, town, any product the shop sells, and category names. Real life: typing "dress" lists every shop selling dresses; typing "Nairobi" lists shops in Nairobi.
