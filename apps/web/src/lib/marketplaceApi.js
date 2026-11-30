@@ -109,3 +109,18 @@ export function fetchMarketplaceCategories() {
 export function fetchMarketplaceShops(limit = 12) {
   return get('/shops', { limit });
 }
+
+// (Week 30 Day 3, marketplace shops filters) ADDED below. The three functions above are unchanged.
+
+// fetchMarketplaceShopSearch(query) -> { shops, nextCursor } or null
+// What: shops with search, category, town, verified, sort and paging (GET /marketplace/shops/search).
+// Real life: the Explore shops page asking for "verified shoe shops in Nairobi".
+export function fetchMarketplaceShopSearch(query = {}) {
+  return get('/shops/search', query);
+}
+
+// fetchMarketplaceShopTowns() -> [{ town, shop_count }] or null
+// What: every town that has a listed shop, for the town chips (built from ALL shops, not just one page).
+export function fetchMarketplaceShopTowns() {
+  return get('/shops/towns');
+}

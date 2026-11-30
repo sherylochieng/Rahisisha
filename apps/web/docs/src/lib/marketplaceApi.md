@@ -113,6 +113,20 @@ export function fetchMarketplaceShops(limit = 12) {
 ```
 fetchMarketplaceShops(limit) -> [{ name, slug, town, verified, product_count, ... }] or null
 
+```js
+export function fetchMarketplaceShopSearch(query = {}) {
+  return get('/shops/search', query);
+}
+```
+fetchMarketplaceShopSearch(query) -> { shops, nextCursor } or null What: shops with search, category, town, verified, sort and paging (GET /marketplace/shops/search). Real life: the Explore shops page asking for "verified shoe shops in Nairobi".
+
+```js
+export function fetchMarketplaceShopTowns() {
+  return get('/shops/towns');
+}
+```
+fetchMarketplaceShopTowns() -> [{ town, shop_count }] or null What: every town that has a listed shop, for the town chips (built from ALL shops, not just one page).
+
 ## WHEN SOMETHING GOES WRONG, RECAP
 
 Symptom: a section is missing on the home page. Cause: its call returned null (API down, rate limit 429, or a wrong NEXT_PUBLIC_API_URL). Look: open <API>/v1/marketplace/products in a browser. Fix: restore the API, or the address in the web env.
