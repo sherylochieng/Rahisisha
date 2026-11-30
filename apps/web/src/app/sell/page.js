@@ -1,7 +1,10 @@
+// (Week 30 Day 3, marketplace pages, batch 1) MOVED: this owner landing page used to be
+// src/app/page.js (the address /). The marketplace home now owns /, so this page lives at /sell.
+// Its imports gained one more ../ because the file is one folder deeper. Nothing else changed.
 import Link from 'next/link';
-import Navbar from '../components/site/Navbar';
-import Footer from '../components/site/Footer';
-import Card from '../components/site/Card';
+import Navbar from '../../components/site/Navbar';
+import Footer from '../../components/site/Footer';
+import Card from '../../components/site/Card';
 
 // metadata — browser tab + Google search snippet
 export const metadata = {
@@ -424,4 +427,4 @@ export default function HomePage() {
 
     </div>
   );
-}
+}
