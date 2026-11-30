@@ -50,17 +50,17 @@ export default function Footer() {
           </h4>
           <ul className="space-y-3">
             <li>
-              <Link href="/#features" className="text-gray-400 hover:text-white text-sm transition-colors">
+              <Link href="/sell#features" className="text-gray-400 hover:text-white text-sm transition-colors">
                 Features
               </Link>
             </li>
             <li>
-              <Link href="/#services" className="text-gray-400 hover:text-white text-sm transition-colors">
+              <Link href="/sell#services" className="text-gray-400 hover:text-white text-sm transition-colors">
                 Services
               </Link>
             </li>
             <li>
-              <Link href="/#about" className="text-gray-400 hover:text-white text-sm transition-colors">
+              <Link href="/sell#about" className="text-gray-400 hover:text-white text-sm transition-colors">
                 About
               </Link>
             </li>
@@ -100,4 +100,4 @@ export default function Footer() {
       </div>
     </footer>
   );
-}
+}

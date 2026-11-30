@@ -40,3 +40,8 @@ Column 2 = Product links (Features, Services, About) that jump to sections of th
 Column 3 = Account links (Create account, Log in).
 Bottom bar = the small print, built in Kenya.
 ```
+
+
+## ADDED (Week 30 Day 3, marketplace pages, batch 1): section links now point to /sell
+
+The footer's three section links changed from `/#features`, `/#services`, `/#about` to `/sell#features`, `/sell#services`, `/sell#about`, because the owner landing page moved to `/sell`. Nothing else changed.
