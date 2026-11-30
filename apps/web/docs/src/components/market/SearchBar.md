@@ -111,3 +111,18 @@ Symptom: pressing search reloads the same page without results. Cause: the field
 One search box (All categories + words + orange button) used in three places. Written once so the three never differ.
 
 <SearchBar categories={categories} defaultQ="dress" defaultCategory="shoes" size="sm" />
+
+## UPDATED (Week 30 Day 3, live search): the box can search while you type
+
+What changed in `SearchBar.js`:
+
+- It is now a client component (`'use client'`) because it keeps the typed text. It uses [useLiveSearch](../../hooks/useLiveSearch.md).
+- Two new optional props: `live` (default false) and `baseParams` (the other filters on the results page, such as town, verified or sort, which typing must keep).
+- With `live`, results follow the typing after a 400 ms pause (at least 2 letters), the category box searches at once when changed, and a small spinner shows while loading. Pressing Enter still works.
+- Without `live` (home page and the header) it still works as a plain GET form: typing must not move the shopper away from the page they are on.
+- The input is now controlled (`value={text}`) instead of `defaultValue`, so it follows the address. This also fixes an old glitch: after "Clear filters" or a link to another filter, the old word used to stay in the box.
+- The category `<select>` got `key={defaultCategory}` so it follows the address the same way.
+
+Used live by: [shops/page.js](../../../../src/app/%28market%29/shops/page.js) and [explore/page.js](../../../../src/app/%28market%29/explore/page.js). Rules: [liveSearch.md](../../lib/liveSearch.md).
+
+When something goes wrong: if typing does nothing, check the page passes `live`; if town or sort vanish when you type, check it passes `baseParams={params}`.

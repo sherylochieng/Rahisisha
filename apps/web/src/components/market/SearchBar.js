@@ -1,8 +1,10 @@
+'use client';
 // =============================================================================
 // FILE: apps/web/src/components/market/SearchBar.js   (Week 30 Day 3, marketplace pages, batch 1)
 // =============================================================================
 //
 // RELATED FILES
+//   apps/web/src/hooks/useLiveSearch.js + apps/web/src/lib/liveSearch.js  (live search: added Week 30 Day 3; guides in apps/web/docs)
 //   apps/web/docs/src/components/market/SearchBar.md  (its guide)
 //   apps/web/src/components/market/MarketHeader.js  (uses it in the sticky bar)
 //   apps/web/src/app/(market)/page.js  (uses it under the hero)
@@ -51,10 +53,18 @@
 //   Symptom: pressing search reloads the same page without results. Cause: the field names no
 //   longer match readMarketplaceParams (q, category). Fix: rename them back.
 // =============================================================================
+import { useLiveSearch } from '../../hooks/useLiveSearch';
+
 // SearchBar({ categories, defaultQ, defaultCategory, size })
 // What: the search form. categories: [{slug,name}] from the API. size 'sm' makes it compact (header).
 // (shops filters) two new optional props: action (where the form goes, default /explore) and placeholder.
-export default function SearchBar({ categories = [], defaultQ = '', defaultCategory = '', size = 'md', action = '/explore', placeholder = 'Search for a product or shop' }) {
+// (live search) two more optional props: live (search while typing, default false) and baseParams (the other filters on
+// the results page, such as town or sort, which typing must keep). Home and the header leave live off, because there
+// typing must not move the shopper to another page. The box is now a client component: it keeps the typed text and,
+// in live mode, searches after a pause (see hooks/useLiveSearch.js). Without live it still works as a plain GET form.
+export default function SearchBar({ categories = [], defaultQ = '', defaultCategory = '', size = 'md', action = '/explore', placeholder = 'Search for a product or shop', live = false, baseParams = {} }) {
+  // The typed text, kept in step with the address, and (when live) the delayed search.
+  const { text, setText, pending, searchNow } = useLiveSearch({ enabled: live, currentWord: defaultQ, action, baseParams });
   // Padding changes with size; everything else stays the same.
   const pad = size === 'sm' ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2.5 text-sm';
 
@@ -67,6 +77,8 @@ export default function SearchBar({ categories = [], defaultQ = '', defaultCateg
         id={`cat-${size}`}
         name="category"
         defaultValue={defaultCategory}
+        key={defaultCategory}
+        onChange={live ? (e) => searchNow({ category: e.target.value }) : undefined}
         className={`max-w-[42%] shrink-0 border-r border-slate-300 bg-orange-100 ${pad} text-brand-navy outline-none`}
       >
         <option value="">All categories</option>
@@ -81,11 +93,16 @@ export default function SearchBar({ categories = [], defaultQ = '', defaultCateg
         id={`q-${size}`}
         name="q"
         type="search"
-        defaultValue={defaultQ}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-busy={pending}
         maxLength={60}
         placeholder={placeholder}
         className={`min-w-0 flex-1 ${pad} text-brand-navy outline-none placeholder:text-slate-500`}
       />
+
+      {/* Live mode: a small spinner while the new results load. */}
+      {pending && <i className="ti ti-loader-2 flex shrink-0 animate-spin items-center pr-2 text-slate-500" aria-hidden="true" />}
 
       {/* The orange button with the magnifier. */}
       <button type="submit" aria-label="Search" className={`flex shrink-0 items-center bg-brand-orange px-4 text-white hover:bg-brand-orange-dark`}>
