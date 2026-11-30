@@ -566,3 +566,23 @@ Categories that have at least one listed product: `[{ "slug": "clothing", "name"
 ### GET /v1/marketplace/shops
 
 Query: `limit` (1 to 24, default 12). Shops with at least one listed product, newest listing first: `[{ "name", "slug", "town", "short_description", "verified", "product_count" }]`. Errors: `400` for a bad limit.
+
+### GET /v1/marketplace/shops/search (Week 30 Day 3)
+
+Shops that have at least one listed product, with filters and paging. Query (all optional): `q` (matches the shop's name, description or town, any product it sells, or a category it sells in; max 60), `category` (slug: shops that sell in it), `town` (any letter case), `verified` (`1` or `true`), `sort` (`newest` default or `most_products`), `limit` (1 to 24, default 12), `cursor` (the `nextCursor` of the previous page; it only works with the same `sort`).
+
+```bash
+curl "http://localhost:3000/v1/marketplace/shops/search?category=shoes&town=nairobi&verified=1&sort=most_products"
+```
+
+```json
+{ "data": { "shops": [ { "name": "Bree Shoes", "slug": "bree-shoes", "town": "Nairobi", "short_description": null,
+    "verified": true, "product_count": 5, "categories": [ { "slug": "shoes", "name": "Shoes" } ] } ],
+  "nextCursor": null }, "error": null }
+```
+
+`product_count` is the shop's total listed products, even when a category filter is on. `categories` holds up to 3, taken from what the shop sells. Errors: `400 validation` with `details` naming each bad field.
+
+### GET /v1/marketplace/shops/towns (Week 30 Day 3)
+
+The towns that have at least one listed shop, for the town chips: `[ { "town": "Nairobi", "shop_count": 3 } ]`, most shops first, at most 30.
