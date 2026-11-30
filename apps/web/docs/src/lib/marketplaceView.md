@@ -274,3 +274,14 @@ Symptom: filter chips do nothing. Cause: a word was not in ALLOWED. Look at read
 The marketplace pages (home, Explore products, Explore shops) all do the same three jobs: read the search words from the address, write them back into an address, and turn one API product into what a card shows. This file does those jobs ONCE, as plain functions, so every page and every test uses the same rules.
 
 import { readMarketplaceParams, marketplaceHref, cardView } from '../lib/marketplaceView'; const params = readMarketplaceParams(searchParams);   // { q, category, town, sort } const href = marketplaceHref('/explore', { ...params, sort: 'price_asc' }); const card = cardView(apiProduct);                    // { href, name, price, ... }
+
+## UPDATED (Week 30 Day 3, filters that scale): toTownsApiQuery(params)
+
+New function at the end of `marketplaceView.js`. It builds the words for the town chips: only the search word, the category and the verified switch. The town itself, the sort and the bookmark are left out on purpose. If the town were sent, picking Nairobi would make the API list only Nairobi, and every other town chip would vanish.
+
+```js
+toTownsApiQuery({ q: 'dress', town: 'nairobi', verified: true, sort: 'most_products' })
+// -> { q: 'dress', verified: '1' }
+```
+
+How it works: it reuses `toShopApiQuery` (so the cleaning rules stay in one place) with the town blanked and the sort set to the default, then keeps only the three words. Tested by "the towns API query keeps the search word, category and verified switch only". Used by `shops/page.js`. Nothing above it changed.

@@ -270,3 +270,21 @@ export function toShopApiQuery(params = {}, extra = {}) {
   if (params.sort && params.sort !== 'newest') query.sort = params.sort;
   return { ...query, ...extra };
 }
+
+// =============================================================================
+// (Week 30 Day 3, filters that scale) ADDED below. Everything above is unchanged.
+// =============================================================================
+
+// toTownsApiQuery(params)
+// What: the words the TOWN chips need. Only the search word, the category and the verified switch, because the
+//   town counts must follow what the shopper typed (type "dress" and Nairobi shows only shops that sell dresses).
+//   The town itself, the sort and the bookmark are left out on purpose: a town chip must still show the other towns.
+// Example: { q:'dress', town:'nairobi', verified:true, sort:'most_products' } -> { q:'dress', verified:'1' }
+export function toTownsApiQuery(params = {}) {
+  const { q, category, verified } = toShopApiQuery({ ...params, town: '', sort: 'newest' });
+  const out = {};
+  if (q) out.q = q;
+  if (category) out.category = category;
+  if (verified) out.verified = verified;
+  return out;
+}

@@ -128,6 +128,10 @@ Run npm test in apps/web first, then read the failing test name as a sentence.
 
 ## IF YOU ONLY READ THIS PART
 
+## ADDED (Week 30 Day 3, filters that scale)
 
+| Test | Who is hurt if it fails | Urgency | Fix first |
+|---|---|---|---|
+| the towns API query keeps the search word, category and verified switch only | Picking a town makes the other towns vanish, or the counts ignore what was typed | Medium | `toTownsApiQuery` in `marketplaceView.js` |
 
-
+REAL LIFE: the town chips are counted for what the shopper typed, but never for the town itself or the sort. The three checks cover a full set of words, only a town and a sort (empty result), and no argument at all.

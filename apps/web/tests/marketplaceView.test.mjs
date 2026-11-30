@@ -16,7 +16,7 @@
 // =============================================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readShopParams, shopsHref, toShopApiQuery, pageHref, categoryIcon, kesWords, readMarketplaceParams, marketplaceHref, toApiQuery, cardView, shopCardView } from '../src/lib/marketplaceView.js';
+import { readShopParams, shopsHref, toShopApiQuery, pageHref, categoryIcon, kesWords, readMarketplaceParams, marketplaceHref, toApiQuery, cardView, shopCardView, toTownsApiQuery } from '../src/lib/marketplaceView.js';
 
 // WHAT THIS IS: one product exactly as the marketplace API returns it.
 const apiProduct = (extra = {}) => ({
@@ -120,4 +120,14 @@ test('a shop card shows up to 3 category names', () => {
   const cats = [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }].map((c) => ({ slug: c.name, name: c.name }));
   assert.deepEqual(shopCardView({ slug: 's', name: 'S', categories: cats }).categories, ['A', 'B', 'C']);
   assert.deepEqual(shopCardView({ slug: 's', name: 'S' }).categories, []);
+});
+
+// ---- (Week 30 Day 3, filters that scale) ADDED ----
+// REAL LIFE: the town chips are counted for what the shopper typed, but never for the town itself or the sort,
+// otherwise picking Nairobi would make every other town vanish from the chips.
+test('the towns API query keeps the search word, category and verified switch only', () => {
+  assert.deepEqual(toTownsApiQuery({ q: 'dress', category: 'womens-fashion', town: 'nairobi', verified: true, sort: 'most_products' }),
+    { q: 'dress', category: 'womens-fashion', verified: '1' });
+  assert.deepEqual(toTownsApiQuery({ town: 'nairobi', sort: 'newest' }), {});
+  assert.deepEqual(toTownsApiQuery(), {});
 });
