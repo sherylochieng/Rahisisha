@@ -143,14 +143,38 @@ function storage() {
 
 // ── SAVING AND LOADING ───────────────────────────────────────────────────────
 
+// (Week 30 Day 3, baskets) The browser only tells OTHER tabs when storage changes (the "storage" event). The header
+// bag in THIS tab needs telling too, so saveCart and clearCart send our own small signal.
+// Real life: you tap Add on a dress; the orange number on the bag in the header goes up at once.
+export const BASKETS_CHANGED_EVENT = 'rahisisha:baskets-changed';
+
+export function announceBasketsChanged() {
+  try {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(BASKETS_CHANGED_EVENT));
+  } catch {
+    // An old browser without Event: the bag simply updates on the next page load.
+  }
+}
+
 // Take this shop's basket out of the phone's memory. Always returns a list,
 // even when nothing is saved or the saved text is damaged.
 export function loadCart(slug) {
   const s = storage();
   if (!s) return [];
   try {
-    const raw = s.getItem(cartKey(slug));
-    if (!raw) return [];
+    return parseCart(s.getItem(cartKey(slug)));
+  } catch {
+    return [];
+  }
+}
+
+// (Week 30 Day 3, baskets) parseCart(raw) -> the clean lines of ONE saved basket.
+// What: the "keep only well-formed lines" rule that used to live inside loadCart, moved out so the all-baskets
+//   screen (lib/baskets.js) reads every shop's basket with the SAME rule (DRY). loadCart behaves exactly as before.
+// raw = the text saved on the phone, or null. Returns [] for nothing or for anything broken. Never throws.
+export function parseCart(raw) {
+  if (!raw) return [];
+  try {
     const parsed = JSON.parse(raw);
     // Keep only well-formed lines; throw away anything odd (an old format,
     // or someone playing with the storage). Never trust what we read back.
@@ -180,6 +204,8 @@ export function saveCart(slug, items) {
   if (!s) return;
   try {
     s.setItem(cartKey(slug), JSON.stringify(items));
+    // (Week 30 Day 3, baskets) tell the header bag and the baskets page in THIS tab that a basket changed.
+    announceBasketsChanged();
   } catch {
     // Storage full or blocked: the basket still works on this screen, it just
     // will not survive a refresh. Not worth crashing the shop for.
@@ -192,6 +218,7 @@ export function clearCart(slug) {
   if (!s) return;
   try {
     s.removeItem(cartKey(slug));
+    announceBasketsChanged(); // (Week 30 Day 3, baskets) same reason as in saveCart
   } catch {
     // Nothing to do: if we cannot clear it, the next load starts from what it was.
   }

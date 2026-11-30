@@ -69,3 +69,13 @@ Until the safe-stock feature, checkout does not receive the size. The chosen siz
 **Real life:** the order slip now reads "dress M x1" and "dress L x2", not "3 dresses".
 
 **When something goes wrong:** the red "not enough" box shows on the wrong line -> the line key rule differs from the server's (`orderLines.js lineKey`). Keep both equal.
+
+## UPDATED (Week 30 Day 3, baskets): parseCart and the change signal
+
+Three small additions in `cart.js`; nothing was removed:
+
+- `parseCart(raw)`: the "keep only well-formed lines" clean-up that used to sit inside `loadCart`, moved into its own exported function so the all-baskets code in [baskets.js](baskets.md) reads every shop's basket with the SAME rule (DRY). `loadCart` now calls it and behaves exactly as before: broken text gives `[]`, odd lines are dropped, quantities are capped at 50, at most 30 lines.
+- `BASKETS_CHANGED_EVENT` (`'rahisisha:baskets-changed'`) and `announceBasketsChanged()`: the browser only tells OTHER tabs when storage changes, so `saveCart` and `clearCart` now also send this small signal in THIS tab. Real life: you tap Add and the number on the header bag goes up at once. If the browser has no `Event` support the signal is skipped and the bag updates on the next page load.
+- `saveCart` and `clearCart` each gained one line that calls `announceBasketsChanged()` after writing or removing.
+
+Tested by the round-trip test in `baskets.test.mjs` (real `saveCart` and `clearCart`, a fake window, and the signal counted).
