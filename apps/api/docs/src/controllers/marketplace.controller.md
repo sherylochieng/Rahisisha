@@ -133,3 +133,8 @@ In plain words: GET /v1/marketplace/shops?limit=12 A tiny check of its own: 1 to
 
 ## 17. IF YOU ONLY READ THIS PART
 Validate, call, cache, respond. No SQL, no private data.
+
+
+## ADDED (Week 30 Day 3, marketplace shops filters): two handlers
+
+`getMarketplaceShopSearch` runs `parseShopsQuery`, answers 400 with the named fields when something is wrong, otherwise calls `searchMarketplaceShops` and sets the same 60-second cache header as the other handlers. `getMarketplaceShopTowns` takes no input and returns the town list. `getMarketplaceShops` is unchanged.

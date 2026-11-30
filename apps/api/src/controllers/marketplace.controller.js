@@ -80,10 +80,13 @@
 // The checker for what a buyer asks for, and the paging limits.
 // Real life: the guard's rule book at the market gate.
 import { parseMarketplaceQuery, DEFAULT_LIMIT, MAX_LIMIT } from '../services/marketplaceFilters.js';
+import { parseShopsQuery } from '../services/marketplaceShopFilters.js';
 import {
   listMarketplaceProducts,
   listMarketplaceCategories,
   listMarketplaceShops,
+  searchMarketplaceShops,
+  listMarketplaceShopTowns,
 } from '../services/marketplace.service.js';
 
 // Everything here is public and the same for every visitor, so the browser or the host in front of us
@@ -130,6 +133,33 @@ export async function getMarketplaceShops(req, res) {
     limit = n;
   }
   const data = await listMarketplaceShops(limit);
+  cache(res);
+  res.json({ data, error: null });
+}
+
+// =============================================================================
+// (Week 30 Day 3, marketplace shops filters) ADDED: shops search and towns.
+// getMarketplaceShops above is unchanged: it still returns the plain newest-first list the home page uses.
+// =============================================================================
+
+// GET /v1/marketplace/shops/search: one page of shops with search, category, town, verified, sort and paging.
+// Real life: the Explore shops page asking for "verified shoe shops in Nairobi".
+export async function getMarketplaceShopSearch(req, res) {
+  const parsed = parseShopsQuery(req.query);
+  if (!parsed.ok) {
+    return res.status(400).json({
+      data: null,
+      error: { code: 'validation', message: 'Invalid filters', details: parsed.details },
+    });
+  }
+  const data = await searchMarketplaceShops(parsed.params);
+  cache(res);
+  res.json({ data, error: null });
+}
+
+// GET /v1/marketplace/shops/towns: the towns that have listed shops, with shop counts. Takes no input.
+export async function getMarketplaceShopTowns(req, res) {
+  const data = await listMarketplaceShopTowns();
   cache(res);
   res.json({ data, error: null });
 }
