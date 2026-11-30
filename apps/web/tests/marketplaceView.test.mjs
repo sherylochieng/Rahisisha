@@ -16,7 +16,7 @@
 // =============================================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageHref, categoryIcon, kesWords, readMarketplaceParams, marketplaceHref, toApiQuery, cardView, shopCardView } from '../src/lib/marketplaceView.js';
+import { readShopParams, shopsHref, toShopApiQuery, pageHref, categoryIcon, kesWords, readMarketplaceParams, marketplaceHref, toApiQuery, cardView, shopCardView } from '../src/lib/marketplaceView.js';
 
 // WHAT THIS IS: one product exactly as the marketplace API returns it.
 const apiProduct = (extra = {}) => ({
@@ -90,4 +90,34 @@ test('Show more keeps the filters and adds the bookmark', () => {
   assert.equal(pageHref('/explore', { q: 'dress' }, 'abc'), '/explore?q=dress&cursor=abc');
   assert.equal(pageHref('/explore', {}, 'abc'), '/explore?cursor=abc');
   assert.equal(pageHref('/explore', { q: 'dress' }, ''), '/explore?q=dress');
+});
+
+// ---- (Week 30 Day 3, marketplace shops filters) ADDED tests for the shops words ----
+
+// REAL LIFE: a bare /shops link must give the default list.
+test('an empty shops address gives no filters and newest first', () => {
+  assert.deepEqual(readShopParams({}), { q: '', category: '', town: '', verified: false, sort: 'newest' });
+});
+// REAL LIFE: the Verified only chip arrives as verified=1, and the town is not case sensitive.
+test('shops words are cleaned: town lower-cased, verified only for 1, bad sort ignored', () => {
+  const p = readShopParams({ q: ' shoe ', town: 'NAIROBI', verified: '1', sort: 'bogus' });
+  assert.deepEqual(p, { q: 'shoe', category: '', town: 'nairobi', verified: true, sort: 'newest' });
+  assert.equal(readShopParams({ verified: 'yes' }).verified, false);
+  assert.equal(readShopParams({ sort: 'most_products' }).sort, 'most_products');
+});
+// REAL LIFE: chips must produce clean shareable addresses, and Show more must keep every filter.
+test('shops addresses leave out defaults and keep filters with the bookmark', () => {
+  assert.equal(shopsHref({}), '/shops');
+  assert.equal(shopsHref({ q: 'shoe', verified: true, sort: 'newest' }), '/shops?q=shoe&verified=1');
+  assert.equal(shopsHref({ category: 'shoes', sort: 'most_products' }, 'abc'), '/shops?category=shoes&sort=most_products&cursor=abc');
+});
+// REAL LIFE: only real words travel to the API, and the default sort needs no word.
+test('the shops API query leaves out empty and default words', () => {
+  assert.deepEqual(toShopApiQuery({ q: '', town: 'nairobi', verified: true, sort: 'newest' }, { limit: 12 }), { town: 'nairobi', verified: '1', limit: 12 });
+});
+// REAL LIFE: shop cards show up to three category tags and cope with an API that sent none.
+test('a shop card shows up to 3 category names', () => {
+  const cats = [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }].map((c) => ({ slug: c.name, name: c.name }));
+  assert.deepEqual(shopCardView({ slug: 's', name: 'S', categories: cats }).categories, ['A', 'B', 'C']);
+  assert.deepEqual(shopCardView({ slug: 's', name: 'S' }).categories, []);
 });
