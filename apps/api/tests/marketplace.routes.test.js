@@ -465,3 +465,30 @@ test('31. shop search also matches products, towns and category names', async ()
   // hidden shops still never appear, whatever the word
   expect(await find('Mombasa')).not.toContain(shop.c.slug);
 });
+
+// REAL LIFE (filters that scale): the number on a town chip must be the number of shops you would actually see.
+// Typing "dress" must not leave "Nairobi (3)" on screen when no Nairobi shop sells dresses.
+test('32. the town counts follow the search word, category and verified switch', async () => {
+  const towns = async (query) => (await request(app).get(`/v1/marketplace/shops/towns${query}`)).body.data;
+  const names = (rows) => rows.map((t) => t.town);
+  // no words: every listed town, as before
+  expect(names(await towns(''))).toEqual(expect.arrayContaining(['Kitengela', 'Nairobi']));
+  // a product word: only shop A (Kitengela) sells "<WORD> dress"
+  const dress = await towns(`?q=${encodeURIComponent(`${WORD} dress`)}`);
+  expect(names(dress)).toContain('Kitengela');
+  expect(names(dress)).not.toContain('Nairobi');
+  expect(dress.find((t) => t.town === 'Kitengela').shop_count).toBe(1);
+  // a category: shop B (Nairobi) is the shoe shop
+  const shoes = await towns('?category=shoes');
+  expect(names(shoes)).toContain('Nairobi');
+  expect(names(shoes)).not.toContain('Kitengela');
+  // verified only: shop A is verified, shop B is not
+  const verified = await towns('?verified=1');
+  expect(names(verified)).toContain('Kitengela');
+  expect(names(verified)).not.toContain('Nairobi');
+  // the town word is ignored here, so the other towns still show
+  expect(names(await towns('?town=nairobi'))).toEqual(expect.arrayContaining(['Kitengela', 'Nairobi']));
+  // hidden shops never count, and bad input is a 400
+  expect(names(await towns('?q=Mombasa'))).not.toContain('Mombasa');
+  expect((await request(app).get('/v1/marketplace/shops/towns?sort=bogus')).status).toBe(400);
+});

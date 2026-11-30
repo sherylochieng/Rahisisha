@@ -493,3 +493,11 @@ How to use this when a test fails: read the name as a sentence, find its row, se
 | Test | Name as a sentence | Who is hurt if it fails | Urgency |
 |---|---|---|---|
 | 31 | shop search also matches products, towns and category names | a shopper types "dress" or "Nairobi" and finds no shops, or a hidden shop appears | High for the hidden-shop part, medium otherwise |
+
+## ADDED (Week 30 Day 3, filters that scale): test 32
+
+| Test | Name as a sentence | Who is hurt if it fails | Urgency |
+|---|---|---|---|
+| 32 | the town counts follow the search word, category and verified switch | A shopper types "dress", sees "Nairobi (3)", taps it and finds nothing. They stop trusting the filters. | Medium: nothing leaks, but the shop list feels broken |
+
+How to use it when it fails: read the failing line. If `Nairobi` shows up for the dress word, the `HAVING` in `listMarketplaceShopTowns` lost its search condition. If the category or verified line fails, the matching condition for that switch was removed. If the town word makes other towns vanish, the town was turned into a filter by mistake. If it returns 500, the `WITH matching` query has a typo.
