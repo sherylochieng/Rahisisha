@@ -468,6 +468,12 @@ describe('customer checkout door (Week 30)', () => {
     const fourth = await pay(slugA, ids[3]);
     expect(fourth.status).toBe(429);
     expect(fourth.body.error.code).toBe('too_many_attempts');
+    // (Week 30 Day 3, payment screen) The refusal now says HOW LONG to wait and offers another number, and carries the number
+    // of minutes for the screen: a whole number from 1 to 10 (the window is 10 minutes).
+    expect(fourth.body.error.message).toMatch(/wait about \d+ minutes?, or use a different number/);
+    expect(Number.isInteger(fourth.body.error.details.retryAfterMinutes)).toBe(true);
+    expect(fourth.body.error.details.retryAfterMinutes).toBeGreaterThanOrEqual(1);
+    expect(fourth.body.error.details.retryAfterMinutes).toBeLessThanOrEqual(10);
     // The refused try wrote no attempt (so it cannot be counted or charged).
     const rows = await withLock(tenantA, async (db) => (await db.query(
       'SELECT count(*)::int AS n FROM payment_attempts WHERE order_id = $1', [ids[3]])).rows[0].n);
@@ -727,5 +733,37 @@ describe('customer checkout door (Week 30)', () => {
     expect(second.status).toBe(429);
     expect(second.body.error.code).toBe('too_soon');
     expect(fetchMock.mock.calls.length).toBe(calls);
+  });
+
+  // CHECK 20. (Week 30 Day 3, payment screen) After a failed try the shopper can send the SAME order to a DIFFERENT number.
+  // Real life: "that is not my phone, send it to my sister's". No new order, the same items, a second attempt row with the new number.
+  test('20. a failed order can be paid again to a different phone number (same order, new attempt)', async () => {
+    const orderId = await makeCustomerOrder();
+    await pay(slugA, orderId);
+    queryAnswer = () => reply(200, { ResponseCode: '0', ResultCode: '1032' });
+    const check1 = await check(slugA, orderId);
+    expect(check1.body.data.payment.status).toBe('failed');
+    const other = newPhone();
+    const retry = await pay(slugA, orderId, { phone: other });
+    expect(retry.status).toBe(202);
+    const attempts = await withLock(tenantA, async (db) => (await db.query(
+      'SELECT phone, status FROM payment_attempts WHERE order_id = $1 ORDER BY created_at, id', [orderId])).rows);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[0].status).toBe('failed');
+    expect(attempts[1].status).toBe('pending');
+    expect(attempts[1].phone).toBe(stored(other));
+  });
+
+  // CHECK 21. THE SAFETY THAT MAKES "use a different number" SAFE: while the first prompt may still be paid, a second prompt to
+  // another number is refused and nothing is written. Real life: two prompts live at once could charge the shopper twice.
+  test('21. while the first prompt is still pending, a prompt to another number is refused and writes nothing', async () => {
+    const orderId = await makeCustomerOrder();
+    await pay(slugA, orderId);
+    const again = await pay(slugA, orderId, { phone: newPhone() });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('payment_in_progress');
+    const n = await withLock(tenantA, async (db) => (await db.query(
+      'SELECT count(*)::int AS n FROM payment_attempts WHERE order_id = $1', [orderId])).rows[0].n);
+    expect(n).toBe(1);
   });
 });
