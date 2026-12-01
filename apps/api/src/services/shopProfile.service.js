@@ -78,6 +78,12 @@ const FIELDS = {
   whatsapp_number: 'whatsapp_number',
   delivery_areas: 'delivery_areas',
   list_in_marketplace: 'list_in_marketplace',
+  // (shop profile, migration 039) contacts after payment, delivery rules, hours, About
+  call_number: 'call_number',
+  delivery_note: 'delivery_note',
+  about: 'about',
+  working_hours: 'working_hours',
+  show_contacts: 'show_contacts',
 };
 
 // emptyCard: a BLANK card for a shop that has never saved one (it has no row yet).
@@ -90,6 +96,11 @@ function emptyCard() {
     whatsapp_number: null,
     delivery_areas: null,
     list_in_marketplace: false,
+    call_number: null,
+    delivery_note: null,
+    about: null,
+    working_hours: null,
+    show_contacts: true,
   };
 }
 
@@ -107,7 +118,8 @@ function toCard(row) {
 export async function readProfile(db) {
   const { rows } = await db.query(
     `SELECT town, short_description, whatsapp_number, delivery_areas,
-            list_in_marketplace
+            list_in_marketplace, call_number, delivery_note, about,
+            working_hours, show_contacts
        FROM brand_profiles`
   );
   // No row yet? Hand back a blank card instead of an error.
@@ -129,17 +141,24 @@ export async function saveProfile(db, tenantId, changes) {
   const { rows } = await db.query(
     `INSERT INTO brand_profiles
        (tenant_id, town, short_description, whatsapp_number,
-        delivery_areas, list_in_marketplace)
-     VALUES ($1, $2, $3, $4, $5, $6)
+        delivery_areas, list_in_marketplace,
+        call_number, delivery_note, about, working_hours, show_contacts)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      ON CONFLICT (tenant_id) DO UPDATE SET
        town = EXCLUDED.town,
        short_description = EXCLUDED.short_description,
        whatsapp_number = EXCLUDED.whatsapp_number,
        delivery_areas = EXCLUDED.delivery_areas,
        list_in_marketplace = EXCLUDED.list_in_marketplace,
+       call_number = EXCLUDED.call_number,
+       delivery_note = EXCLUDED.delivery_note,
+       about = EXCLUDED.about,
+       working_hours = EXCLUDED.working_hours,
+       show_contacts = EXCLUDED.show_contacts,
        updated_at = NOW()
      RETURNING town, short_description, whatsapp_number,
-               delivery_areas, list_in_marketplace`,
+               delivery_areas, list_in_marketplace, call_number,
+               delivery_note, about, working_hours, show_contacts`,
     [
       tenantId,                               // $1: from the login, never from the form
       merged.town,                            // $2
@@ -149,6 +168,11 @@ export async function saveProfile(db, tenantId, changes) {
       // $6: only a real `true` lists the shop. Anything else (a string, undefined)
       // means "not listed". Listing is the owner's clear yes, never a guess.
       merged.list_in_marketplace === true,
+      merged.call_number,                     // $7 (shop profile)
+      merged.delivery_note,                   // $8
+      merged.about,                           // $9
+      merged.working_hours,                   // $10
+      merged.show_contacts !== false,         // $11: anything but a clear false means yes
     ]
   );
 
@@ -160,10 +184,38 @@ export async function saveProfile(db, tenantId, changes) {
 // It never selects the WhatsApp number, so the number cannot leak from here.
 export async function readPublicCard(db) {
   const { rows } = await db.query(
-    'SELECT town, short_description FROM brand_profiles'
+    'SELECT town, short_description, about, working_hours, delivery_areas, delivery_note FROM brand_profiles'
   );
   return {
     town: rows[0]?.town ?? null,                       // ?. and ?? = "if there is no row, use null"
     description: rows[0]?.short_description ?? null,   // the public name for short_description
+    // (shop profile) public text for the About and Contact tabs. NEVER the phone numbers:
+    // those go out only through readContacts, and only for a paid order.
+    about: rows[0]?.about ?? null,
+    hours: rows[0]?.working_hours ?? null,
+    area: rows[0]?.delivery_areas ?? null,
+    deliveryNote: rows[0]?.delivery_note ?? null,
   };
+}
+
+// (shop profile, migration 039) readContacts(db): the shop's numbers for a customer who has PAID.
+// Returns null when the owner switched show_contacts off or there is nothing to show.
+// Real life: the shopkeeper hands you a card with her number only after you have bought something.
+// db must be the tenant-locked connection (req.db), so only THIS shop's card can be read.
+export async function readContacts(db) {
+  const { rows } = await db.query(
+    `SELECT whatsapp_number, call_number, delivery_note, working_hours, delivery_areas, show_contacts
+       FROM brand_profiles`
+  );
+  const r = rows[0];
+  if (!r || r.show_contacts === false) return null;
+  const contacts = {
+    whatsappNumber: r.whatsapp_number ?? null,
+    callNumber: r.call_number ?? null,
+    deliveryNote: r.delivery_note ?? null,
+    hours: r.working_hours ?? null,
+    area: r.delivery_areas ?? null,
+  };
+  // Nothing filled in: answer null so the screen draws nothing.
+  return Object.values(contacts).some((v) => v) ? contacts : null;
 }

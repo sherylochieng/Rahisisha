@@ -86,3 +86,7 @@ saveProfile(...)   = WRITE ONLY THE BOXES THAT CHANGED, then file the card back.
                      ON CONFLICT (tenant_id) = "if this shop already has a card, update it".
 readPublicCard(db) = THE SHOP WINDOW VERSION: town and description only.
 ```
+
+## ADDED (shop profile, migration 039)
+
+New boxes saved and read: `call_number`, `delivery_note`, `about`, `working_hours`, `show_contacts`. `readPublicCard` now also returns `about`, `hours`, `area`, `deliveryNote` (never a phone number). New `readContacts(db)` returns the shop's WhatsApp, call number, delivery note, hours and area for a paid customer, or null when the owner switched contacts off or nothing is filled in. Nothing was removed.
