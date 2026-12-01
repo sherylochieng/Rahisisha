@@ -151,3 +151,7 @@ In plain words: Part of the piece above: it continues the same job, line by line
 
 - Symptom: hydration warning. Cause: reading localStorage in the first render. Fix: keep it in useEffect.
 - Symptom: always "the shop". Cause: this phone never saved the shop name. Expected on a first visit.
+
+## CHANGED (icon and wording)
+
+The truck emoji is replaced by the delivery icon (`ti ti-truck-delivery`, orange) inside a soft grey box, and the sentence is now: "**Delivery is arranged after you pay.** <Shop name> will contact you after payment to arrange delivery." The fallback while the name is unknown is "The shop" (capital T, because it now starts the sentence). Nothing else about the checkout changed, and the shop name is still read after the first paint to avoid a hydration mismatch.

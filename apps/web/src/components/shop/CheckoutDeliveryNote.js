@@ -67,22 +67,27 @@ import { shopNameFor } from '../../lib/baskets';
 
 // CheckoutDeliveryNote({ slug }): see HOW TO USE above.
 export default function CheckoutDeliveryNote({ slug }) {
-  // Starts as "the shop" so the server page and the first phone paint are identical.
-  const [name, setName] = useState('the shop');
+  // Starts as "The shop" so the server page and the first phone paint are identical. (Capital T: the name now starts the sentence.)
+  const [name, setName] = useState('The shop');
 
   // After the first paint, use the shop's real name when this phone knows it.
   useEffect(() => {
     try {
-      setName(shopNameFor(window.localStorage, slug) || 'the shop');
+      setName(shopNameFor(window.localStorage, slug) || 'The shop');
     } catch {
       // storage blocked: keep "the shop"
     }
   }, [slug]);
 
   return (
-    <p className="mt-2 flex items-start gap-2 text-xs text-gray-500">
-      <span aria-hidden="true">🚚</span>
-      <span>Delivery is arranged after you pay. {name} will contact you, or you can contact them from your receipt.</span>
-    </p>
+    // (Payment screen update) The truck emoji is now a delivery icon, and the sentence says who contacts whom and when:
+    // the shop contacts the shopper AFTER payment to arrange delivery. Icon font: Tabler, the same one the orders pages use.
+    <div className="mt-2 flex items-start gap-3 rounded-lg bg-gray-50 p-3">
+      <i className="ti ti-truck-delivery text-xl text-brand-orange" aria-hidden="true" />
+      <p className="text-xs leading-relaxed text-gray-600">
+        <span className="font-semibold text-brand-navy">Delivery is arranged after you pay.</span>{' '}
+        {name} will contact you after payment to arrange delivery.
+      </p>
+    </div>
   );
 }
