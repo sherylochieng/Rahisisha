@@ -65,6 +65,11 @@ import { useMyOrders } from '../../hooks/useMyOrders';
 import ShopContactCard from '../shop/ShopContactCard';
 import { agoWords } from '../../lib/myOrders';
 import { kesWords } from '../../lib/marketplaceView';
+// (Delivery tracker) the delivery step on each paid order, fresh from the shop, and the three sections of the page
+import { MiniProgress, StatusPill } from '../shop/OrderTracker';
+import { useOrderProgress } from '../../hooks/useOrderProgress';
+import { groupOrderRows } from '../../lib/orderProgress';
+import { formatKes } from '../../lib/format';
 
 // How each state looks: the words and the colours (a small pill beside the shop name).
 const LOOK = {
@@ -83,7 +88,12 @@ function Row({ row }) {
         <h2 className="min-w-0 truncate text-[15px] font-medium text-brand-navy">
           <Link href={shopHref} className="hover:underline">{row.shopName || row.slug}</Link>
         </h2>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${look.pill}`}>{look.label}</span>
+        {/* (Delivery tracker) a paid order shows its delivery step (Paid, Packed, Sent, Delivered) instead of just "Paid" */}
+        {row.state === 'paid' ? (
+          <StatusPill status={row.orderStatus || 'paid'} />
+        ) : (
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${look.pill}`}>{look.label}</span>
+        )}
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {row.itemCount > 0 ? `${row.itemCount} ${row.itemCount === 1 ? 'item' : 'items'} · ` : ''}{kesWords(row.totalCents)} · {agoWords(row.whenIso)}
@@ -101,9 +111,19 @@ function Row({ row }) {
       )}
       {row.state === 'paid' && (
         <>
+          {/* (Delivery tracker) the small progress bar, and the delivery fee once the shop has set it */}
+          <div className="mt-2"><MiniProgress status={row.orderStatus || 'paid'} /></div>
+          {Number.isInteger(row.deliveryFeeCents) && (
+            <p className="mt-1 text-xs text-slate-600">Delivery fee: <span className="font-semibold">{formatKes(row.deliveryFeeCents)}</span> (pay it to the shop)</p>
+          )}
           {row.receipt && <p className="mt-1 text-xs text-slate-500">M-Pesa receipt {row.receipt}</p>}
           {/* (Shop profile) how to reach the shop, once paid (draws nothing when the shop shared none) */}
-          <ShopContactCard contacts={row.contacts} shopName={row.shopName || row.slug} />
+          {/* (Delivery tracker) while the order is still only Paid, the card tells the shopper to arrange delivery */}
+          <ShopContactCard
+            contacts={row.contacts}
+            shopName={row.shopName || row.slug}
+            heading={(row.orderStatus || 'paid') === 'paid' ? `Contact ${row.shopName || row.slug} to arrange delivery` : undefined}
+          />
           {row.needsDelivery ? (
             <Link href="/thanks" className="mt-3 block rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-orange-dark">
               Add delivery details
@@ -119,6 +139,10 @@ function Row({ row }) {
 
 export default function MyOrdersView() {
   const { ready, rows, waitingCount, checking, refresh } = useMyOrders();
+  // (Delivery tracker) the same rows with each paid order's delivery step from the shop (fails soft to "Paid")
+  const fresh = useOrderProgress(rows);
+  // Three sections: payments that need attention, awaiting delivery, delivered
+  const { attention, awaiting, delivered } = groupOrderRows(fresh);
 
   if (!ready) return <p className="py-10 text-center text-sm text-slate-500">Looking for your orders…</p>;
 
@@ -144,9 +168,28 @@ export default function MyOrdersView() {
           <button type="button" onClick={refresh} disabled={checking} className="text-orange-700 hover:underline disabled:opacity-50">Check now</button>
         </p>
       )}
-      <div className="grid gap-3 md:grid-cols-2">
-        {rows.map((r) => <Row key={r.orderId} row={r} />)}
-      </div>
+      {/* (Delivery tracker) waiting or failed payments stay on top, exactly as before */}
+      {attention.length > 0 && (
+        <div className="grid gap-3 md:grid-cols-2">
+          {attention.map((r) => <Row key={r.orderId} row={r} />)}
+        </div>
+      )}
+      {awaiting.length > 0 && (
+        <section className={attention.length > 0 ? 'mt-6' : ''}>
+          <h2 className="mb-2 text-sm font-semibold text-brand-navy">Awaiting delivery ({awaiting.length})</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {awaiting.map((r) => <Row key={r.orderId} row={r} />)}
+          </div>
+        </section>
+      )}
+      {delivered.length > 0 && (
+        <section className="mt-6">
+          <h2 className="mb-2 text-sm font-semibold text-brand-navy">Delivered ({delivered.length})</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {delivered.map((r) => <Row key={r.orderId} row={r} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

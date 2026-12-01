@@ -99,3 +99,11 @@ The order card is also exported as `OrderRow` so the shop's own orders page show
 ## ADDED (shop profile)
 
 A paid order shows the [ShopContactCard](../shop/ShopContactCard.md) when the shop shared contacts.
+
+## ADDED (Delivery tracker)
+
+- Paid orders show a status pill (Paid, Packed, Sent, Delivered), a mini progress bar and "Delivery fee: KES x" when the shop set one. Statuses come from `useOrderProgress(rows)`.
+- The page now has sections: waiting/failed payments on top (unchanged), "Awaiting delivery (n)", "Delivered (n)", built by `groupOrderRows`.
+- While an order is only Paid, the contact card is titled "Contact <shop> to arrange delivery".
+- If the shop cannot be reached, orders keep showing the stored "Paid". Nothing else removed.
+See [OrderTracker.md](OrderTracker.md), [useOrderProgress.md](../../hooks/useOrderProgress.md), [orderProgress.md](../../lib/orderProgress.md).
