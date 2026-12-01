@@ -175,3 +175,10 @@ if (!nextStatus || !Object.hasOwn(STATUS_TRANSITIONS, nextStatus)) {
 **Danger.** Both tables are covered by the `tenant_isolation` lock because the query runs inside `withTenant`. Never run it on the bare pool: the join would then be the one place another shop's customer names could leak.
 
 **Tests.** `tests/orders.list.test.js` (8 checks): newest first, paging by 1, 2 and 3 loses and repeats nothing, customer fields present, bad cursor gives 400, limit is capped, and shop B never sees shop A's orders. Guide: `docs/tests/orders.list.test.md`.
+
+## ADDED (order delivery steps)
+
+- One line changed in the status rules: `packed` may now go straight to `delivered` (`['sent', 'delivered', 'cancelled']`), for a customer who collects the parcel from the shop. `paid` to `delivered` is still refused (409): the shop must pack first.
+- Real life: the customer walks in and takes the bag. Nothing is "sent".
+- The owner's one-order screen and the delivery fee live in [orderDelivery.controller.js](orderDelivery.controller.md); this file still owns the list and every status change.
+- When something goes wrong: a collect button answering 409 means the order is still `paid` (pack it first). Proved by `tests/orderDelivery.routes.test.js` tests 11 to 13.

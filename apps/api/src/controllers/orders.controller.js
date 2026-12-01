@@ -29,7 +29,9 @@ import { CURSOR_TS_SQL, decodeCursor, encodeCursor } from '../utils/keysetCursor
 const STATUS_TRANSITIONS = {
   created:   ['paid', 'cancelled'],
   paid:      ['packed', 'cancelled'],
-  packed:    ['sent', 'cancelled'],
+  // (Week 30 Day 3) 'delivered' is allowed straight from 'packed' for a customer who COLLECTS the parcel from the shop
+  // (nothing is sent). Real life: the customer walks in and takes the bag. Paid -> delivered is still refused: the shop must pack first.
+  packed:    ['sent', 'delivered', 'cancelled'],
   sent:      ['delivered', 'cancelled'],
   delivered: [],           // terminal state — no further moves
   cancelled: [],           // terminal state — no further moves
