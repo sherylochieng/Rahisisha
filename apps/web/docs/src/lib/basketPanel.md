@@ -46,3 +46,7 @@ A separate small file (not inside `cart.js`): `cart.js` holds the basket DATA ru
 
 ## PIECE BY PIECE (real life: the order slip)
 `lineTotalCents` is "2 dresses x 2,500 = 5,000". `itemsLabel` is "1 item" or "3 items" on the slip. `lineName` is "dress, M". `minusAction` is "take one away, or take the line off if it is the last one". `plusDisabled` is "that is all I can pack".
+
+## ADDED IN THE SINGLE-SHOP FLOW (Batch 1)
+
+New exports, nothing removed: `FOLD_AFTER` (3), `visibleLines`, `hiddenCount`, `foldLabel` (the "Show N more items" fold), `shouldPulse` (flash only when the count goes up from a known number) and `productCountNote` ("2 in your basket"). Tested in [basketFold.test.mjs](../../../tests/basketFold.test.mjs).
