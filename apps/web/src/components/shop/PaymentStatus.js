@@ -120,7 +120,9 @@ import { useCart } from './CartProvider';
 // (Week 30 Day 3, paid orders) the next shop to pay / the thank-you link, the shopper's own receipt list, the shop's saved name
 import NextToPay from './NextToPay';
 import { shopNameFor } from '../../lib/baskets';
-import { announcePaidOrdersChanged, recordPaidOrder } from '../../lib/paidOrders';
+import { announcePaidOrdersChanged, markDeliverySaved, recordPaidOrder } from '../../lib/paidOrders';
+// (Delivery pop-up) remember the last delivery place on this phone
+import { saveLastPlace } from '../../lib/deliveryPlace';
 // (Shop profile) after paying, how to reach the shop
 import ShopContactCard from './ShopContactCard';
 // (Delivery tracker) the four-step tracker + "What happens next", and the optional number for delivery
@@ -658,6 +660,15 @@ function PaidView({ slug, order }) {
       return;
     }
     setSaved(true);
+    // (Delivery pop-up) tick this order on the phone, so the orders page stops saying "Add delivery details",
+    // and remember the place for next time. Both fail soft if storage is blocked.
+    try {
+      markDeliverySaved(window.localStorage, [order.orderId]);
+      saveLastPlace(window.localStorage, text);
+      announcePaidOrdersChanged();
+    } catch {
+      // storage blocked: the receipt itself is already saved on the shop's side
+    }
   }
 
   return (

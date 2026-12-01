@@ -175,3 +175,7 @@ Only the PAID screen (PaidView) changed, and only by additions. The waiting, fai
 - After the shop's contact card: `<DeliveryNumberBox slug order />` (optional number for delivery). See [DeliveryNumberBox.md](DeliveryNumberBox.md).
 - Everything that was already there (items, M-Pesa receipt, next to pay, contact card, "Where should we deliver?", back to the shop) stays.
 - When something goes wrong: if the tracker or number box is missing, check the imports at the top of PaymentStatus.js and that `order.orderStatus` comes from the API.
+
+## ADDED (Delivery pop-up bug fix)
+
+When the delivery note is saved from the receipt, the order is now also ticked on the phone (`markDeliverySaved`) and the place is remembered for "Use my last place" ([deliveryPlace.md](../../lib/deliveryPlace.md)). Before this, only the Thanks page ticked the order, so the orders page kept saying "Add delivery details". Wrapped in try/catch so blocked storage cannot break the receipt.
