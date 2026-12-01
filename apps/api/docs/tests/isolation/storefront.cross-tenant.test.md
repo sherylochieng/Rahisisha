@@ -122,3 +122,7 @@ The agreed list of public product fields grew from five to seven: `stock_label` 
 ## UPDATED (shop profile)
 
 Test 1 expects the public shop card to carry the four new public text fields (all null for a new shop).
+
+## ADDED (public contacts)
+
+The expected shop card now includes `contacts: null` (a shop with no numbers filled in).
