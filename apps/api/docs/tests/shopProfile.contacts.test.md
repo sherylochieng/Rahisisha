@@ -46,3 +46,7 @@ Copy for any new profile boxes.
 ## IF YOU ONLY READ THIS PART
 
 Fix the named box in shopProfile.controller.js (rules) or shopProfile.service.js (saving).
+
+## ADDED (at least one number)
+
+Test 5 now also sends a WhatsApp number (so clearing the call number leaves the shop reachable). New tests 6 to 8: a save leaving both numbers empty is refused (400, `details.numbers`) and changes nothing; clearing one box keeps the other and clearing the last is refused; a save that does not mention the numbers is never blocked.

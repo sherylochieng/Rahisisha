@@ -71,8 +71,33 @@ describe('shop profile: contacts, delivery note, About and hours', () => {
 
   // REAL LIFE: emptying a box means "nothing written", not an empty string.
   test('5. empty text clears a new box', async () => {
-    const res = await put({ deliveryNote: '', callNumber: '' });
+    // (UPDATED, at least one number) a WhatsApp number is sent too, so clearing the call number leaves the shop reachable
+    const res = await put({ deliveryNote: '', callNumber: '', whatsappNumber: '0711 000 001' });
     expect(res.body.data.delivery_note).toBeNull();
     expect(res.body.data.call_number).toBeNull();
+  });
+
+  // REAL LIFE: a shop must be reachable: a save that leaves BOTH numbers empty is refused, with a clear message.
+  test('6. a save that leaves both numbers empty is refused', async () => {
+    await put({ whatsappNumber: '0711 000 001', callNumber: '' });
+    const res = await put({ whatsappNumber: '', callNumber: '' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.numbers).toMatch(/WhatsApp number or a call number/);
+    // nothing was changed
+    expect((await get()).body.data.whatsapp_number).toBe('254711000001');
+  });
+
+  // REAL LIFE: clearing one number is fine while the other stays (also when only one box is sent).
+  test('7. one number is enough, and clearing only one box keeps the other', async () => {
+    await put({ whatsappNumber: '0711 000 001', callNumber: '0722 000 002' });
+    expect((await put({ callNumber: '' })).status).toBe(200);
+    const res = await put({ whatsappNumber: '' });
+    expect(res.status).toBe(400); // the call box is already empty, so this would leave none
+  });
+
+  // REAL LIFE: older flows that do not touch the numbers (a town-only update) keep working.
+  test('8. a save that does not mention the numbers is never blocked by the rule', async () => {
+    const res = await put({ town: 'Kitengela' });
+    expect(res.status).toBe(200);
   });
 });
