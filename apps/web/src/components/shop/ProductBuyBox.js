@@ -102,6 +102,7 @@ import BasketPanel from './BasketPanel';
 import StockBadge from '../shared/StockBadge';
 import { formatKes } from '../../lib/format';
 import { addItem, hasLine, quantityOf, saveCart } from '../../lib/cart';
+import { minusAction, plusDisabled, productCountNote } from '../../lib/basketPanel';
 import {
   basketProduct,
   buyState,
@@ -116,7 +117,7 @@ import {
 
 export default function ProductBuyBox({ slug, product }) {
   const router = useRouter();
-  const { items, add } = useCart();
+  const { items, add, setQty, remove } = useCart();
 
   // The shopper's choices: which size, and what to tell them.
   const [chosenId, setChosenId] = useState(null);
@@ -138,6 +139,9 @@ export default function ProductBuyBox({ slug, product }) {
 
   // How many of THIS item (in this size) are already in the basket.
   const inBasket = quantityOf(items, product.id, chosen ? chosen.id : null);
+  // (Batch 1) The basket line for the chosen size: the stepper edits this one.
+  const thisVariantId = chosen ? chosen.id : null;
+  const thisLine = items.find((l) => l.productId === product.id && (l.variantId ?? null) === thisVariantId);
 
   // Touching a size: remember it and clear any old sentence.
   function choose(id) {
@@ -240,19 +244,8 @@ export default function ProductBuyBox({ slug, product }) {
         <div aria-live="polite" className="mb-2 min-h-[1.25rem] text-sm">
           {notice ? (
             <p className="font-semibold text-red-700">{notice}</p>
-          ) : inBasket > 0 || justAdded ? (
-            <p className="text-gray-700">
-              {justAdded && <span className="font-semibold text-green-700">Added to basket ✓ </span>}
-              In your basket: <span className="font-semibold">{inBasket}</span>.{' '}
-              <button
-                type="button"
-                onClick={() => setPanelOpen(true)}
-                aria-haspopup="dialog"
-                className="font-semibold text-brand-navy underline"
-              >
-                View basket
-              </button>
-            </p>
+          ) : justAdded ? (
+            <p className="font-semibold text-green-700">Added to basket ✓</p>
           ) : null}
         </div>
 
@@ -262,14 +255,42 @@ export default function ProductBuyBox({ slug, product }) {
           <p className="hidden shrink-0 text-sm font-bold text-brand-navy min-[400px]:block md:hidden">
             {formatKes(priceFor(product, chosen))}
           </p>
-          {!soldOut && (
+          {/* (Batch 1) First tap: "Add to basket". After that it becomes a - n + stepper, so the
+              shopper changes the amount here without opening the basket. */}
+          {!soldOut && inBasket === 0 && (
             <button
               type="button"
               onClick={addToBasket}
               className="h-12 flex-1 rounded-lg border-2 border-brand-navy bg-white px-3 text-sm font-semibold text-brand-navy transition hover:bg-gray-50 active:scale-95 sm:text-base"
             >
-              {inBasket > 0 ? 'Add another' : 'Add to basket'}
+              Add to basket
             </button>
+          )}
+          {!soldOut && inBasket > 0 && thisLine && (
+            <div className="flex h-12 flex-1 items-center justify-between rounded-lg border-2 border-brand-navy bg-white">
+              <button
+                type="button"
+                aria-label={minusAction(thisLine) === 'remove' ? 'Remove from basket' : 'Remove one'}
+                onClick={() =>
+                  minusAction(thisLine) === 'remove'
+                    ? remove(product.id, thisVariantId)
+                    : setQty(product.id, thisLine.quantity - 1, thisVariantId)
+                }
+                className="h-full w-12 rounded-l-md text-xl font-bold text-brand-navy hover:bg-gray-100 active:scale-95"
+              >
+                −
+              </button>
+              <span className="text-base font-bold text-brand-navy" aria-live="polite">{thisLine.quantity}</span>
+              <button
+                type="button"
+                aria-label="Add one more"
+                disabled={plusDisabled(thisLine)}
+                onClick={() => setQty(product.id, thisLine.quantity + 1, thisVariantId)}
+                className="h-full w-12 rounded-r-md text-xl font-bold text-brand-navy hover:bg-gray-100 active:scale-95 disabled:cursor-not-allowed disabled:text-gray-300"
+              >
+                +
+              </button>
+            </div>
           )}
           <button
             type="button"
@@ -280,6 +301,19 @@ export default function ProductBuyBox({ slug, product }) {
             {soldOut ? 'Sold out' : 'Buy now'}
           </button>
         </div>
+
+        {/* (Batch 1) Bold "View basket" with this product's count under it; opens the pop-up. */}
+        {inBasket > 0 && (
+          <button
+            type="button"
+            onClick={() => setPanelOpen(true)}
+            aria-haspopup="dialog"
+            className="mt-2 w-full rounded-lg py-1 text-center transition hover:bg-gray-100 active:scale-95"
+          >
+            <span className="block text-sm font-bold text-brand-navy underline">View basket</span>
+            <span className="block text-xs text-gray-600">{productCountNote(inBasket)}</span>
+          </button>
+        )}
       </div>
 
       {/* The basket panel, opened by "View basket". */}
