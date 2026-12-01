@@ -162,10 +162,19 @@ CREATE TABLE IF NOT EXISTS brand_profiles (
   town            TEXT,                   -- "Kitengela" (max 60)
   short_description TEXT,                 -- one line under the shop name (max 160)
   list_in_marketplace BOOLEAN NOT NULL DEFAULT FALSE,  -- owner's yes to the marketplace
+  -- Week 30 Day 3, shop profile (migration 039): contacts shown after payment, delivery rules, longer About
+  call_number     TEXT,                   -- the shop's phone, shown only to someone who has paid
+  delivery_note   TEXT,                   -- "We deliver in Nairobi in 1 to 2 days" (max 300)
+  about           TEXT,                   -- longer About text for the About tab (max 1000)
+  show_contacts   BOOLEAN NOT NULL DEFAULT TRUE,  -- owner's yes to showing contacts after payment
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT brand_profiles_town_len_chk CHECK (town IS NULL OR char_length(town) <= 60),
-  CONSTRAINT brand_profiles_desc_len_chk CHECK (short_description IS NULL OR char_length(short_description) <= 160)
+  CONSTRAINT brand_profiles_desc_len_chk CHECK (short_description IS NULL OR char_length(short_description) <= 160),
+  CONSTRAINT brand_profiles_call_len_chk CHECK (call_number IS NULL OR char_length(call_number) <= 20),
+  CONSTRAINT brand_profiles_dnote_len_chk CHECK (delivery_note IS NULL OR char_length(delivery_note) <= 300),
+  CONSTRAINT brand_profiles_about_len_chk CHECK (about IS NULL OR char_length(about) <= 1000),
+  CONSTRAINT brand_profiles_hours_len_chk CHECK (working_hours IS NULL OR char_length(working_hours) <= 120)
 );
 
 CREATE INDEX brand_profiles_tenant_idx ON brand_profiles (tenant_id);
