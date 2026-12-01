@@ -91,6 +91,8 @@ import { photoUrl } from '../../../../../lib/photoUrl';
 import { shopHref } from '../../../../../lib/shopHref';
 import { CartProvider } from '../../../../../components/shop/CartProvider';
 import BasketLink from '../../../../../components/shop/BasketLink';
+import OrdersLink from '../../../../../components/shop/OrdersLink';
+import ShopFooter from '../../../../../components/shop/ShopFooter';
 import ProductGallery from '../../../../../components/shop/ProductGallery';
 import ProductBuyBox from '../../../../../components/shop/ProductBuyBox';
 
@@ -136,7 +138,8 @@ export default async function ProductPage({ params }) {
             >
               {shop.name}
             </Link>
-            <BasketLink slug={slug} />
+            {/* (Batch 1) Orders replaces the Basket chip; the basket opens from "View basket" below. */}
+            <OrdersLink slug={slug} />
           </div>
         </header>
 
@@ -179,7 +182,7 @@ export default async function ProductPage({ params }) {
           </div>
         </main>
 
-        <footer className="py-6 text-center text-xs text-gray-400">Powered by Rahisisha Biashara</footer>
+        <ShopFooter clearBar="mobile" />
 
         {/* No BasketBar here on purpose: this page has its own bar at the bottom (Add to basket
             and Buy now, inside ProductBuyBox). Two bars would sit on top of each other. The

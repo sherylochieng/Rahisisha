@@ -175,6 +175,8 @@ import EmptyState from '../../../components/shared/EmptyState';
 import { CartProvider } from '../../../components/shop/CartProvider';
 import BasketBar from '../../../components/shop/BasketBar';
 import BasketLink from '../../../components/shop/BasketLink';
+import OrdersLink from '../../../components/shop/OrdersLink';
+import ShopFooter from '../../../components/shop/ShopFooter';
 // (Week 30 Day 3, baskets) "You also have items from N other shops" reminder
 import OtherBasketsNote from '../../../components/shop/OtherBasketsNote';
 // (Week 30 Day 3, Batch 4c-4a) stock tags and size chips (labels only, from the API)
@@ -245,7 +247,8 @@ export default async function ShopPage({ params, searchParams }) {
             {shop.description && <p className="mt-0.5 max-w-xl text-sm text-gray-300">{shop.description}</p>}
           </div>
           {/* (Week 30) The Basket chip. Shows only when the basket has items. */}
-          <BasketLink slug={slug} />
+          {/* (Batch 1) The header holds Orders; the basket lives in the bar at the bottom. BasketLink is kept as a file but no longer drawn. */}
+          <OrdersLink slug={slug} />
         </div>
       </header>
 
@@ -354,9 +357,8 @@ export default async function ShopPage({ params, searchParams }) {
         )}
       </main>
 
-      <footer className="py-6 text-center text-xs text-gray-400">
-        Powered by Rahisisha Biashara
-      </footer>
+      {/* (single-shop flow) readable footer with "Open your own shop"; clears the basket bar */}
+      <ShopFooter />
 
       {/* (Week 30) The bar at the bottom: count, total and Checkout.
           It shows nothing while the basket is empty. */}
