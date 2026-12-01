@@ -68,3 +68,8 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 - Nine tests, all pure: no browser, no network.
 - Timing tests protect shoppers from being stuck; wording tests protect them from fear.
 - A pass here never proves money moved. The API tests prove that.
+
+## ADDED (Payment speed)
+
+Five new tests: the quiet-check numbers (15, every 10, never faster than the server's 5-second limit, before the 75-second check), `elapsedSeconds` (real seconds, never negative, odd input gives 0), `quietCheckDue` (nothing before 15, then yes; repeats only every 10; stops at 75 where the older check takes over; NaN is safe).
+When one fails: read its REAL LIFE line. A failure on "stays at least 5 seconds apart" means someone shortened the gap below the server's limit, which would make checks refused.

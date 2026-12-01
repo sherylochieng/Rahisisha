@@ -45,6 +45,10 @@ import {
   formatCountdown,
   shouldAutoCheck,
   describePayError,
+  QUIET_CHECK_FIRST_SECONDS,
+  QUIET_CHECK_EVERY_SECONDS,
+  elapsedSeconds,
+  quietCheckDue,
 } from '../src/lib/paymentWait.js';
 
 // REAL LIFE: if the numbers drift apart (auto check earlier than the prompt's life), we would ask M-Pesa while a prompt is still
@@ -127,4 +131,48 @@ test('describePayError: unknown codes use the message; no message gives a safe d
   assert.equal(describePayError({}).kind, 'error');
   assert.match(describePayError(null).text, /try again/i);
   assert.match(describePayError(undefined).text, /try again/i);
+});
+
+// ── (Payment speed) quiet checks and the real clock ──
+
+// REAL LIFE: the quiet checks must stay inside the server's one-check-per-5-seconds rule and start before the old 75-second check.
+test('quiet check numbers: start early, stay at least 5 seconds apart, finish before the 75-second check', () => {
+  assert.equal(QUIET_CHECK_FIRST_SECONDS, 15);
+  assert.equal(QUIET_CHECK_EVERY_SECONDS, 10);
+  assert.ok(QUIET_CHECK_EVERY_SECONDS >= 5);
+  assert.ok(QUIET_CHECK_FIRST_SECONDS < AUTO_CHECK_AT_SECONDS);
+});
+
+// REAL LIFE: a laptop tab that slept for a minute must still know how long the shopper really waited.
+test('elapsedSeconds: counts real seconds and is never negative or broken by odd input', () => {
+  assert.equal(elapsedSeconds(1000, 61999), 60);
+  assert.equal(elapsedSeconds(1000, 1000), 0);
+  assert.equal(elapsedSeconds(5000, 1000), 0);
+  assert.equal(elapsedSeconds('x', 1000), 0);
+  assert.equal(elapsedSeconds(undefined, undefined), 0);
+});
+
+// REAL LIFE: no quiet check before 15 seconds, so a shopper who is still typing the PIN is not hurried.
+test('quietCheckDue: nothing before the first moment, then yes', () => {
+  assert.equal(quietCheckDue(0, null), false);
+  assert.equal(quietCheckDue(14, null), false);
+  assert.equal(quietCheckDue(15, null), true);
+  assert.equal(quietCheckDue(15, undefined), true);
+});
+
+// REAL LIFE: after one quiet check we wait 10 seconds before the next, so Safaricom and our server are not hammered.
+test('quietCheckDue: repeats only every 10 seconds', () => {
+  assert.equal(quietCheckDue(16, 15), false);
+  assert.equal(quietCheckDue(24, 15), false);
+  assert.equal(quietCheckDue(25, 15), true);
+  assert.equal(quietCheckDue(40, 25), true);
+});
+
+// REAL LIFE: at 75 seconds the older once-only check (which shows its message) takes over, so two checks never collide and
+// the server never answers "too soon".
+test('quietCheckDue: stops where the older automatic check begins', () => {
+  assert.equal(quietCheckDue(74, 64), true);
+  assert.equal(quietCheckDue(75, 65), false);
+  assert.equal(quietCheckDue(200, null), false);
+  assert.equal(quietCheckDue(NaN, null), false);
 });
