@@ -52,3 +52,7 @@ Render it next to the button that opens it and keep `open` in state.
 
 ## PIECE BY PIECE (real life: the counter and the basket)
 `open`/`onClose` is lifting the basket onto the counter and putting it back. The effect is: put your finger on the "Close" tab, listen for Escape, freeze the shop behind, and when it goes back return your finger to where it was. The Tab loop is a ring around the counter. Each line is one line of the slip (item, size, `− 1 +`, Remove, price). The total is the sum at the bottom. Checkout and Keep shopping are "go to the till" and "carry on shopping".
+
+## CHANGED IN THE SINGLE-SHOP FLOW (Batch 1)
+
+The list of lines now comes from the shared [BasketLines](BasketLines.md) component (`foldAfter={null}`, so it shows all lines). Behaviour is the same; the old inline list moved into that file so checkout can reuse it.

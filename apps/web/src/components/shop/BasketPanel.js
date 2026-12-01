@@ -94,15 +94,14 @@ import Link from 'next/link';
 
 import { useCart } from './CartProvider';
 import { formatKes } from '../../lib/format';
-import { lineKey } from '../../lib/cart';
-import { photoUrl } from '../../lib/photoUrl';
-import { itemsLabel, lineName, lineTotalCents, minusAction, plusDisabled } from '../../lib/basketPanel';
+import BasketLines from './BasketLines';
+import { itemsLabel } from '../../lib/basketPanel';
 
 // The things a keyboard can land on, used to keep Tab inside the panel.
 const FOCUSABLE = 'a[href], button:not([disabled])';
 
 export default function BasketPanel({ slug, open, onClose }) {
-  const { ready, items, count, totalCents, setQty, remove } = useCart();
+  const { ready, count, totalCents } = useCart();
 
   // The panel's own box, and the Close button (where focus goes first).
   const panelRef = useRef(null);
@@ -197,77 +196,9 @@ export default function BasketPanel({ slug, open, onClose }) {
         </div>
 
         {/* THE LINES. Scrolls inside the panel when there are many. */}
-        <ul className="flex-1 divide-y divide-gray-100 overflow-y-auto px-4">
-          {items.map((line) => {
-            const name = lineName(line);
-            return (
-              <li key={lineKey(line.productId, line.variantId)} className="flex items-center gap-3 py-3">
-                {/* The photo (small copy), or a letter tile when there is none. */}
-                {line.imageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={photoUrl(line.imageUrl, 'thumb')}
-                    alt=""
-                    className="h-12 w-12 shrink-0 rounded bg-gray-50 object-contain"
-                  />
-                ) : (
-                  <div
-                    aria-hidden="true"
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-brand-cream font-display text-lg font-bold text-brand-orange"
-                  >
-                    {line.name.trim().charAt(0).toUpperCase()}
-                  </div>
-                )}
-
-                {/* Name (with size), then the - qty + control. */}
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-semibold text-brand-navy">{name}</p>
-                  <div className="mt-1 inline-flex items-center rounded-lg border border-brand-navy">
-                    <button
-                      type="button"
-                      aria-label={
-                        minusAction(line) === 'remove' ? `Remove ${name}` : `Remove one ${name}`
-                      }
-                      onClick={() =>
-                        minusAction(line) === 'remove'
-                          ? remove(line.productId, line.variantId ?? null)
-                          : setQty(line.productId, line.quantity - 1, line.variantId ?? null)
-                      }
-                      className="h-8 w-8 rounded-l-lg text-base font-bold text-brand-navy hover:bg-gray-100 active:scale-95"
-                    >
-                      −
-                    </button>
-                    <span className="min-w-[2rem] text-center text-sm font-semibold text-brand-navy" aria-live="polite">
-                      {line.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={`Add one more ${name}`}
-                      disabled={plusDisabled(line)}
-                      onClick={() => setQty(line.productId, line.quantity + 1, line.variantId ?? null)}
-                      className="h-8 w-8 rounded-r-lg text-base font-bold text-brand-navy hover:bg-gray-100 active:scale-95 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-
-                {/* Line total, and a plain Remove for anyone who does not trust "-". */}
-                <div className="text-right">
-                  <p className="text-sm font-semibold text-brand-navy">{formatKes(lineTotalCents(line))}</p>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${name} from basket`}
-                    onClick={() => remove(line.productId, line.variantId ?? null)}
-                    className="mt-1 text-xs text-red-700 underline hover:text-red-900"
-                  >
-                    Remove
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        {/* (Batch 1) The lines now come from the shared BasketLines component, the same one the
+            checkout page uses (DRY). foldAfter={null}: the pop-up always shows every line. */}
+        <BasketLines foldAfter={null} className="flex-1 overflow-y-auto px-4" />
 
         {/* THE TOTAL AND THE TWO BUTTONS, the same size. */}
         <div className="border-t border-gray-100 px-4 pb-4 pt-3">
