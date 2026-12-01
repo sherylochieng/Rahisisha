@@ -177,3 +177,38 @@ export function describePayError(error) {
   if (message) return { kind: 'error', text: message };
   return { kind: 'error', text: 'Something went wrong. Please try again in a moment.' };
 }
+
+// =============================================================================
+// (Payment speed) QUIET CHECKS AND THE REAL CLOCK
+// =============================================================================
+// Why: the screen used to ask M-Pesa for the answer only once, at 75 seconds, and it counted seconds by counting timer ticks. A
+// hidden tab (you are on your phone typing the PIN) slows its timers, so both the answer and the clock ran late and the shopper
+// stared at a spinner. These rules fix that without changing how the screen looks.
+
+// From this many seconds, the screen starts asking M-Pesa quietly by itself (the shopper sees nothing, only the result).
+// Real life: after 15 seconds the cashier already phones the bank to ask "did it go through?".
+export const QUIET_CHECK_FIRST_SECONDS = 15;
+
+// Then it asks again this often. The server allows one check per order every 5 seconds and Safaricom has its own limits, so 10
+// keeps a safe margin while still answering within about 10 seconds of Safaricom knowing.
+export const QUIET_CHECK_EVERY_SECONDS = 10;
+
+// elapsedSeconds(startMs, nowMs) -> whole seconds between two clock readings (never below 0).
+// What: the waiting time measured from the real clock, so it stays right even when the tab was asleep.
+// Example: elapsedSeconds(1000, 61999) -> 60; elapsedSeconds(5000, 1000) -> 0; elapsedSeconds('x', 1000) -> 0.
+export function elapsedSeconds(startMs, nowMs) {
+  if (!Number.isFinite(startMs) || !Number.isFinite(nowMs)) return 0;
+  return Math.max(0, Math.floor((nowMs - startMs) / 1000));
+}
+
+// quietCheckDue(sec, lastAtSec) -> true when the screen should ask M-Pesa quietly right now.
+// What: true from QUIET_CHECK_FIRST_SECONDS, then every QUIET_CHECK_EVERY_SECONDS since the last quiet check, and never from
+//   AUTO_CHECK_AT_SECONDS on (the older once-only check, which shows its message, takes over there so the two never collide).
+//   lastAtSec is the second of the last quiet check, or null if there was none yet for this prompt.
+// Example: quietCheckDue(14, null) -> false; (15, null) -> true; (20, 15) -> false; (25, 15) -> true; (75, 65) -> false.
+export function quietCheckDue(sec, lastAtSec) {
+  const s = toSeconds(sec);
+  if (s < QUIET_CHECK_FIRST_SECONDS || s >= AUTO_CHECK_AT_SECONDS) return false;
+  if (lastAtSec === null || lastAtSec === undefined) return true;
+  return s - toSeconds(lastAtSec) >= QUIET_CHECK_EVERY_SECONDS;
+}

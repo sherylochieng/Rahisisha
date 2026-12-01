@@ -184,3 +184,14 @@ Help box missing: the screen clock is not counting (check the waiting clock effe
 - The shopper's way out is "send to a different number" for the SAME order. There is no fake "Cancel": Safaricom cannot cancel a prompt that is already on a phone.
 - The SERVER, not this file, refuses a second prompt while the first may be paid. This file only explains that refusal kindly.
 - To change a timing, change it here and in the matching test, nowhere else.
+
+## ADDED (Payment speed: quiet checks and the real clock)
+
+Why: on a laptop the shopper picks up the phone to enter the PIN, so the laptop tab is hidden. A hidden tab slows its timers, which made the answer and the waiting clock run late, and the spinner kept spinning until the shopper pressed the check button.
+
+New pieces (the older rules above are unchanged):
+- `QUIET_CHECK_FIRST_SECONDS = 15` and `QUIET_CHECK_EVERY_SECONDS = 10`: from 15 seconds the screen asks M-Pesa quietly, then every 10 seconds. The server allows one check per order every 5 seconds, so 10 keeps a safe margin.
+- `elapsedSeconds(startMs, nowMs)`: whole seconds from the real clock (never below 0, odd input gives 0). Example: `elapsedSeconds(1000, 61999)` is 60.
+- `quietCheckDue(sec, lastAtSec)`: true from 15 seconds and every 10 seconds after the last quiet check, never from `AUTO_CHECK_AT_SECONDS` (75) on, so the older once-only check takes over there and two checks never collide.
+
+When something goes wrong: if the server answers "wait a few seconds", two checks landed within 5 seconds; keep `QUIET_CHECK_EVERY_SECONDS` at 5 or more. The older 75-second rule, the countdown and the help moment are untouched.
