@@ -54,3 +54,7 @@ Additive change to `payCheckoutOrder`; nothing was removed.
 - **Why "or use a different number":** the limit is per NUMBER (3 prompts in 10 minutes), so another number is a fair way out. The payment screen offers it ([ChangeNumberForm](../../../../web/docs/src/components/shop/ChangeNumberForm.md)).
 - **Unchanged and now tested:** the same order can be paid to a different number after a failed try (isolation test 20), and a prompt to another number is refused with `409 payment_in_progress` while the first may still be paid (isolation test 21). That refusal is what makes the "different number" button safe.
 - **Where to look when it fails:** `tests/isolation/checkout.cross-tenant.test.js` checks 7, 20 and 21.
+
+## ADDED (shop profile)
+
+The order status answer carries `shopContacts`: the shop's numbers and delivery rules, **only when the payment is paid** (and the owner allows it). Unpaid or failed orders get null.

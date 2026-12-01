@@ -230,6 +230,7 @@ import {
 } from '../services/stockReservation.service.js';
 // Which door the order came through ('shop' unless a route sets another).
 import { normalizeOrderSource } from '../utils/orderSource.js';
+import { readContacts } from '../services/shopProfile.service.js';
 
 // ── SETTINGS ─────────────────────────────────────────────────────────────────
 
@@ -632,6 +633,9 @@ async function loadOrderStatus(db, orderId) {
     })),
     payment,
     deliveryNote: order.note,
+    // (shop profile) the shop's phone numbers and delivery rules, ONLY once this order is paid.
+    // Unpaid or failed orders get null, so a stranger with an order number learns nothing.
+    shopContacts: payment.status === 'paid' ? await readContacts(db) : null,
   };
 }
 
