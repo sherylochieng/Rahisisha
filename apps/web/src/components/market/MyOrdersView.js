@@ -106,7 +106,7 @@ function Row({ row }) {
               Add delivery details
             </Link>
           ) : (
-            <p className="mt-2 text-xs text-green-800"><i className="ti ti-check" aria-hidden="true" /> Delivery details sent to the shop</p>
+            <p className="mt-2 text-xs text-green-800"><span aria-hidden="true">✓</span> Delivery details sent to the shop</p>
           )}
         </>
       )}
@@ -147,3 +147,6 @@ export default function MyOrdersView() {
     </div>
   );
 }
+
+// (Single-shop flow) The shop's own orders page draws the very same card.
+export { Row as OrderRow };
