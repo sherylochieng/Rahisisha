@@ -94,6 +94,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 
 import { useCart } from './CartProvider';
+import BasketLines from './BasketLines';
+import { FOLD_AFTER } from '../../lib/basketPanel';
 import { formatKes } from '../../lib/format';
 import { loadCustomer, saveCustomer, toCheckoutItems, lineKey } from '../../lib/cart';
 import { createOrder, startPayment } from '../../lib/checkoutApi';
@@ -163,7 +165,7 @@ export default function CheckoutForm({ slug, onStarted }) {
           href={`/shop/${slug}`}
           className="mt-4 inline-block rounded-lg bg-brand-orange px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-orange-dark"
         >
-          Back to the shop
+          Keep shopping
         </Link>
       </div>
     );
@@ -239,58 +241,25 @@ export default function CheckoutForm({ slug, onStarted }) {
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-brand-navy">Your order</h2>
           {/* To change the basket, go back to the shop. */}
-          <Link href={`/shop/${slug}`} className="text-sm text-gray-600 underline hover:text-brand-navy">
-            Change
-          </Link>
+          {/* (Batch 1) The old "Change" link is gone: the lines below are editable right here. */}
         </div>
 
-        <ul className="mt-3 divide-y divide-gray-100">
-          {items.map((line) => (
-            <li key={lineKey(line.productId, line.variantId)} className="flex items-center gap-3 py-3">
-              {/* (Feature 3b) key = product + size, so "dress M" and "dress L" are two rows */}
-              {/* The product's photo, or a letter tile if it has none. */}
-              {line.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={line.imageUrl}
-                  alt=""
-                  className="h-12 w-12 shrink-0 rounded bg-gray-50 object-contain"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded bg-brand-cream font-display text-lg font-bold text-brand-orange"
-                >
-                  {line.name.trim().charAt(0).toUpperCase()}
-                </div>
-              )}
-              {/* Name and "2 × KES 80.00". */}
-              <div className="min-w-0 flex-1">
-                <p className="break-words text-sm font-semibold text-brand-navy">{line.name}</p>
-                {/* (Feature 3b) the chosen size, when there is one */}
-                {line.variantLabel && <p className="text-xs text-gray-500">{line.variantLabel}</p>}
-                <p className="text-xs text-gray-500">
-                  {line.quantity} × {formatKes(line.priceCents)}
-                </p>
-              </div>
-              {/* The line total. */}
-              <p className="text-sm font-semibold text-brand-navy">
-                {formatKes(line.priceCents * line.quantity)}
-              </p>
-            </li>
-          ))}
-        </ul>
+        {/* (Batch 1) The lines are editable here (- n +, Remove) and fold after 3 behind
+            "Show N more items". The server re-prices when you press Pay, so edits are safe. */}
+        <BasketLines foldAfter={FOLD_AFTER} className="mt-2" />
 
         {/* The total, big and clear. */}
         <div className="mt-2 flex items-center justify-between border-t border-gray-200 pt-3">
           <span className="text-sm text-gray-600">Total</span>
           <span className="text-xl font-bold text-brand-navy">{formatKes(totalCents)}</span>
         </div>
+        {/* (Batch 1) Said before paying, so nobody is surprised afterwards. */}
+        <p className="mt-2 text-xs text-gray-500">Delivery is arranged with the shop after you pay.</p>
       </section>
 
       {/* ── 2. YOUR DETAILS: only a name and an M-Pesa number ── */}
       <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
-        <h2 className="text-base font-semibold text-brand-navy">Your details</h2>
+        <h2 className="text-base font-semibold text-brand-navy">Pay with M-Pesa</h2>
 
         {/* The name box. */}
         <div>
@@ -339,7 +308,7 @@ export default function CheckoutForm({ slug, onStarted }) {
             </p>
           ) : (
             <p id="checkout-phone-help" className="mt-1 text-xs text-gray-500">
-              We will send the M-Pesa request to this number.
+              We'll send an M-Pesa request to this number. Enter your PIN on your phone to pay.
             </p>
           )}
         </div>
@@ -367,17 +336,24 @@ export default function CheckoutForm({ slug, onStarted }) {
         </div>
       )}
 
-      {/* ── 3. THE PAY BUTTON: says the amount, blocks double taps ── */}
-      <button
-        type="submit"
-        disabled={busy}
-        className="h-14 w-full rounded-lg bg-brand-orange text-base font-bold text-white transition hover:bg-brand-orange-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+      {/* (Batch 1) room so the sticky bar never covers the last field */}
+      <div aria-hidden="true" className="h-20" />
+
+      {/* ── 3. THE STICKY PAY BAR: always in thumb reach, says the amount, blocks double taps ── */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
       >
-        {busy ? 'Sending M-Pesa request…' : `Pay ${formatKes(totalCents)} with M-Pesa`}
-      </button>
-      <p className="text-center text-xs text-gray-500">
-        You will get an M-Pesa message on your phone. Enter your PIN to pay.
-      </p>
+        <div className="mx-auto max-w-lg">
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-14 w-full rounded-lg bg-brand-orange text-base font-bold text-white transition hover:bg-brand-orange-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {busy ? 'Sending M-Pesa request…' : `Pay ${formatKes(totalCents)} with M-Pesa`}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }

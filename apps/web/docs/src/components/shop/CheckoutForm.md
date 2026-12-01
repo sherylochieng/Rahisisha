@@ -114,3 +114,7 @@ When the API refuses Pay with `409 out_of_stock` (Batch 4c-5a), the red box now 
 ## ADDED IN FEATURE 3b: ONE ROW PER SIZE
 
 In the "Your order" list: the row key is now `lineKey(line.productId, line.variantId)` (so "dress M" and "dress L" are two rows, not a clash), and the chosen size is shown under the product name when there is one. The import line gained `lineKey`. Checkout still sends only product and quantity (sizes of one product added together) until the safe-stock feature. Nothing else changed.
+
+## CHANGED IN THE SINGLE-SHOP FLOW (Batch 1)
+
+The order lines are editable here via [BasketLines](BasketLines.md), folded after 3 ("Show N more items"). The old "Change" link is gone. Section renamed "Pay with M-Pesa" with the new helper text, the line "Delivery is arranged with the shop after you pay.", a sticky Pay bar, and "Keep shopping" on the empty basket.
