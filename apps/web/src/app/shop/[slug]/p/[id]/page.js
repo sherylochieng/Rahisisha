@@ -82,6 +82,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import Link from 'next/link';
+import { tidyText } from '../../../../../lib/tidyText';
 import { notFound } from 'next/navigation';
 
 import { fetchStorefrontProduct } from '../../../../../lib/publicApi';
@@ -172,7 +173,8 @@ export default async function ProductPage({ params }) {
                   </summary>
                   {/* whitespace-pre-line keeps the owner's line breaks */}
                   <p className="mt-3 whitespace-pre-line break-words text-sm text-gray-700">
-                    {product.description}
+                    {/* (About and Contact page) shown through tidyText: clean sentences, whatever the owner typed */}
+                    {tidyText(product.description)}
                   </p>
                 </details>
               )}
