@@ -44,3 +44,7 @@ One icon link, same on every shop header, going to /my-orders.
 ## CHANGED (single-shop flow)
 
 It now takes `slug` and leads to `/shop/<slug>/orders` (this shop's own baskets and orders), not the marketplace page. Use `<OrdersLink slug={slug} />`.
+
+## ADDED (shop header)
+
+New prop `variant`. `"stack"` (default) is the icon above the word, as before. `"row"` puts the icon and the word side by side in a bordered button; the shop page uses it under the Share button.

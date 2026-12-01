@@ -25,7 +25,23 @@
 import Link from 'next/link';
 
 // (single-shop flow) `slug` sends the shopper to THIS shop's own orders page, not the marketplace.
-export default function OrdersLink({ slug }) {
+// (shop header) variant="row": the icon and the word side by side in a bordered button, used in the stacked Share / Orders pair.
+export default function OrdersLink({ slug, variant = 'stack' }) {
+  if (variant === 'row') {
+    return (
+      <Link
+        href={`/shop/${slug}/orders`}
+        aria-label="My orders"
+        className="flex min-h-[36px] min-w-[96px] items-center gap-2 rounded-lg border border-white/30 px-3 text-white transition hover:bg-white/10 active:bg-white/20"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 21v-16a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v16l-3 -2l-2 2l-2 -2l-2 2l-2 -2l-3 2" />
+          <path d="M9 7h6m-6 4h6m-2 4h2" />
+        </svg>
+        <span className="text-xs font-semibold">Orders</span>
+      </Link>
+    );
+  }
   return (
     <Link
       href={`/shop/${slug}/orders`}
