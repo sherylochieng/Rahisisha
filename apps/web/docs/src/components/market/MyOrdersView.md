@@ -95,3 +95,7 @@ Thin drawing of the hook's rows. State words come only from the rows; paid order
 ## ADDED IN THE SINGLE-SHOP FLOW
 
 The order card is also exported as `OrderRow` so the shop's own orders page shows the same card ([ShopBagView](../shop/ShopBagView.md)). The small tick next to "Delivery details sent" is now a plain ✓ character, because shop pages do not load the icon font.
+
+## ADDED (shop profile)
+
+A paid order shows the [ShopContactCard](../shop/ShopContactCard.md) when the shop shared contacts.

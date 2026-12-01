@@ -62,6 +62,7 @@
 import Link from 'next/link';
 
 import { useMyOrders } from '../../hooks/useMyOrders';
+import ShopContactCard from '../shop/ShopContactCard';
 import { agoWords } from '../../lib/myOrders';
 import { kesWords } from '../../lib/marketplaceView';
 
@@ -101,6 +102,8 @@ function Row({ row }) {
       {row.state === 'paid' && (
         <>
           {row.receipt && <p className="mt-1 text-xs text-slate-500">M-Pesa receipt {row.receipt}</p>}
+          {/* (Shop profile) how to reach the shop, once paid (draws nothing when the shop shared none) */}
+          <ShopContactCard contacts={row.contacts} shopName={row.shopName || row.slug} />
           {row.needsDelivery ? (
             <Link href="/thanks" className="mt-3 block rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-orange-dark">
               Add delivery details
