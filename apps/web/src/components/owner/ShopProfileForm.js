@@ -92,7 +92,8 @@ import { inputClass, FieldError } from '../shared/formParts';
 
 // The limits (the server enforces the same ones)
 // The same length limits as the server (so the form can warn before sending).
-const LIMITS = { town: 60, description: 160, areas: 300 };
+// (Shop profile) added: about 1000, note 300, hours 120 (the same limits as the API and the database)
+const LIMITS = { town: 60, description: 160, areas: 300, about: 1000, note: 300, hours: 120 };
 
 // profile = the saved card from the page. ?. and ?? below mean "if it is missing, use an empty value".
 export default function ShopProfileForm({ profile }) {
@@ -109,6 +110,10 @@ export default function ShopProfileForm({ profile }) {
 
   // The marketplace switch (starts from the saved choice; a new shop starts OFF)
   const [listed, setListed] = useState(Boolean(profile?.list_in_marketplace));
+
+  // (Shop profile) the longer About text (with a counter) and the contacts-after-payment switch (on unless the owner turned it off)
+  const [about, setAbout] = useState(profile?.about ?? '');
+  const [showContacts, setShowContacts] = useState(profile?.show_contacts !== false);
 
   // The pop-up note ("Changes saved"). Empty = no note. useCallback keeps the same
   // function between renders, so the Toast's timer is not restarted by every keystroke.
@@ -133,6 +138,12 @@ export default function ShopProfileForm({ profile }) {
       whatsappNumber: String(form.get('whatsapp') || '').trim(),
       deliveryAreas: String(form.get('areas') || '').trim(),
       listInMarketplace: listed,
+      // (Shop profile)
+      callNumber: String(form.get('call') || '').trim(),
+      deliveryNote: String(form.get('deliveryNote') || '').trim(),
+      about: about.trim(),
+      workingHours: String(form.get('hours') || '').trim(),
+      showContacts,
     };
 
     // Easy checks here (the server checks again; it is the real guard)
@@ -141,6 +152,14 @@ export default function ShopProfileForm({ profile }) {
     if (body.town.length > LIMITS.town) problems.town = `Keep the town under ${LIMITS.town} letters.`;
     if (body.shortDescription.length > LIMITS.description) problems.description = `Keep it under ${LIMITS.description} letters.`;
     if (body.deliveryAreas.length > LIMITS.areas) problems.areas = `Keep it under ${LIMITS.areas} letters.`;
+    if (body.about.length > LIMITS.about) problems.about = `Keep it under ${LIMITS.about} letters.`;
+    if (body.deliveryNote.length > LIMITS.note) problems.deliveryNote = `Keep it under ${LIMITS.note} letters.`;
+    if (body.workingHours.length > LIMITS.hours) problems.hours = `Keep it under ${LIMITS.hours} letters.`;
+    // (at least one number) the shop must be reachable: a WhatsApp number, a call number, or both.
+    if (!body.whatsappNumber && !body.callNumber) {
+      problems.whatsapp = 'Add a WhatsApp number or a call number so shoppers can reach you.';
+      problems.call = 'Add a WhatsApp number or a call number so shoppers can reach you.';
+    }
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
       failSubmit('Please fix the highlighted fields.');
@@ -161,7 +180,16 @@ export default function ShopProfileForm({ profile }) {
         if (err.details.town) found.town = `Keep the town under ${LIMITS.town} letters.`;
         if (err.details.shortDescription) found.description = `Keep it under ${LIMITS.description} letters.`;
         if (err.details.whatsappNumber) found.whatsapp = 'Enter a Kenyan mobile number like 0712 345 678.';
+        // (at least one number) the server's own reminder, shown beside both number boxes
+        if (err.details.numbers) {
+          found.whatsapp = err.details.numbers;
+          found.call = err.details.numbers;
+        }
         if (err.details.deliveryAreas) found.areas = `Keep it under ${LIMITS.areas} letters.`;
+        if (err.details.callNumber) found.call = 'Enter a Kenyan mobile number like 0712 345 678.';
+        if (err.details.about) found.about = `Keep it under ${LIMITS.about} letters.`;
+        if (err.details.deliveryNote) found.deliveryNote = `Keep it under ${LIMITS.note} letters.`;
+        if (err.details.workingHours) found.hours = `Keep it under ${LIMITS.hours} letters.`;
         if (Object.keys(found).length > 0) {
           setFieldErrors(found);
           failSubmit('Please fix the highlighted fields.');
@@ -246,7 +274,7 @@ export default function ShopProfileForm({ profile }) {
             placeholder="0712 345 678"
           />
           <p id="whatsapp-hint" className="mt-1 text-xs text-gray-400">
-            Private. It is not shown on your shop page. We will use it to send you messages.
+            Required: add a WhatsApp number, a call number, or both. Shoppers can message you on WhatsApp from your shop page if you allow it below (otherwise only after they pay). We also use it to send you messages.
           </p>
           <FieldError id="whatsapp-error" message={fieldErrors.whatsapp} />
         </div>
@@ -267,6 +295,117 @@ export default function ShopProfileForm({ profile }) {
             placeholder="Utawala, Embakasi, Kitengela"
           />
           <FieldError id="areas-error" message={fieldErrors.areas} />
+        </div>
+
+        {/* (Shop profile) CALL NUMBER: shown with the WhatsApp number to shoppers after they pay */}
+        <div>
+          <label htmlFor="call" className="block text-sm font-medium text-gray-700 mb-1">Call number</label>
+          <input
+            id="call"
+            name="call"
+            type="tel"
+            inputMode="tel"
+            defaultValue={profile?.call_number ? `+${profile.call_number}` : ''}
+            disabled={loading}
+            aria-invalid={fieldErrors.call ? 'true' : 'false'}
+            aria-describedby={fieldErrors.call ? 'call-error' : 'call-hint'}
+            className={inputClass(fieldErrors.call)}
+            placeholder="0722 000 002"
+          />
+          <p id="call-hint" className="mt-1 text-xs text-gray-400">
+            The number shoppers can phone from your shop page (they tap Show contact, then tap the number to call). Leave it empty only if you add a WhatsApp number.
+          </p>
+          <FieldError id="call-error" message={fieldErrors.call} />
+        </div>
+
+        {/* (Shop profile) OPENING HOURS: shown on the Contact tab */}
+        <div>
+          <label htmlFor="hours" className="block text-sm font-medium text-gray-700 mb-1">Opening hours</label>
+          <input
+            id="hours"
+            name="hours"
+            type="text"
+            maxLength={LIMITS.hours}
+            defaultValue={profile?.working_hours ?? ''}
+            disabled={loading}
+            aria-invalid={fieldErrors.hours ? 'true' : 'false'}
+            aria-describedby={fieldErrors.hours ? 'hours-error' : undefined}
+            className={inputClass(fieldErrors.hours)}
+            placeholder="Mon-Sat 8am-6pm"
+          />
+          <FieldError id="hours-error" message={fieldErrors.hours} />
+        </div>
+
+        {/* (Shop profile) DELIVERY NOTE: shown on the Contact tab and on the receipt after payment */}
+        <div>
+          <label htmlFor="deliveryNote" className="block text-sm font-medium text-gray-700 mb-1">Delivery note</label>
+          <textarea
+            id="deliveryNote"
+            name="deliveryNote"
+            rows={2}
+            maxLength={LIMITS.note}
+            defaultValue={profile?.delivery_note ?? ''}
+            disabled={loading}
+            aria-invalid={fieldErrors.deliveryNote ? 'true' : 'false'}
+            aria-describedby={fieldErrors.deliveryNote ? 'deliveryNote-error' : 'deliveryNote-hint'}
+            className={inputClass(fieldErrors.deliveryNote)}
+            placeholder="We deliver within Nairobi in 1 to 2 days. Delivery cost is agreed on WhatsApp."
+          />
+          <p id="deliveryNote-hint" className="mt-1 text-xs text-gray-400">
+            Tell shoppers how delivery works. They see it on the Contact tab and again on their receipt.
+          </p>
+          <FieldError id="deliveryNote-error" message={fieldErrors.deliveryNote} />
+        </div>
+
+        {/* (Shop profile) ABOUT: the longer text for the About tab, with a letter counter */}
+        <div>
+          <label htmlFor="about" className="block text-sm font-medium text-gray-700 mb-1">About your shop (longer)</label>
+          <textarea
+            id="about"
+            name="about"
+            rows={5}
+            maxLength={LIMITS.about}
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+            disabled={loading}
+            aria-invalid={fieldErrors.about ? 'true' : 'false'}
+            aria-describedby={fieldErrors.about ? 'about-error' : 'about-hint'}
+            className={inputClass(fieldErrors.about)}
+            placeholder="Tell shoppers your story, what you sell and why they can trust you."
+          />
+          <p id="about-hint" className="mt-1 text-xs text-gray-400">
+            Shown on the About tab of your shop. {about.length} / {LIMITS.about}
+          </p>
+          <FieldError id="about-error" message={fieldErrors.about} />
+        </div>
+
+        {/* (Shop profile) THE CONTACTS SWITCH: show my WhatsApp and call numbers to shoppers after they pay */}
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p id="contacts-label" className="text-sm font-medium text-gray-800">
+                Show my numbers on my shop page
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                {showContacts
+                  ? 'On. Shoppers see your WhatsApp and call buttons on your shop page, and on their receipt after they pay.'
+                  : 'Off. Shoppers see your numbers only on their receipt after they pay.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={showContacts}
+              aria-labelledby="contacts-label"
+              disabled={loading}
+              onClick={() => setShowContacts(!showContacts)}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${showContacts ? 'bg-brand-orange' : 'bg-gray-300'}`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${showContacts ? 'translate-x-5' : 'translate-x-0.5'}`}
+              />
+            </button>
+          </div>
         </div>
 
         {/* THE MARKETPLACE SWITCH. A real button, so keyboard and screen readers work. */}

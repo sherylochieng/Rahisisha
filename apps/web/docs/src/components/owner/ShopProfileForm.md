@@ -90,3 +90,15 @@ import ShopProfileForm from '../../../components/owner/ShopProfileForm';
 
 ## UPDATED (Week 30 Day 3, marketplace photo rule)
 The marketplace switch text when ON now reads: "On. Shoppers can find your shop on the marketplace. Only products that are switched on and have a photo are shown." This switch is the GATE for the whole shop: with it off, none of the shop's products show on the marketplace, whatever each product's own switch says. The earlier note that nothing public happens until the marketplace is built is kept as history; the marketplace API is live now.
+
+## ADDED (shop profile)
+
+New boxes: call number, opening hours, delivery note, longer About (with counter) and the "show my contacts after payment" switch. The WhatsApp hint now says shoppers see it after paying, if allowed. Limits match the API and database (300, 1000, 120).
+
+## ADDED (About and Contact page)
+
+The switch now reads "Show my numbers on my shop page" (on = WhatsApp and call buttons on the shop page and on the receipt; off = only on the receipt after paying), and the WhatsApp and call hints were reworded to match.
+
+## ADDED (at least one number)
+
+Saving with neither a WhatsApp number nor a call number is refused with "Add a WhatsApp number or a call number so shoppers can reach you." beside both boxes (checked here and again by the server, `details.numbers`). The two hints say a number is required.
