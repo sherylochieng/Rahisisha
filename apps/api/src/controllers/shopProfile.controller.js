@@ -120,6 +120,12 @@ const Form = z
     whatsappNumber: phone,
     deliveryAreas: text(300),
     listInMarketplace: z.boolean().optional(),   // must be a real true/false, not "yes"
+    // (shop profile, migration 039)
+    callNumber: phone,
+    deliveryNote: text(300),
+    about: text(1000),
+    workingHours: text(120),
+    showContacts: z.boolean().optional(),
   })
   // .strict() = a box we do not know (for example "isAdmin") is REFUSED, not ignored.
   // Real life: the form has five lines; writing a sixth line on it gets it returned.
@@ -149,6 +155,11 @@ export async function updateProfile(req, res) {
     whatsappNumber: 'whatsapp_number',
     deliveryAreas: 'delivery_areas',
     listInMarketplace: 'list_in_marketplace',
+    callNumber: 'call_number',
+    deliveryNote: 'delivery_note',
+    about: 'about',
+    workingHours: 'working_hours',
+    showContacts: 'show_contacts',
   };
   const changes = {};
   for (const [key, column] of Object.entries(names)) {

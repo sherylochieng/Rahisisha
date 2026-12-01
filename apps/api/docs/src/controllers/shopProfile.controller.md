@@ -79,3 +79,7 @@ Form (strict)     = THE WHOLE FORM; unknown boxes are refused.
 getProfile        = "SHOW ME MY CARD".
 updateProfile     = "SAVE MY CHANGES": check, translate names, save, show the saved card.
 ```
+
+## ADDED (shop profile)
+
+The owner form accepts `callNumber` (Kenyan number, cleaned to 254 form), `deliveryNote` (300), `about` (1000), `workingHours` (120) and `showContacts` (a real true or false).
