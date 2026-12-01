@@ -13,6 +13,9 @@
 //     POST   /v1/storefront/:slug/orders/:orderId/pay     -> start the M-Pesa prompt
 //     POST   /v1/storefront/:slug/orders/:orderId/check-payment -> "I've paid, check it"
 //     PATCH  /v1/storefront/:slug/orders/:orderId/note    -> delivery note, after payment
+//     (Week 30 Day 3, two more, both explained in orderTracking.controller.js)
+//     PATCH  /v1/storefront/:slug/orders/:orderId/delivery-phone -> the number to use for delivery, after payment
+//     POST   /v1/storefront/:slug/orders/lookup           -> latest status of up to 20 orders (Orders button)
 //
 // WHY IMPORTANT
 //   These are the only write routes a stranger can reach without logging in, and
@@ -86,6 +89,8 @@ import {
   checkCheckoutPayment,
   saveDeliveryNote,
 } from '../controllers/checkout.controller.js';
+// (Week 30 Day 3) The shopper's delivery number and the Orders button lookup, in their own controller file.
+import { saveDeliveryPhone, lookupOrders } from '../controllers/orderTracking.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
 const router = Router({ mergeParams: true });
@@ -105,5 +110,12 @@ router.post('/orders/:orderId/check-payment', asyncHandler(checkCheckoutPayment)
 
 // PATCH /v1/storefront/:slug/orders/:orderId/note  ->  delivery note, after payment only
 router.patch('/orders/:orderId/note', asyncHandler(saveDeliveryNote));
+
+// (Week 30 Day 3) PATCH /v1/storefront/:slug/orders/:orderId/delivery-phone -> the number to use for delivery (after payment)
+router.patch('/orders/:orderId/delivery-phone', asyncHandler(saveDeliveryPhone));
+
+// (Week 30 Day 3) POST /v1/storefront/:slug/orders/lookup -> latest status of up to 20 orders (the Orders button)
+// A POST only because the list of ids can be long; nothing is changed.
+router.post('/orders/lookup', asyncHandler(lookupOrders));
 
 export default router;
