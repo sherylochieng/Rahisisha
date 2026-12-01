@@ -167,3 +167,9 @@ Adds exactly ONE extra query per page, however many products are on it (maximum 
 ## ADDED (shop profile)
 
 `?q=` (search by name) and `?sort=` (newest, price_asc, price_desc) with a bookmark that matches the sort. The product query moved to [storefrontList.service.js](../services/storefrontList.service.md). The old "newest" bookmark still works. Bad `q`, `sort` or `cursor` answer 400.
+
+## ADDED (About cards and public contacts)
+
+- `?featured=1` adds `featured` (the shop's biggest aisles with cover photos, from `listFeaturedCategories`) to `data`. Without it the key is absent, so ordinary page loads pay for nothing extra.
+- `data.shop` now carries `contacts` (`{ whatsappNumber, callNumber }` or null) from `readPublicCard`, following the owner's switch.
+- When something goes wrong: contacts present for a shop that switched them off, or `featured` missing when asked for, are caught by tests/storefront.featured.test.js.

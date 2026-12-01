@@ -113,7 +113,7 @@ import {
   encodeCursor,
 } from '../utils/keysetCursor.js';
 // (Batch 4a-1) everything about aisles lives in the categories service
-import { isCategorySlug, listShopCategories } from '../services/categories.service.js';
+import { isCategorySlug, listShopCategories, listFeaturedCategories } from '../services/categories.service.js';
 import { readPublicCard } from '../services/shopProfile.service.js';
 import { listShelf } from '../services/storefrontList.service.js';
 import { SORT_WORDS, decodeMarketCursor } from '../services/marketplaceFilters.js';
@@ -219,8 +219,12 @@ export async function getStorefront(req, res) {
   //    both may be null. NEVER the WhatsApp number. Still locked to this shop by req.db.
   const card = await readPublicCard(req.db);
 
+  // 8. (About cards) ?featured=1 also sends the shop's biggest aisles with a cover photo. Only the
+  //    About section asks for it, so ordinary page loads do not pay for the extra query.
+  const featured = req.query.featured === '1' ? await listFeaturedCategories(req.db) : undefined;
+
   res.json({
-    data: { shop: { ...req.shop, ...card }, products, categories },
+    data: { shop: { ...req.shop, ...card }, products, categories, ...(featured ? { featured } : {}) },
     nextCursor,
     error: null,
   });
