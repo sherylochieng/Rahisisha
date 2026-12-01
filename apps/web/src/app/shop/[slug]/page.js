@@ -188,7 +188,18 @@ import { productHref } from '../../../lib/productHref';
 import { displayPrice } from '../../../lib/productPage';
 import CardAction from '../../../components/shop/CardAction';
 import { photoUrl } from '../../../lib/photoUrl';
-import { parseCategory } from '../../../lib/shopParams';
+import { parseCategory, parseSearch, parseSort, parseTab } from '../../../lib/shopParams';
+// (Shop profile) tabs, the marketplace-style search area and the shared product card
+import ShopTabs from '../../../components/shop/ShopTabs';
+import ShopSearchArea, { ShopSearchBox, ShopCategoryChips, ShopSortChips } from '../../../components/shop/ShopSearchArea';
+import ShopStickyBar from '../../../components/shop/ShopStickyBar';
+import ShopShareButton from '../../../components/shop/ShopShareButton';
+import { toCategoryCards } from '../../../lib/shopFeatured';
+import { tidyLine } from '../../../lib/tidyText';
+import ShopAbout from '../../../components/shop/ShopAbout';
+import ShopContactTab from '../../../components/shop/ShopContactTab';
+import ProductCard from '../../../components/market/ProductCard';
+import { toShopCard } from '../../../lib/shopCard';
 
 // Same shape rule as the Orders page: only characters our bookmarks use
 const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,300}$/;
@@ -197,15 +208,21 @@ const CURSOR_PATTERN = /^[A-Za-z0-9_-]{1,300}$/;
 // Read the address word and the bookmark, then ask the API once
 async function getPage(params, searchParams) {
   const { slug } = await params;
-  const { cursor, category } = await searchParams;
+  const { cursor, category, q, sort, tab } = await searchParams;
   const safeCursor =
     typeof cursor === 'string' && CURSOR_PATTERN.test(cursor) ? cursor : null;
 
   // (Batch 4a-2) which aisle the shopper chose (null = All)
   const safeCategory = parseCategory(category);
 
-  const page = await fetchStorefront(slug, safeCursor, safeCategory);
-  return { slug, cursor: safeCursor, category: safeCategory, page };
+  // (Shop profile) the search words, the sort and the tab, each read safely from the address
+  const safeQ = parseSearch(q);
+  const safeSort = parseSort(sort);
+  const safeTab = parseTab(tab);
+
+  // (About and Contact page) the About section also wants the shop's biggest aisles with a cover photo
+  const page = await fetchStorefront(slug, safeCursor, safeCategory, { q: safeQ, sort: safeSort, featured: safeTab === 'about' });
+  return { slug, cursor: safeCursor, category: safeCategory, q: safeQ, sort: safeSort, tab: safeTab, page };
 }
 
 // The browser tab and link-preview title: the shop's name
@@ -219,7 +236,7 @@ export async function generateMetadata({ params, searchParams }) {
 }
 
 export default async function ShopPage({ params, searchParams }) {
-  const { slug, cursor, category, page } = await getPage(params, searchParams);
+  const { slug, cursor, category, q, sort, tab, page } = await getPage(params, searchParams);
 
   // Unknown or closed shop: the not-found screen
   if (!page) notFound();
@@ -237,123 +254,120 @@ export default async function ShopPage({ params, searchParams }) {
         {/* (Week 30) flex + justify-between: the shop's name on the left, the
             Basket chip on the right. min-w-0 lets a long shop name wrap
             instead of pushing the chip off the screen. */}
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-8 sm:py-10">
+        {/* (shop header) A shorter board (less padding, town and description on one line). The Shop, About and Contact
+            signs sit right under it in the same navy (see the pinned bar below). */}
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 pb-3 pt-4 sm:pt-5">
           <div className="min-w-0">
             <h1 className="font-display text-2xl sm:text-3xl font-bold">{shop.name}</h1>
+            {/* (shop header) the tagline is back: it says what the shop is for */}
             <p className="mt-1 text-sm text-gray-300">Shop online. Pay with M-Pesa.</p>
-            {/* (Batch 4b) the shop's business card: town and one line, only when filled in */}
-            {/* tight spacing: town and the line sit close together under the name */}
-            {shop.town && <p className="mt-0.5 text-sm text-gray-200">{shop.town}</p>}
-            {shop.description && <p className="mt-0.5 max-w-xl text-sm text-gray-300">{shop.description}</p>}
+            {/* (Batch 4b) the shop's business card: town and one line, only when filled in.
+                (shop header) they now share ONE line ("Kitengela · Dresses and shoes") to keep the header short. */}
+            {(shop.town || shop.description) && (
+              <p className="mt-0.5 max-w-xl text-sm text-gray-200">
+                {[tidyLine(shop.town), tidyLine(shop.description)].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
           {/* (Week 30) The Basket chip. Shows only when the basket has items. */}
           {/* (Batch 1) The header holds Orders; the basket lives in the bar at the bottom. BasketLink is kept as a file but no longer drawn. */}
-          <OrdersLink slug={slug} />
+          {/* (shop header) Share (copies or shares the shop link) and Orders, side by side */}
+          {/* (shop header) stacked: Share above Orders, each with its word beside the icon */}
+          <div className="flex shrink-0 flex-col gap-1.5">
+            <ShopShareButton slug={slug} name={shop.name} />
+            <OrdersLink slug={slug} variant="row" />
+          </div>
         </div>
+        {/* (centred tabs) THE SIGNS: Shop, About, Contact, centred in the navy header. They scroll away with the header. */}
+        <ShopTabs slug={slug} active={tab} />
       </header>
+
+      {/* (centred tabs) THE PINNED BAR (Shop tab only): just the search box and the category chips. They stay at the top
+          while you scroll, so search and categories are always one tap away. The sort chips scroll with the page. */}
+      {tab === 'shop' && (
+        <ShopStickyBar
+          search={<ShopSearchBox slug={slug} categories={categories} q={q} sort={sort} category={category} />}
+          chips={<ShopCategoryChips slug={slug} categories={categories} q={q} sort={sort} category={category} />}
+        />
+      )}
 
       {/* (Week 30 Day 3, baskets) a reminder when other shops have baskets waiting; draws nothing otherwise */}
       <OtherBasketsNote slug={slug} />
 
       {/* THE SHELVES */}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:py-8">
-        {/* (Batch 4a-2) THE AISLE SIGNS: All, Shoes, ... Only aisles this shop uses */}
-        <CategoryPills slug={slug} categories={categories} active={category} />
-
-        {products.length === 0 ? (
-          <EmptyState
-            title={cursor ? 'No more products' : category ? 'Nothing in this category' : 'Nothing for sale yet'}
-            message={
-              cursor
-                ? 'You have seen everything this shop has.'
-                : category
-                  ? 'This shop has nothing in this category right now. Try All.'
-                  : 'This shop has not added products yet. Please check back soon.'
-            }
-          />
-        ) : (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {products.map((p) => (
-              <li
-                key={p.id}
-                className="flex flex-col overflow-hidden rounded-lg border border-gray-200 bg-white transition hover:border-gray-300 hover:shadow-md"
-              >
-                {/* (Feature 3b) THE PICTURE AND WORDS ARE ONE LINK to the product page:
-                    photo, name, shop and price. A calm card (no description, no size
-                    tags). The button sits BELOW the link, not inside it: a button
-                    inside a link is not allowed in HTML, and a tap on "Add" must not
-                    also open the product page. */}
-                <Link href={productHref(slug, p.id)} className="flex flex-1 flex-col">
-                {/* (4c-4a) `relative` makes this box the anchor for the badge, so the
-                    badge can sit in the photo's top-left corner. A sold-out photo is
-                    dimmed (opacity-60) so the shelf looks "closed" at a glance. */}
-                <div className={`relative ${p.stock_label === 'sold_out' ? 'opacity-60' : ''}`}>
-                  {/* The photo when there is one. Plain <img>: it lives on Cloudinary.
-                      aspect-square makes every picture box the same square;
-                      object-contain FITS the whole photo inside it (nothing is
-                      cut off, any spare space shows the soft grey behind);
-                      lazy = loads only near the screen */}
-                  {p.image_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={photoUrl(p.image_url, 'card')}
-                      alt={p.name}
-                      loading="lazy"
-                      className="aspect-square w-full bg-gray-50 object-contain"
-                    />
-                  ) : (
-                    /* No photo: a tile with the product's first letter */
-                    <div
-                      aria-hidden="true"
-                      className="flex aspect-square items-center justify-center bg-brand-cream text-4xl font-display font-bold text-brand-orange"
-                    >
-                      {p.name.trim().charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  {/* (4c-4a) "Sold out" / "Few left" in the corner. Draws nothing when in stock. */}
-                  <StockBadge label={p.stock_label} className="absolute left-2 top-2" />
-                </div>
-
-                <div className="flex flex-1 flex-col p-3">
-                  <h2 className="text-sm font-semibold text-brand-navy break-words">{p.name}</h2>
-                  {/* (Feature 3b) "by <shop>": the card says whose it is */}
-                  <p className="mt-0.5 text-xs text-gray-500">by {shop.name}</p>
-                  <p className="mt-auto pt-3 text-sm font-bold text-brand-navy">
-                    {/* (Batch 2) "From ..." when the sizes cost different amounts */}
-                    {displayPrice(p, null).from && <span className="mr-1 text-xs font-semibold text-gray-500">From</span>}
-                    {formatKes(displayPrice(p, null).cents)}
-                  </p>
-                </div>
-                </Link>
-
-                {/* (Feature 3b) THE CARD BUTTON, the same size on every card so the grid
-                    stays even: "Add" (no sizes), "Choose size" (opens the product page)
-                    or "Sold out". CardAction decides which, from the product's sizes. */}
-                <div className="px-3 pb-3">
-                  <CardAction slug={slug} product={p} />
-                </div>
-              </li>
-            ))}
-          </ul>
+        {/* (Shop profile) ABOUT and CONTACT are their own tabs; the Shop tab is the shelves below. */}
+        {/* (About and Contact page) ONE page, two sections: About (with the aisle cards) then Contact. The Contact sign
+            jumps straight to the Contact section (#contact). */}
+        {tab === 'about' && (
+          <div className="space-y-5">
+            <ShopAbout shop={shop} slug={slug} cards={toCategoryCards(slug, page.featured)} />
+            <ShopContactTab shop={shop} />
+          </div>
         )}
 
-        {/* TURN THE PAGE */}
-        {(nextCursor || cursor) && (
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm">
-            {cursor && (
-              <Link href={shopHref(slug, { category })} className="text-gray-600 underline">
-                Back to the first products
-              </Link>
+        {tab === 'shop' && (
+          <>
+            {/* (Shop profile) THE SEARCH AREA, the marketplace look for this one shop: the search bar with its
+                category dropdown, the sort chips and the category chips. This replaces the old row of
+                category pills (CategoryPills.js is kept as a file). */}
+            {/* (centred tabs) the search box and category chips live in the pinned bar above; the sort chips are here. */}
+            <div className="mb-4"><ShopSortChips slug={slug} q={q} sort={sort} category={category} /></div>
+
+            {products.length === 0 ? (
+              <EmptyState
+                title={cursor ? 'No more products' : q ? 'No products found' : category ? 'Nothing in this category' : 'Nothing for sale yet'}
+                message={
+                  cursor
+                    ? 'You have seen everything this shop has.'
+                    : q
+                      ? `Nothing in this shop matches "${q}". Try another word.`
+                      : category
+                        ? 'This shop has nothing in this category right now. Try All.'
+                        : 'This shop has not added products yet. Please check back soon.'
+                }
+              />
+            ) : (
+              /* (Shop profile) THE SHELVES: the same card as the marketplace, with the whole photo shown (tall frame),
+                 no shop name (the whole page is this shop) and the Add / Choose size / Sold out button under it.
+                 (Feature 3b) The button sits BELOW the link, not inside it: a button inside a link is not allowed in
+                 HTML, and a tap on "Add" must not also open the product page. CardAction decides which button,
+                 from the product's sizes. */
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                {products.map((p) => (
+                  <li key={p.id} className="flex">
+                    <div className="flex w-full flex-col">
+                      <ProductCard
+                        card={toShopCard(slug, p)}
+                        photo="tall"
+                        showShop={false}
+                        action={<CardAction slug={slug} product={p} />}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-            {nextCursor && (
-              <Link
-                href={shopHref(slug, { category, cursor: nextCursor })}
-                className="rounded-lg bg-brand-orange px-4 py-2 font-semibold text-white hover:bg-brand-orange-dark"
-              >
-                More products
-              </Link>
+
+            {/* TURN THE PAGE (keeps the search, the sort and the category) */}
+            {(nextCursor || cursor) && (
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm">
+                {cursor && (
+                  <Link href={shopHref(slug, { category, q, sort })} className="text-gray-600 underline">
+                    Back to the first products
+                  </Link>
+                )}
+                {nextCursor && (
+                  <Link
+                    href={shopHref(slug, { category, cursor: nextCursor, q, sort })}
+                    className="rounded-lg bg-brand-orange px-4 py-2 font-semibold text-white hover:bg-brand-orange-dark"
+                  >
+                    More products
+                  </Link>
+                )}
+              </div>
             )}
-          </div>
+          </>
         )}
       </main>
 
