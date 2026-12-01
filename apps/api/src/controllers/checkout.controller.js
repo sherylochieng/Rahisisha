@@ -583,7 +583,7 @@ export async function payCheckoutOrder(req, res) {
 async function loadOrderStatus(db, orderId) {
   // The order: its status, its total and any delivery note.
   const { rows } = await db.query(
-    `SELECT id, status, total_cents, note FROM orders WHERE id = $1`,
+    `SELECT id, status, total_cents, note, delivery_fee_cents, delivery_phone FROM orders WHERE id = $1`,
     [orderId]
   );
   const order = rows[0];
@@ -633,6 +633,10 @@ async function loadOrderStatus(db, orderId) {
     })),
     payment,
     deliveryNote: order.note,
+    // (Week 30 Day 3) the delivery fee the owner agreed (cents, or null) and the number the shopper left for delivery (or null).
+    // Both belong to the shopper who holds this order id, so the receipt page can show them.
+    deliveryFeeCents: order.delivery_fee_cents == null ? null : Number(order.delivery_fee_cents),
+    deliveryPhone: order.delivery_phone,
     // (shop profile) the shop's phone numbers and delivery rules, ONLY once this order is paid.
     // Unpaid or failed orders get null, so a stranger with an order number learns nothing.
     shopContacts: payment.status === 'paid' ? await readContacts(db) : null,

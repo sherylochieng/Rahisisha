@@ -58,3 +58,10 @@ Additive change to `payCheckoutOrder`; nothing was removed.
 ## ADDED (shop profile)
 
 The order status answer carries `shopContacts`: the shop's numbers and delivery rules, **only when the payment is paid** (and the owner allows it). Unpaid or failed orders get null.
+
+## ADDED (order delivery steps)
+
+- `loadOrderStatus` (the receipt answer, used by the status route and by check-payment) now also reads `delivery_fee_cents` and `delivery_phone` and returns `deliveryFeeCents` (cents or null) and `deliveryPhone` (2547XXXXXXXX or null).
+- Both belong to the shopper who holds the order id, so the receipt page can show them. Nothing else in the answer changed.
+- The two new public doors (save a delivery number, look up several orders) are in [orderTracking.controller.js](orderTracking.controller.md), not here, because this file is already large.
+- When something goes wrong: the receipt answers 500 on a new database -> migration 040 was not run. Proved by `tests/orderTracking.routes.test.js` tests 7 and 8.
