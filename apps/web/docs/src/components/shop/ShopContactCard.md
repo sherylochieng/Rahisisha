@@ -98,3 +98,8 @@ card missing on a paid order -> the owner switched contacts off, or the order wa
 after paying, the customer should be able to reach the shop in one tap.
 
 Use it like this: `<ShopContactCard contacts={contacts} shopName={name} />`
+
+## ADDED (Delivery tracker)
+
+New optional prop `heading`. Without it the title is "Contact <shop>" exactly as before. The orders page passes "Contact <shop> to arrange delivery" while an order is still only Paid.
+Example: `<ShopContactCard contacts={c} shopName="Amina" heading="Contact Amina to arrange delivery" />`.
