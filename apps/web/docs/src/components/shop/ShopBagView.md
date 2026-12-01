@@ -45,3 +45,7 @@ Any single-vendor site: tabs "To pay" and "My orders". Swap the hooks for your o
 ## IF YOU ONLY READ THIS PART
 
 Two tabs, this shop only, same cards as the marketplace.
+
+## ADDED (shared board)
+
+The Orders tab now renders `<OrdersBoard rows={mine} Card={OrderRow} />` ([OrdersBoard.md](../market/OrdersBoard.md)), so this shop's orders get the filter buttons, the labelled tracker, the contact note and the delivery pop-up, same as the marketplace orders page. The empty state, the "Check now" line and the link to other shops' orders stay.

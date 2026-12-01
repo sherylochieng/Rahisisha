@@ -34,6 +34,8 @@ import { useCart } from './CartProvider';
 import BasketLines from './BasketLines';
 import { useMyOrders } from '../../hooks/useMyOrders';
 import { OrderRow } from '../market/MyOrdersView';
+// (Shared board) the same filters, tracker, sections and delivery pop-up as the marketplace orders page
+import OrdersBoard from '../market/OrdersBoard';
 import { formatKes } from '../../lib/format';
 import { itemsLabel } from '../../lib/basketPanel';
 import { defaultShopTab, rowsForShop, shopTabLabel } from '../../lib/myOrders';
@@ -119,9 +121,7 @@ export default function ShopBagView({ slug }) {
               <p className="mt-1 text-sm text-gray-600">Orders you pay for on this phone will be kept here.</p>
             </div>
           ) : (
-            <div className="grid gap-3">
-              {mine.map((r) => <OrderRow key={r.orderId} row={r} />)}
-            </div>
+            <OrdersBoard rows={mine} Card={OrderRow} />
           )}
           {/* One quiet link, only when orders from other shops exist on this phone. */}
           {others > 0 && (
