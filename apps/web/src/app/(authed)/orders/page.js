@@ -118,7 +118,9 @@ export default async function OrdersPage({ searchParams }) {
           {/* STEP 3b: the list. divide-y draws a thin line between rows */}
           <ul className="divide-y divide-gray-100">
             {orders.map((order) => (
-              <li key={order.id} className="p-4 flex items-center justify-between gap-3">
+              <li key={order.id}>
+                {/* (Delivery tracker) the whole row opens the order screen: items, delivery, status buttons */}
+                <Link href={`/orders/${order.id}`} className="p-4 flex items-center justify-between gap-3 hover:bg-gray-50">
                 {/* Left: who, how much, where from, when. min-w-0 lets long names shrink */}
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-brand-navy break-words">
@@ -145,6 +147,7 @@ export default async function OrdersPage({ searchParams }) {
                 >
                   {order.status}
                 </span>
+                </Link>
               </li>
             ))}
           </ul>
