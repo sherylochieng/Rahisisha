@@ -68,3 +68,12 @@ The new line. Real life: a new button on the order slip that says Pay.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day3.md`). Last updated 16 November 2026.*
+
+## ADDED (order delivery steps)
+
+Two owner URLs, both behind login and the shop lock like every route in this file:
+
+- `GET /v1/orders/:id/detail` -> everything the owner needs on one order (items, customer, delivery number, fee, M-Pesa receipt). Handler: `getOrderDetail` in [orderDelivery.controller.js](../controllers/orderDelivery.controller.md).
+- `PATCH /v1/orders/:id/delivery-fee` -> set or clear the delivery fee, only while the order is paid, packed or sent. Handler: `saveDeliveryFee`.
+
+They are different paths from `/:id`, so nothing clashes. The public side (the shopper's delivery number and the Orders lookup) is wired in `checkout.routes.js`.

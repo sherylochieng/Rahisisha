@@ -78,6 +78,8 @@
 //   GET    /v1/orders/:id       fetch one order
 //   PATCH  /v1/orders/:id       change status only (state machine)
 //   POST   /v1/orders/:id/pay   start an M-Pesa STK push (Week 29 Day 3)
+//   GET    /v1/orders/:id/detail        one-order screen for the owner (Week 30 Day 3)
+//   PATCH  /v1/orders/:id/delivery-fee  set or clear the delivery fee (Week 30 Day 3)
 
 // Router: Express's mini-app for a group of related URLs.
 import { Router } from 'express';
@@ -89,6 +91,9 @@ import {
   getOrder,
   updateOrderStatus,
 } from '../controllers/orders.controller.js';
+
+// (Week 30 Day 3) The owner's one-order screen and the delivery fee. They live in their own controller file.
+import { getOrderDetail, saveDeliveryFee } from '../controllers/orderDelivery.controller.js';
 
 // payOrder: starts a payment for one order (Week 29 Day 3).
 // It lives in its own file so all money-starting code is in one place.
@@ -115,6 +120,11 @@ router.patch('/:id', asyncHandler(updateOrderStatus));
 // POST /v1/orders/:id/pay      → start an M-Pesa STK push for this order (Week 29 Day 3)
 // Only STARTS the payment. The callback (Task 3) finishes it.
 router.post('/:id/pay', asyncHandler(payOrder));
+
+// (Week 30 Day 3) GET   /v1/orders/:id/detail        -> everything the owner needs on one order (items, customer, delivery number, fee)
+//                  PATCH /v1/orders/:id/delivery-fee  -> set or clear the delivery fee (paid, packed or sent orders only)
+router.get('/:id/detail', asyncHandler(getOrderDetail));
+router.patch('/:id/delivery-fee', asyncHandler(saveDeliveryFee));
 
 // Hand the router to app.js.
 export default router;
