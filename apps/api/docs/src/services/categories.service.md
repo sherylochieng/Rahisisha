@@ -40,3 +40,11 @@ No `tenant_id` here: categories are shared. Never write to categories from this 
 - `hasUncategorisedProducts(db)`: true when the shop has at least one live product with no aisle, so the owner page shows a "No category" button only when it would find something.
 - `NO_CATEGORY = 'none'`: the reserved word for "products with no aisle". Head office must never create a category with the slug `none`.
 - Nothing removed.
+
+## ADDED (About cards): listFeaturedCategories
+
+`listFeaturedCategories(db, { limit = 6 })` returns the shop's biggest aisles as `[{ slug, name, count, cover }]`: active categories that hold active, not-deleted products, ordered by product count (biggest first) then name, capped at 12 (default 6). `cover` is the image of the newest active product in that aisle that has a photo, or null.
+
+- Always run it on `req.db` so the shop lock keeps it to one shop.
+- Real life: the six fullest racks, each with a picture of the latest arrival.
+- When something goes wrong: wrong order or an empty aisle in the list means the `ORDER BY`/`WHERE` changed; see tests/storefront.featured.test.js and the isolation twin.

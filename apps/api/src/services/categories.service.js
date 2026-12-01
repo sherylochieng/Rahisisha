@@ -94,6 +94,33 @@ export async function listShopCategories(db, { onSaleOnly = true } = {}) {
   return rows.map((c) => ({ slug: c.slug, name: c.name }));
 }
 
+// (public contacts, About cards) listFeaturedCategories(db, { limit }): the shop's BIGGEST aisles,
+// each with a cover photo, for the cards on the About section.
+//   - Only active categories holding active, not-deleted products (like listShopCategories).
+//   - Ordered by how many products the shop has in it (biggest first), then by name.
+//   - cover = the image of the NEWEST active product in that aisle that has a photo, or null.
+//   - Returns [{ slug, name, count, cover }]. Never an id or anything private.
+// Real life: the shop window shows its six fullest racks, each with a picture of its latest arrival.
+// Run it on req.db so RLS keeps it to this one shop.
+export async function listFeaturedCategories(db, { limit = 6 } = {}) {
+  const cap = Math.min(Math.max(Number.isInteger(limit) ? limit : 6, 1), 12);
+  const { rows } = await db.query(
+    `SELECT c.slug, c.name, c.sort_order, COUNT(*)::int AS count,
+            (SELECT p2.image_url FROM products p2
+              WHERE p2.category_id = c.id AND p2.status = 'active'
+                AND p2.deleted_at IS NULL AND p2.image_url IS NOT NULL
+              ORDER BY p2.created_at DESC, p2.id DESC LIMIT 1) AS cover
+       FROM products p
+       JOIN categories c ON c.id = p.category_id
+      WHERE p.deleted_at IS NULL AND p.status = 'active' AND c.active
+      GROUP BY c.id, c.slug, c.name, c.sort_order
+      ORDER BY COUNT(*) DESC, c.name
+      LIMIT $1`,
+    [cap]
+  );
+  return rows.map((c) => ({ slug: c.slug, name: c.name, count: c.count, cover: c.cover }));
+}
+
 // The word the owner's Products page uses for "products with no category yet".
 // A reserved word, not a real aisle: head office must never create a category with
 // the slug 'none' (the ten seeds do not use it). ONE definition for the API.
