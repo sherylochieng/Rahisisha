@@ -83,3 +83,9 @@ updateProfile     = "SAVE MY CHANGES": check, translate names, save, show the sa
 ## ADDED (shop profile)
 
 The owner form accepts `callNumber` (Kenyan number, cleaned to 254 form), `deliveryNote` (300), `about` (1000), `workingHours` (120) and `showContacts` (a real true or false).
+
+## ADDED (at least one number)
+
+`updateProfile` refuses a save that touches the numbers and leaves the shop with neither a WhatsApp number nor a call number. It reads the saved card, applies the incoming values on top, and if both are empty answers 400 `validation` with `details.numbers` = "Add a WhatsApp number or a call number so shoppers can reach you." A save that mentions neither number (a town-only update) is never blocked. Real life: a shop sign must carry at least one way to reach the shop.
+
+When something goes wrong: an owner cannot clear a number -> the other box is empty, so clearing would leave none; fill the other first.

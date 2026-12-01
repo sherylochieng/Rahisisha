@@ -149,6 +149,25 @@ export async function updateProfile(req, res) {
 
   // 2. Translate to the database's snake_case names, keeping ONLY what was sent.
   //    (!== undefined matters: null means "clear it", undefined means "not sent".)
+  // (About and Contact page) AT LEAST ONE NUMBER. A shop must be reachable: when a save touches the numbers, the
+  // result must still hold a WhatsApp number or a call number (both is fine). A save that does not mention either
+  // number (for example a town-only update) is left alone, so older flows keep working.
+  // Real life: a shop sign must carry at least one way to reach the shop.
+  if (f.whatsappNumber !== undefined || f.callNumber !== undefined) {
+    const current = await readProfile(req.db);
+    const whatsapp = f.whatsappNumber !== undefined ? f.whatsappNumber : current.whatsapp_number;
+    const call = f.callNumber !== undefined ? f.callNumber : current.call_number;
+    if (!whatsapp && !call) {
+      return res.status(400).json({
+        error: {
+          code: 'validation',
+          message: 'Request validation failed',
+          details: { numbers: 'Add a WhatsApp number or a call number so shoppers can reach you.' },
+        },
+      });
+    }
+  }
+
   const names = {
     town: 'town',
     shortDescription: 'short_description',
