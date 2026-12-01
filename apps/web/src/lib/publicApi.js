@@ -97,8 +97,11 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 // (Week 30 Day 3, Batch 4a-2) `category` is an optional aisle word like 'shoes'.
 // It filters the products and is remembered across "More products" pages.
-export async function fetchStorefront(slug, cursor = null, category = null) {
-  const qs = shopQuery({ category, cursor }); // one place writes the tail
+// (Shop profile) `extra` = { q, sort }: the shopper's search words and sort word, both optional.
+export async function fetchStorefront(slug, cursor = null, category = null, extra = {}) {
+  const base = shopQuery({ category, cursor, q: extra.q ?? null, sort: extra.sort && extra.sort !== 'newest' ? extra.sort : null }); // one place writes the tail
+  // (About and Contact page) extra.featured asks for the shop's biggest aisles with a cover photo (only the About section needs them).
+  const qs = extra.featured ? `${base}${base ? '&' : '?'}featured=1` : base;
 
   const res = await fetch(
     `${API_URL}/storefront/${encodeURIComponent(slug)}${qs}`,
@@ -109,7 +112,7 @@ export async function fetchStorefront(slug, cursor = null, category = null) {
   if (res.status === 404) return null;
 
   // A stale or edited bookmark: start again from the first page
-  if (res.status === 400 && cursor) return fetchStorefront(slug, null, category);
+  if (res.status === 400 && cursor) return fetchStorefront(slug, null, category, extra);
 
   if (!res.ok) {
     throw new Error(`Storefront ${slug} failed with status ${res.status}`);
@@ -122,6 +125,7 @@ export async function fetchStorefront(slug, cursor = null, category = null) {
     // (Batch 4a-2) the aisles this shop uses: [{ slug, name }] (empty = none)
     categories: json.data.categories ?? [],
     nextCursor: json.nextCursor ?? null,
+    featured: json.data.featured ?? [],   // (About and Contact page) empty unless asked for
   };
 }
 // ═══════════════════════════════════════════════════════════

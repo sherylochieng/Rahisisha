@@ -106,3 +106,11 @@ Asks `GET /v1/storefront/<slug>/products/<id>` and returns `{ shop, product }`, 
 - **Why `no-store`:** a price or stock change must show at once, the same rule as `fetchStorefront`.
 - Both parts of the address are encoded (`encodeURIComponent`).
 - Nothing existing was changed: the new function is added at the end of the file.
+
+## CHANGED (shop profile)
+
+`fetchStorefront(slug, cursor, category, { q, sort })` passes the shopper's search and sort to the API.
+
+## ADDED (About and Contact page)
+
+`fetchStorefront(..., extra)` accepts `extra.featured`. When true it adds `featured=1` to the address and the answer carries `featured` (the shop's biggest aisles with a cover photo; an empty list when not asked for).
