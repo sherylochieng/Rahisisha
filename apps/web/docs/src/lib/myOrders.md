@@ -181,3 +181,7 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 This file is the notebook rules for orders that are started but not yet confirmed. Record once, hide after two hours, believe only the server about "paid", empty the basket only if it still matches, and merge with the paid receipts so each order shows once.
+
+## ADDED IN THE SINGLE-SHOP FLOW
+
+New exports, nothing removed: `rowsForShop` (only this shop's rows), `defaultShopTab` (open on Baskets when something is unpaid), `shopTabLabel` ("Baskets (2)"). Tested in [myOrdersShop.test.mjs](../../../tests/myOrdersShop.test.mjs).

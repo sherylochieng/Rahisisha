@@ -291,3 +291,22 @@ export function agoWords(iso, now = new Date()) {
   const days = Math.floor(hours / 24);
   return `${days} ${days === 1 ? 'day' : 'days'} ago`;
 }
+
+// (Single-shop flow) THE SHOP'S OWN ORDERS PAGE: rules.
+// rowsForShop(rows, slug) -> only the rows that belong to this shop.
+// Example: rows from shops "aminas" and "brio", slug "aminas" -> only Aminas's rows.
+export function rowsForShop(rows = [], slug = '') {
+  return rows.filter((r) => r && r.slug === slug);
+}
+
+// defaultShopTab(basketCount, orderCount) -> 'baskets' | 'orders'
+// Opens on what needs attention: an unpaid basket first; otherwise the orders.
+// Example: (2, 5) -> 'baskets'; (0, 5) -> 'orders'; (0, 0) -> 'orders'.
+export function defaultShopTab(basketCount, orderCount) {
+  return basketCount > 0 ? 'baskets' : 'orders';
+}
+
+// shopTabLabel('Baskets', 2) -> 'Baskets (2)'; a zero count shows only the word.
+export function shopTabLabel(word, count) {
+  return count > 0 ? `${word} (${count})` : word;
+}
