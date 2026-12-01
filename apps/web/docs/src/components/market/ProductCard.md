@@ -113,3 +113,11 @@ Symptom: tapping a card gives a 404. Cause: card.href is null because the API ro
 One product card for every marketplace grid: photo, name, price, shop with the verified tick, town, and a "Few left" tag.
 
 <ProductCard card={cardView(apiProduct)} />
+
+## ADDED (shop profile)
+
+Three optional props so a shop's own page uses the same card: `photo="tall"` (a 4:5 frame showing the whole photo), `showShop={false}` and `action` (a button under the link, outside it). The marketplace passes none and looks as before. The root is now a `div` holding the link and the action.
+
+## CHANGED (cards in full)
+
+The tall photo frame is now 10 by 11 instead of 4 by 5: a little shorter, still showing the whole photo, so more products fit on a phone screen.
