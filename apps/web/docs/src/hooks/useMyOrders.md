@@ -123,3 +123,7 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 A thin React wrapper: read both lists, ask the shop about each waiting order, settle by the server's answer only, listen for changes, clean up on leave.
+
+## ADDED (shop profile)
+
+When a waiting order turns paid, the shop's contacts from the API answer are saved with the receipt line.

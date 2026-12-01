@@ -131,6 +131,8 @@ async function settleOne(line) {
       totalCents: Number.isInteger(answer?.totalCents) ? answer.totalCents : line.totalCents,
       itemCount: line.itemCount,
       receipt: answer?.payment?.receipt || '',
+      // (Shop profile) the shop's contacts, which the API sends only for a paid order
+      contacts: answer?.shopContacts || undefined,
     }, new Date());
     dropWaitingOrder(s, line.orderId);
     // Empty the basket ONLY if it is still exactly what was paid for.
