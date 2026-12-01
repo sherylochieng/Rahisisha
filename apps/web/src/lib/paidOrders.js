@@ -118,6 +118,9 @@ const cut = (value, max) => (typeof value === 'string' ? value.trim().slice(0, m
 // What: reads the saved text safely. Broken text gives []; lines without an order id, a shop or a valid money number are
 //   dropped; strings are cut; deliverySaved is forced to true/false. Never throws.
 // Example: parseLedger('{{') -> []; parseLedger('[{"orderId":"o1","slug":"a","totalCents":100}]') -> one line.
+// (Shop profile) the shop's contacts are kept with a paid order, cleaned (only good numbers and short text)
+import { cleanContacts } from './shopContacts.js';
+
 export function parseLedger(raw) {
   if (!raw) return [];
   try {
@@ -134,6 +137,8 @@ export function parseLedger(raw) {
         receipt: cut(e.receipt, 40),
         paidAt: typeof e.paidAt === 'string' && !Number.isNaN(Date.parse(e.paidAt)) ? e.paidAt : new Date(0).toISOString(),
         deliverySaved: e.deliverySaved === true,
+        // (Shop profile) only present when the shop shared contacts for this paid order
+        ...(cleanContacts(e.contacts) ? { contacts: cleanContacts(e.contacts) } : {}),
       }))
       .slice(0, MAX_ENTRIES);
   } catch {

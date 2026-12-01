@@ -168,3 +168,7 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 This file is the shopper's own receipt book on their phone: `recordPaidOrder` (once per order), `loadPaidOrders` / `recentOrders` / `pendingDelivery` (look at it), `markDeliverySaved` (tick off), `buildDeliveryNote` and `checkDelivery` (the one delivery sentence and its checks). It is a convenience list and never proof of payment: the server decides everything about money. Run `cd apps/web && npm test`; first look at "recording the same order twice keeps one line".
+
+## ADDED (shop profile)
+
+A paid receipt line can carry `contacts` (cleaned by `cleanContacts`: only good 254 numbers and short text). Old receipts have no such key. Tested in [paidContacts.test.mjs](../../tests/paidContacts.test.md).
