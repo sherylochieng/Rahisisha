@@ -115,6 +115,9 @@ import {
 // (Batch 4a-1) everything about aisles lives in the categories service
 import { isCategorySlug, listShopCategories } from '../services/categories.service.js';
 import { readPublicCard } from '../services/shopProfile.service.js';
+import { listShelf } from '../services/storefrontList.service.js';
+import { SORT_WORDS, decodeMarketCursor } from '../services/marketplaceFilters.js';
+import { likePattern, MAX_SEARCH_LENGTH } from '../services/productFilters.js';
 // (Batch 4c-2b) sizes/options and stock LABELS for strangers (never raw stock numbers)
 import { readPublicOptions } from '../services/storefrontOptions.service.js';
 
@@ -123,19 +126,44 @@ export async function getStorefront(req, res) {
   const parsed = parseInt(req.query.limit, 10);
   const limit = Math.min(Math.max(Number.isNaN(parsed) ? 24 : parsed, 1), 48);
 
-  // 2. The bookmark, if any. A bookmark we did not make is a 400.
-  let ts = null;
-  let id = null;
+  // 2. (shop profile) ?sort= newest (default) | price_asc | price_desc, and ?q= a search word.
+  //    Both are checked here; a bad one is a clean 400, never a crash.
+  const sort = req.query.sort === undefined || req.query.sort === '' ? 'newest' : req.query.sort;
+  if (typeof sort !== 'string' || !SORT_WORDS.includes(sort)) {
+    return res.status(400).json({
+      data: null,
+      error: { code: 'validation', message: 'Invalid sort' },
+    });
+  }
+  let likeQ = null;
+  if (req.query.q !== undefined && req.query.q !== '') {
+    const word = req.query.q;
+    if (typeof word !== 'string' || word.trim().length > MAX_SEARCH_LENGTH) {
+      return res.status(400).json({
+        data: null,
+        error: { code: 'validation', message: 'Invalid search' },
+      });
+    }
+    likeQ = word.trim() === '' ? null : likePattern(word.trim());
+  }
+
+  // 2a. The bookmark, if any. A bookmark we did not make (or made for another sort) is a 400.
+  //     "newest" keeps the old bookmark shape, so links made before this change still work.
+  let cursor = null;
   if (req.query.cursor) {
-    const c = decodeCursor(String(req.query.cursor));
-    if (!c) {
+    const raw = String(req.query.cursor);
+    if (sort === 'newest') {
+      const c = decodeCursor(raw);
+      cursor = c ? { value: c.ts, id: c.id } : null;
+    } else {
+      cursor = decodeMarketCursor(raw, sort);
+    }
+    if (!cursor) {
       return res.status(400).json({
         data: null,
         error: { code: 'validation', message: 'Invalid cursor' },
       });
     }
-    ts = c.ts;
-    id = c.id;
   }
 
   // 2b. Optional filter ?category=<slug> (Week 30 Day 3, Batch 4a-1).
@@ -153,35 +181,11 @@ export async function getStorefront(req, res) {
     category = word;
   }
 
-  // 3. The active products of THIS shop. req.db is locked to the shop by
-  //    withTenant, so rows of other shops are invisible even if this WHERE
-  //    were wrong. Newest first, id breaks ties.
-  const { rows } = await req.db.query(
-    `SELECT id, name, description, price_cents, image_url,
-            ${CURSOR_TS_SQL('created_at')} AS cursor_ts
-       FROM products
-      WHERE status = 'active'
-        AND deleted_at IS NULL
-        AND ($1::timestamptz IS NULL OR (created_at, id) < ($1::timestamptz, $2::uuid))
-        AND ($4::text IS NULL OR category_id = (SELECT id FROM categories WHERE slug = $4 AND active))
-      ORDER BY created_at DESC, id DESC
-      LIMIT $3`,
-    [ts, id, limit + 1, category]
-  );
+  // 3. The active products of THIS shop. req.db is locked to the shop by withTenant, so rows of
+  //    other shops are invisible even if the WHERE were wrong. (shop profile) The query moved to
+  //    storefrontList.service.js so search and sort live in one tested place.
+  const { rows: page, nextCursor } = await listShelf(req.db, { likeQ, category, sort, limit, cursor });
 
-  // 4. One spare row means another page exists
-  const hasMore = rows.length > limit;
-  const page = hasMore ? rows.slice(0, limit) : rows;
-  const last = page[page.length - 1];
-  const nextCursor = hasMore ? encodeCursor(last.cursor_ts, last.id) : null;
-
-  // 4b. (Batch 4c-2b) The sizes/options of every product on THIS page, read with ONE
-  //     query for the whole page (never one query per product: that would be 24
-  //     trips for a 24-product page). Real life: the shop assistant reads the size
-  //     tags of the whole rail in one walk, not one dress at a time.
-  //     Returns a Map: product id -> { option1_name, option2_name, stock_label, variants }.
-  //     Only LABELS come out (in_stock / low / sold_out), plus "left" when low.
-  //     Raw stock numbers never reach this file's answer.
   const optionsById = await readPublicOptions(req.db, page.map((p) => p.id));
 
   // What a product with no sizes looks like: "stock not tracked", counts as available.

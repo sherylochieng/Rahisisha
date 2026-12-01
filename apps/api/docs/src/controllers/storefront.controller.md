@@ -164,3 +164,6 @@ Adds exactly ONE extra query per page, however many products are on it (maximum 
 ### Proved by
 `tests/isolation/storefront.cross-tenant.test.js`: test 3 (the agreed field list), 12 (labels only, no real numbers), 13 (no sizes and zero stock) and 14 (shop B shows none of shop A's sizes).
 
+## ADDED (shop profile)
+
+`?q=` (search by name) and `?sort=` (newest, price_asc, price_desc) with a bookmark that matches the sort. The product query moved to [storefrontList.service.js](../services/storefrontList.service.md). The old "newest" bookmark still works. Bad `q`, `sort` or `cursor` answer 400.
