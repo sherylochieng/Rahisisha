@@ -76,6 +76,8 @@ export function shopQuery({
   category = null, cursor = null, limit = null,
   // (Products page, step 2a) the owner's filters; all optional, written only when given
   show = null, marketplace = null, stock = null, q = null,
+  // (shop profile) the shopper's sort and the shop page tab; written only when given
+  sort = null, tab = null,
 } = {}) {
   const parts = new URLSearchParams();
   if (limit) parts.set('limit', String(limit));  // how many per page
@@ -85,6 +87,43 @@ export function shopQuery({
   if (marketplace) parts.set('marketplace', marketplace); // yes or no
   if (stock) parts.set('stock', stock);              // low, out or none
   if (q) parts.set('q', q);                          // the search words
+  if (sort) parts.set('sort', sort);                 // (shop profile) price_asc or price_desc
+  if (tab) parts.set('tab', tab);                    // (shop profile) about or contact
   const text = parts.toString();
   return text ? `?${text}` : '';
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// (Shop profile) READING THE SHOPPER'S SORT, SEARCH WORDS AND TAB FROM THE ADDRESS
+// Added below the old rules; nothing above was changed.
+// ─────────────────────────────────────────────────────────────────────────
+
+// The sort words the shop API accepts (same list as the API's SORT_WORDS).
+export const SHOP_SORTS = ['newest', 'price_asc', 'price_desc'];
+
+// parseSort(raw) -> 'newest' | 'price_asc' | 'price_desc'. Anything else is 'newest'.
+// Real life: a hand-edited address with ?sort=cheapest still shows the shop, newest first.
+export function parseSort(raw) {
+  return typeof raw === 'string' && SHOP_SORTS.includes(raw) ? raw : 'newest';
+}
+
+// The longest search the API accepts (same as the API's MAX_SEARCH_LENGTH).
+export const MAX_SHOP_SEARCH = 60;
+
+// parseSearch(raw) -> trimmed words or null. Arrays (?q=a&q=b), empty and too-long text become null.
+// Real life: junk in the address bar never reaches the API as a 400.
+export function parseSearch(raw) {
+  if (typeof raw !== 'string') return null;
+  const word = raw.trim();
+  return word !== '' && word.length <= MAX_SHOP_SEARCH ? word : null;
+}
+
+// The tabs on a shop page. 'shop' is the default and is never written in the address.
+export const SHOP_TAB_KEYS = ['shop', 'about', 'contact'];
+
+// parseTab(raw) -> 'shop' | 'about' | 'contact'. Anything else is 'shop'.
+export function parseTab(raw) {
+  // (About and Contact page) the old ?tab=contact links now open the merged About and Contact page.
+  if (raw === 'contact') return 'about';
+  return typeof raw === 'string' && SHOP_TAB_KEYS.includes(raw) ? raw : 'shop';
 }

@@ -36,3 +36,11 @@ Never trust an aisle word from the address: parseCategory it. Never build `?cate
 
 ## ADDED IN PRODUCTS PAGE STEP 2a (Week 30 Day 3)
 `shopQuery` now also accepts `show`, `marketplace`, `stock` and `q` (the new filters). Each is written to the address only when it has a value, after `cursor`, so every old address stays exactly the same. Real life: `shopQuery({ stock: 'low' })` gives `?stock=low`; a search like `blue dress` is encoded as `?q=blue%20dress`. Nothing removed.
+
+## ADDED (shop profile)
+
+`shopQuery` also writes `sort` and `tab` (only when given). New `parseSort` (newest, price_asc, price_desc; anything else is newest), `parseSearch` (trimmed words, or null for empty, array or over 60 letters) and `parseTab` (shop, about, contact; anything else is shop). Tested in [shopTabs.test.mjs](../../tests/shopTabs.test.md).
+
+## ADDED (About and Contact page)
+
+`parseTab('contact')` now returns `'about'`, so old `?tab=contact` links open the merged About and Contact page.
