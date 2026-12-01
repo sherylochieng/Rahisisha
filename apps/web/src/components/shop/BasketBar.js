@@ -99,6 +99,7 @@ import Link from 'next/link';
 import { useCart } from './CartProvider';
 import BasketPanel from './BasketPanel';
 import { formatKes } from '../../lib/format';
+import { usePulseOnIncrease } from '../../hooks/usePulseOnIncrease';
 
 export default function BasketBar({ slug }) {
   // The shared basket: how many things, what they cost together, and whether
@@ -106,6 +107,8 @@ export default function BasketBar({ slug }) {
   const { ready, count, totalCents } = useCart();
   // (Feature 3b) Is the basket panel open? Tapping the left side of the bar opens it.
   const [panelOpen, setPanelOpen] = useState(false);
+  // (Batch 1) true for a moment after an item is added, so the bar flashes and the shopper sees it worked.
+  const pulse = usePulseOnIncrease(count, ready);
 
   // Nothing to show yet (still loading) or nothing in the basket: draw nothing.
   if (!ready || count === 0) return null;
@@ -133,7 +136,7 @@ export default function BasketBar({ slug }) {
             onClick={() => setPanelOpen(true)}
             aria-haspopup="dialog"
             aria-label={`View basket, ${count} ${count === 1 ? 'item' : 'items'}, ${formatKes(totalCents)}`}
-            className="flex items-center gap-3 text-left"
+            className={`flex items-center gap-3 rounded-lg px-2 py-1 text-left transition hover:bg-white/10 active:scale-95 active:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white ${pulse ? 'animate-pulse bg-white/20' : ''}`}
           >
             <span
               className="flex h-9 min-w-9 items-center justify-center rounded-full bg-white px-2 text-sm font-bold text-brand-navy"
@@ -142,7 +145,8 @@ export default function BasketBar({ slug }) {
               {count}
             </span>
             <div className="leading-tight">
-              <p className="text-xs text-gray-300">{count === 1 ? '1 item' : `${count} items`}</p>
+              {/* (Batch 1) "View basket" says it is a button; the count stays beside it */}
+              <p className="text-xs font-semibold text-orange-300">View basket · {count === 1 ? '1 item' : `${count} items`}</p>
               <p className="text-lg font-bold text-white">{formatKes(totalCents)}</p>
             </div>
             {/* The little arrow says "this opens something". Decoration only. */}

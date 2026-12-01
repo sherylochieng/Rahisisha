@@ -101,3 +101,7 @@ The count and total on the left of the bar are now a `<button>` (label "View bas
 What was added: a `useState` for open/closed, the `BasketPanel` import, the button wrapper (the badge and the words are exactly as before, just inside the button) and the panel rendered under the bar. The orange **Checkout** link on the right is unchanged. The bar still shows nothing while the basket is empty. A note was added to the header. Nothing was removed.
 
 Tested by 4 component checks (K1 to K4): the bar shows the count and total, the left side opens the panel, Close works, and the Checkout link is unchanged.
+
+## CHANGED IN THE SINGLE-SHOP FLOW (Batch 1)
+
+The left part is clearly a button: hover and pressed states, a "View basket" line in orange, and a short flash when an item is added (via [usePulseOnIncrease](../../hooks/usePulseOnIncrease.md)). The Checkout button is unchanged.
