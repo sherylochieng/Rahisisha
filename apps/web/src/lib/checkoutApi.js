@@ -204,3 +204,26 @@ export function checkPayment(slug, orderId) {
     body: {},
   });
 }
+
+// 6. (Delivery tracker) "Use this number for delivery." Only accepted AFTER the order is paid.
+//    phone is what the shopper typed (0712..., +254712...); an empty text clears it.
+//    Error code 'order_not_open' means the order is not paid / already delivered.
+//    Success data = { deliveryPhone } (digits as stored, 2547XXXXXXXX or null).
+//    Real life: Wanjiru types the number the rider should call and presses Save on her receipt.
+export function saveDeliveryPhone(slug, orderId, phone) {
+  return call(`${shopPath(slug)}/orders/${encodeURIComponent(orderId)}/delivery-phone`, {
+    method: 'PATCH',
+    body: { phone },
+  });
+}
+
+// 7. (Delivery tracker) "How are my orders doing?" One call per shop, at most 20 ids.
+//    Success data = [ { orderId, orderStatus, totalCents, deliveryFeeCents, updatedAt } ].
+//    Unknown ids are simply left out. Nothing else about the orders is returned.
+//    Real life: the orders page asks Amina's till about the three orders Wanjiru placed there.
+export function lookupOrders(slug, orderIds) {
+  return call(`${shopPath(slug)}/orders/lookup`, {
+    method: 'POST',
+    body: { orderIds },
+  });
+}
