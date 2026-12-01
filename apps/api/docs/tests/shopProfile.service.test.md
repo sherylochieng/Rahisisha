@@ -58,3 +58,7 @@ fakeDb(rows)  = A PRETEND DRAWER that always answers with the rows we hand it an
 ## UPDATED (shop profile)
 
 Test 2 expects the five new save parameters; test 4 expects the public card to carry `about`, `hours`, `area`, `deliveryNote` and still no phone number.
+
+## ADDED (public contacts)
+
+Test 4 now expects `contacts: null` on the card when no numbers are present; new test 4b proves the numbers appear only while `show_contacts` is not false.

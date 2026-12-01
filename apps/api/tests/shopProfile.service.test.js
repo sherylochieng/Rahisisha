@@ -95,7 +95,16 @@ describe('shopProfile.service (Batch 4b)', () => {
   test('4. readPublicCard returns town and description only', async () => {
     const card = await readPublicCard(fakeDb([{ town: 'Kitengela', short_description: 'Hi' }]));
     // (shop profile) the card now also carries the public About/Contact text, never the phone numbers
-    expect(card).toEqual({ town: 'Kitengela', description: 'Hi', about: null, hours: null, area: null, deliveryNote: null });
+    // (public contacts) no numbers in the row = `contacts` is null
+    expect(card).toEqual({ town: 'Kitengela', description: 'Hi', about: null, hours: null, area: null, deliveryNote: null, contacts: null });
     expect(Object.keys(card)).not.toContain('whatsapp_number');
+  });
+
+  // (public contacts) The switch decides: on = numbers in a `contacts` box, off = null.
+  test('4b. readPublicCard returns the numbers only while show_contacts is not false', async () => {
+    const row = { town: null, short_description: null, whatsapp_number: '254711000001', call_number: null };
+    expect((await readPublicCard(fakeDb([{ ...row, show_contacts: true }]))).contacts).toEqual({ whatsappNumber: '254711000001', callNumber: null });
+    expect((await readPublicCard(fakeDb([{ ...row, show_contacts: false }]))).contacts).toBeNull();
+    expect((await readPublicCard(fakeDb([]))).contacts).toBeNull();
   });
 });
