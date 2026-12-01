@@ -102,6 +102,12 @@ describe('shop profile (Batch 4b)', () => {
       whatsapp_number: null,
       delivery_areas: null,
       list_in_marketplace: false,
+      // (shop profile, migration 039) the new boxes: blank, contacts-after-payment defaults to yes
+      call_number: null,
+      delivery_note: null,
+      about: null,
+      working_hours: null,
+      show_contacts: true,
     });
   });
 

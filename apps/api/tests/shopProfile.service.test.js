@@ -77,7 +77,8 @@ describe('shopProfile.service (Batch 4b)', () => {
     await saveProfile(db, 'tenant-1', { delivery_areas: 'Athi River' });
     const write = db.calls[db.calls.length - 1];
     // params: tenantId, town, description, whatsapp, areas, listed
-    expect(write.params).toEqual(['tenant-1', 'Kitengela', 'Hi', '254712345678', 'Athi River', true]);
+    // (shop profile) five more params follow: call, delivery note, about, hours, show_contacts (stored row has none, so null and the default true)
+    expect(write.params).toEqual(['tenant-1', 'Kitengela', 'Hi', '254712345678', 'Athi River', true, undefined, undefined, undefined, undefined, true]);
   });
 
   // The text 'true' is not the real true. Only a real true lists the shop, so we expect false.
@@ -93,7 +94,8 @@ describe('shopProfile.service (Batch 4b)', () => {
   // What strangers see: exactly town + description, and no whatsapp_number key at all.
   test('4. readPublicCard returns town and description only', async () => {
     const card = await readPublicCard(fakeDb([{ town: 'Kitengela', short_description: 'Hi' }]));
-    expect(card).toEqual({ town: 'Kitengela', description: 'Hi' });
+    // (shop profile) the card now also carries the public About/Contact text, never the phone numbers
+    expect(card).toEqual({ town: 'Kitengela', description: 'Hi', about: null, hours: null, area: null, deliveryNote: null });
     expect(Object.keys(card)).not.toContain('whatsapp_number');
   });
 });
