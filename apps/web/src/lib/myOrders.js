@@ -260,6 +260,8 @@ export function buildOrderRows(waiting = [], paid = []) {
     receipt: p.receipt || '',
     whenIso: p.paidAt,
     needsDelivery: p.deliverySaved !== true,
+    // (Shop profile) the shop's contacts for this paid order, when it shared them
+    ...(p.contacts ? { contacts: p.contacts } : {}),
   }));
   const waitingRows = waiting
     .filter((w) => !paidIds.has(w.orderId))

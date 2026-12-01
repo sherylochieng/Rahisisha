@@ -185,3 +185,7 @@ This file is the notebook rules for orders that are started but not yet confirme
 ## ADDED IN THE SINGLE-SHOP FLOW
 
 New exports, nothing removed: `rowsForShop` (only this shop's rows), `defaultShopTab` (open on Baskets when something is unpaid), `shopTabLabel` ("Baskets (2)"). Tested in [myOrdersShop.test.mjs](../../../tests/myOrdersShop.test.mjs).
+
+## ADDED (shop profile)
+
+`buildOrderRows` passes a paid order's `contacts` to the order card when it has them.
