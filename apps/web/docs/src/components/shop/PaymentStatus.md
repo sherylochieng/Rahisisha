@@ -179,3 +179,13 @@ Only the PAID screen (PaidView) changed, and only by additions. The waiting, fai
 ## ADDED (Delivery pop-up bug fix)
 
 When the delivery note is saved from the receipt, the order is now also ticked on the phone (`markDeliverySaved`) and the place is remembered for "Use my last place" ([deliveryPlace.md](../../lib/deliveryPlace.md)). Before this, only the Thanks page ticked the order, so the orders page kept saying "Add delivery details". Wrapped in try/catch so blocked storage cannot break the receipt.
+
+## ADDED (Payment speed)
+
+The waiting screen looks exactly the same. Four timing changes, all on the waiting screen only:
+1. Wake up: when the tab becomes visible, the window gets focus or the internet returns, the polling loop asks our server at once (`wake`), instead of waiting for a timer a hidden tab had slowed. It never runs two questions at once and stops after a final answer.
+2. Real clock: `waitedSec` is now `elapsedSeconds(start, Date.now())` each second (and when the tab becomes visible), not a count of timer ticks. The 15-second button, the help moment and the 75-second check now stay on time even after a pause.
+3. Quiet checks: from 15 seconds and every 10 seconds (`quietCheckDue`) the screen asks M-Pesa through the same check endpoint with no message. Paid or failed changes the screen by itself; "still processing", offline or "too soon" show nothing. They never run together with another check (`quietBusyRef`, and `lastCheckAtRef` keeps 6 seconds between checks).
+4. The button "I've paid, check my payment", the 75-second automatic check and every message are unchanged.
+
+When something goes wrong: spinner still long with the tab in front means Safaricom itself is slow (check the Render logs for the callback time). A refusal message after pressing the button right after a quiet check: the server's 5-second limit; wait a moment.

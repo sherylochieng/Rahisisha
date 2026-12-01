@@ -137,7 +137,8 @@ import { fetchOrderStatus, startPayment, saveDeliveryNote, checkPayment } from '
 // wording rules (when to offer help, when to ask M-Pesa ourselves, how to say a refusal kindly)
 import ChangeNumberForm from './ChangeNumberForm';
 import { prettyPhone } from './CheckoutForm';
-import { waitStage, secondsLeft, formatCountdown, shouldAutoCheck, describePayError } from '../../lib/paymentWait';
+// (Payment speed) elapsedSeconds: waiting time from the real clock; quietCheckDue: when to ask M-Pesa quietly
+import { waitStage, secondsLeft, formatCountdown, shouldAutoCheck, describePayError, elapsedSeconds, quietCheckDue } from '../../lib/paymentWait';
 
 // How often we ask the till (milliseconds).
 const POLL_FAST_MS = 2000;
@@ -210,6 +211,13 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
   // The basket must be emptied only ONCE, when the payment is confirmed.
   const clearedRef = useRef(false);
 
+  // (Payment speed) Bookkeeping for the quiet M-Pesa checks. lastQuietSecRef: the waiting second of the last quiet check (null =
+  // none yet for this prompt). lastCheckAtRef: the clock time of ANY check, so two never land within the server's 5-second limit.
+  // quietBusyRef: a quiet check is on its way, so we never send two at once.
+  const lastQuietSecRef = useRef(null);
+  const lastCheckAtRef = useRef(0);
+  const quietBusyRef = useRef(false);
+
   // ── What the answer means ──
   const paymentStatus = order?.payment?.status;
   // Paid: the payment says paid, or the order itself is already paid / packed.
@@ -227,9 +235,14 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
     let cancelled = false;
     let timer;
     const startedAt = Date.now();
+    // (Payment speed) inFlight: a question is already on its way. finished: we have the final answer, stop asking.
+    let inFlight = false;
+    let finished = false;
 
     async function tick() {
+      inFlight = true;
       const r = await fetchOrderStatus(slug, orderId);
+      inFlight = false;
       // The screen was closed while we were waiting for the answer: do nothing.
       if (cancelled) return;
 
@@ -241,7 +254,10 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
           ps === 'paid' || ps === 'failed' ||
           r.data.orderStatus === 'paid' || r.data.orderStatus === 'packed';
         // Final answer: stop asking.
-        if (done) return;
+        if (done) {
+          finished = true;
+          return;
+        }
       } else if (r.error.code === 'not_found') {
         // The remembered order does not exist (old or wrong). Start fresh.
         resetRef.current();
@@ -258,10 +274,25 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
 
     tick();
 
+    // (Payment speed) WAKE UP: a hidden tab (you are on your phone typing the PIN) slows its timers, so the next question could
+    // be a minute away. When the tab comes back, the window gets focus, or the internet returns, ask straight away instead.
+    function wake() {
+      if (cancelled || finished || inFlight) return;
+      if (document.visibilityState === 'hidden') return;
+      clearTimeout(timer);
+      tick();
+    }
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('online', wake);
+
     // Cleanup: stop the loop when the screen closes or the attempt restarts.
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
+      window.removeEventListener('online', wake);
     };
   }, [slug, orderId, attempt]);
 
@@ -272,8 +303,19 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
     setWaitedSec(0);
     // A new prompt (first one, "Try again" or a new number) gets its own single automatic check.
     setAutoChecked(false);
-    const id = setInterval(() => setWaitedSec((s) => s + 1), 1000);
-    return () => clearInterval(id);
+    // (Payment speed) ...and its own quiet checks, starting again from the first moment.
+    lastQuietSecRef.current = null;
+    // (Payment speed) The seconds come from the REAL clock (time since this prompt began), not from counting timer ticks. A hidden
+    // tab slows its ticks, which used to make the clock, the 15-second button and the 75-second check all run late.
+    const start = Date.now();
+    const update = () => setWaitedSec(elapsedSeconds(start, Date.now()));
+    const id = setInterval(update, 1000);
+    // Catch the clock up the moment the tab is visible again.
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', update);
+    };
   }, [isWaiting, attempt]);
 
   // ── EMPTY THE BASKET, ONLY WHEN PAID ──
@@ -356,6 +398,8 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
     if (checking) return;
     setChecking(true);
     setCheckNote(null);
+    // (Payment speed) remember when we last asked, so a quiet check does not land right after this one
+    lastCheckAtRef.current = Date.now();
     const r = await checkPayment(slug, orderId);
     setChecking(false);
 
@@ -384,6 +428,37 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
       });
     }
   }
+
+  // ── (Payment speed) THE QUIET CHECKS ──
+  // From 15 seconds, and then every 10 seconds, ask M-Pesa ourselves without showing anything. If the answer is paid or failed the
+  // screen changes by itself; if Safaricom is still deciding, or we are offline, nothing changes and nobody sees an error (the
+  // visible "I've paid" button and the 75-second check keep their own messages). This is what removes the long spinner when
+  // Safaricom's message to our server is late or lost.
+  async function quietCheck() {
+    if (checking || quietBusyRef.current) return;
+    quietBusyRef.current = true;
+    lastCheckAtRef.current = Date.now();
+    const r = await checkPayment(slug, orderId);
+    quietBusyRef.current = false;
+    if (!r.ok) {
+      // The remembered order is stale: start fresh, as every other check does. Any other problem: stay quiet.
+      if (r.error.code === 'not_found') resetRef.current();
+      return;
+    }
+    setOrder(r.data);
+    if (r.data.payment.status === 'failed') setConfirmedUnpaid(true);
+  }
+  const quietRef = useRef(quietCheck);
+  useEffect(() => {
+    quietRef.current = quietCheck;
+  });
+  useEffect(() => {
+    if (!isWaiting || !quietCheckDue(waitedSec, lastQuietSecRef.current)) return;
+    // Another check (the button, or the last quiet one) was under 6 seconds ago: wait a second and look again.
+    if (Date.now() - lastCheckAtRef.current < 6000) return;
+    lastQuietSecRef.current = waitedSec;
+    quietRef.current();
+  }, [isWaiting, waitedSec]);
 
   // ── THE AUTOMATIC CHECK ──
   // (Week 30 Day 3, payment screen) When the request has surely expired (75 seconds), ask M-Pesa ONCE by ourselves, so the screen
