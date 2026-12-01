@@ -74,3 +74,7 @@ cd apps/api && npm test -- shopProfile.routes   Expect: 10 passed.
 7. clearing a box       = EMPTY TEXT BECOMES "NOTHING WRITTEN".
 8. public page          = THE SHOP WINDOW: town and line shown, number never.
 ```
+
+## UPDATED (shop profile)
+
+Test 2 now also expects the five new blank boxes (`call_number`, `delivery_note`, `about`, `working_hours` null, `show_contacts` true).

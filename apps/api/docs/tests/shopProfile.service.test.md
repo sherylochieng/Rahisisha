@@ -54,3 +54,7 @@ cd apps/api && npm test -- shopProfile.service   Expect: 4 passed.
 fakeDb(rows)  = A PRETEND DRAWER that always answers with the rows we hand it and
                 remembers the last question and answers it was given.
 ```
+
+## UPDATED (shop profile)
+
+Test 2 expects the five new save parameters; test 4 expects the public card to carry `about`, `hours`, `area`, `deliveryNote` and still no phone number.

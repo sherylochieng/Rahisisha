@@ -574,6 +574,53 @@ describe('customer checkout door (Week 30)', () => {
     expect((await note(slugA, orderId, { note: 'x'.repeat(301) })).status).toBe(400);
   });
 
+  // CHECK 10b. (shop profile) The shop's phone numbers reach a customer ONLY after payment.
+  // Real life: the shopkeeper hands over her number card once you have bought something, and
+  // not if she chose to keep it private.
+  // Who is hurt if this fails: the shop (spam calls from strangers holding an unpaid order number).
+  test('10b. shop contacts show only on a paid order, and only if the owner allows it', async () => {
+    // The owner's card: write it directly inside the shop lock (the owner form has its own tests).
+    await withLock(tenantA, async (db) => {
+      await db.query(
+        `INSERT INTO brand_profiles (tenant_id, whatsapp_number, call_number, delivery_note, working_hours, show_contacts)
+         VALUES ($1, '254711000001', '254722000002', 'We deliver in 1-2 days', 'Mon-Sat 8-6', TRUE)
+         ON CONFLICT (tenant_id) DO UPDATE SET whatsapp_number = EXCLUDED.whatsapp_number,
+           call_number = EXCLUDED.call_number, delivery_note = EXCLUDED.delivery_note,
+           working_hours = EXCLUDED.working_hours, show_contacts = TRUE`,
+        [tenantA]
+      );
+    });
+
+    const orderId = await makeCustomerOrder();
+    await pay(slugA, orderId);
+
+    // UNPAID (prompt sent, no PIN yet): the answer carries no contacts at all.
+    let res = await status(slugA, orderId);
+    expect(res.body.data.shopContacts).toBeNull();
+    expect(JSON.stringify(res.body)).not.toContain('254711000001');
+
+    // PAID: the card appears.
+    await withLock(tenantA, async (db) => {
+      await db.query(`UPDATE payment_attempts SET status = 'paid', mpesa_reference = 'QK81CONT1', result_code = 0 WHERE order_id = $1`, [orderId]);
+      await db.query(`UPDATE orders SET status = 'paid' WHERE id = $1`, [orderId]);
+    });
+    res = await status(slugA, orderId);
+    expect(res.body.data.shopContacts).toEqual({
+      whatsappNumber: '254711000001',
+      callNumber: '254722000002',
+      deliveryNote: 'We deliver in 1-2 days',
+      hours: 'Mon-Sat 8-6',
+      area: null,
+    });
+
+    // The owner switches contacts off: paid customers no longer see them.
+    await withLock(tenantA, async (db) => {
+      await db.query('UPDATE brand_profiles SET show_contacts = FALSE');
+    });
+    res = await status(slugA, orderId);
+    expect(res.body.data.shopContacts).toBeNull();
+  });
+
   // CHECK 11. Failure reasons are kind words, never Safaricom's raw text.
   // Real life: the vendor says "you cancelled the prompt, want to try again?"
   // instead of reading out a technical error from the phone company.

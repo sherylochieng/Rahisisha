@@ -119,3 +119,6 @@ The agreed list of public product fields grew from five to seven: `stock_label` 
 - 13 fails: the fallback `NO_OPTIONS` in the controller changed.
 - 14 fails: row level security or the products filter was bypassed. Treat as serious.
 
+## UPDATED (shop profile)
+
+Test 1 expects the public shop card to carry the four new public text fields (all null for a new shop).
