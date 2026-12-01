@@ -60,7 +60,6 @@
 // =============================================================================
 
 import Link from 'next/link';
-import { useState } from 'react';
 
 import { useMyOrders } from '../../hooks/useMyOrders';
 import ShopContactCard from '../shop/ShopContactCard';
@@ -69,11 +68,7 @@ import { kesWords } from '../../lib/marketplaceView';
 // (Delivery tracker) the delivery step on each paid order, fresh from the shop, and the three sections of the page
 import { OrderTracker, StatusPill } from '../shop/OrderTracker';
 // (Delivery pop-up and filters) the two-step delivery pop-up, the filter buttons and the rules behind them
-import DeliverySheet from './DeliverySheet';
-import OrdersFilterBar from './OrdersFilterBar';
-import { filterCounts, filterRows } from '../../lib/orderFilters';
-import { useOrderProgress } from '../../hooks/useOrderProgress';
-import { groupOrderRows } from '../../lib/orderProgress';
+import OrdersBoard from './OrdersBoard';
 import { formatKes } from '../../lib/format';
 
 // How each state looks: the words and the colours (a small pill beside the shop name).
@@ -153,13 +148,6 @@ function Row({ row, onAddDetails }) {
 
 export default function MyOrdersView() {
   const { ready, rows, waitingCount, checking, refresh } = useMyOrders();
-  // (Delivery tracker) the same rows with each paid order's delivery step from the shop (fails soft to "Paid")
-  const fresh = useOrderProgress(rows);
-  // Three sections: payments that need attention, awaiting delivery, delivered
-  const { attention, awaiting, delivered } = groupOrderRows(fresh);
-  // (Filters) which button is chosen, and the row whose delivery pop-up is open
-  const [filter, setFilter] = useState('all');
-  const [sheetRow, setSheetRow] = useState(null);
 
   if (!ready) return <p className="py-10 text-center text-sm text-slate-500">Looking for your orders…</p>;
 
@@ -185,42 +173,8 @@ export default function MyOrdersView() {
           <button type="button" onClick={refresh} disabled={checking} className="text-orange-700 hover:underline disabled:opacity-50">Check now</button>
         </p>
       )}
-      {/* (Filters) All, Payment pending, Details needed, Awaiting delivery, Delivered, each with its count */}
-      <OrdersFilterBar active={filter} counts={filterCounts(fresh)} onChange={setFilter} />
-      {/* (Filters) one button chosen: a flat list of just those orders */}
-      {filter !== 'all' && (
-        filterRows(fresh, filter).length > 0 ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {filterRows(fresh, filter).map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
-          </div>
-        ) : (
-          <p className="py-8 text-center text-sm text-slate-500">No orders here.</p>
-        )
-      )}
-      {/* (Delivery tracker) All: waiting or failed payments stay on top, exactly as before */}
-      {filter === 'all' && attention.length > 0 && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {attention.map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
-        </div>
-      )}
-      {filter === 'all' && awaiting.length > 0 && (
-        <section className={attention.length > 0 ? 'mt-6' : ''}>
-          <h2 className="mb-2 text-sm font-semibold text-brand-navy">Awaiting delivery ({awaiting.length})</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {awaiting.map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
-          </div>
-        </section>
-      )}
-      {filter === 'all' && delivered.length > 0 && (
-        <section className="mt-6">
-          <h2 className="mb-2 text-sm font-semibold text-brand-navy">Delivered ({delivered.length})</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {delivered.map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
-          </div>
-        </section>
-      )}
-      {/* (Delivery pop-up) opens over the list for one order; closing it returns to the same place in the list */}
-      {sheetRow && <DeliverySheet row={sheetRow} onClose={() => setSheetRow(null)} />}
+      {/* (Shared board) filters, sections, cards, tracker and the delivery pop-up; the single shop's orders tab uses the same board */}
+      <OrdersBoard rows={rows} Card={Row} />
     </div>
   );
 }

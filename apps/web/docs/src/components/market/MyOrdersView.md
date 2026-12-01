@@ -116,3 +116,7 @@ See [OrderTracker.md](OrderTracker.md), [useOrderProgress.md](../../hooks/useOrd
 - After details are added: a green "Delivery details added" line. Delivered orders show no details line or button.
 - The contact card is titled "Questions about this order?" with a sentence naming the shop.
 - Cards have a soft orange border (orange-300) that turns solid brand orange on hover.
+
+## CHANGED (shared board)
+
+The filter buttons, sections and delivery pop-up described above now live in [OrdersBoard.md](OrdersBoard.md) so the single shop's orders tab can use them too. MyOrdersView keeps the payment check line, the empty page and the Row card, and renders `<OrdersBoard rows={rows} Card={Row} />`. Behaviour on this page is unchanged.
