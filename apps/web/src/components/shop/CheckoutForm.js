@@ -95,6 +95,8 @@ import { useEffect, useState } from 'react';
 
 import { useCart } from './CartProvider';
 import BasketLines from './BasketLines';
+// (Delivery tracker) the note under the total: delivery is arranged after paying, by the shop
+import CheckoutDeliveryNote from './CheckoutDeliveryNote';
 import { FOLD_AFTER } from '../../lib/basketPanel';
 import { formatKes } from '../../lib/format';
 import { loadCustomer, saveCustomer, toCheckoutItems, lineKey } from '../../lib/cart';
@@ -254,7 +256,8 @@ export default function CheckoutForm({ slug, onStarted }) {
           <span className="text-xl font-bold text-brand-navy">{formatKes(totalCents)}</span>
         </div>
         {/* (Batch 1) Said before paying, so nobody is surprised afterwards. */}
-        <p className="mt-2 text-xs text-gray-500">Delivery is arranged with the shop after you pay.</p>
+        {/* (Delivery tracker) the same promise, now naming the shop and pointing to the receipt */}
+        <CheckoutDeliveryNote slug={slug} />
       </section>
 
       {/* ── 2. YOUR DETAILS: only a name and an M-Pesa number ── */}

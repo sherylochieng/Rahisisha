@@ -118,3 +118,7 @@ In the "Your order" list: the row key is now `lineKey(line.productId, line.varia
 ## CHANGED IN THE SINGLE-SHOP FLOW (Batch 1)
 
 The order lines are editable here via [BasketLines](BasketLines.md), folded after 3 ("Show N more items"). The old "Change" link is gone. Section renamed "Pay with M-Pesa" with the new helper text, the line "Delivery is arranged with the shop after you pay.", a sticky Pay bar, and "Keep shopping" on the empty basket.
+
+## ADDED (Delivery tracker)
+
+The one sentence "Delivery is arranged with the shop after you pay." is now `<CheckoutDeliveryNote slug />`, which names the shop and points to the receipt. Nothing else in the checkout changed. See [CheckoutDeliveryNote.md](CheckoutDeliveryNote.md).
