@@ -50,3 +50,7 @@ Copy and change the table.
 ## IF YOU ONLY READ THIS PART
 
 Open storefrontList.service.js or storefront.controller.js and fix the named behaviour.
+
+## ADDED (public contacts)
+
+Test 9 now saves with `showContacts: false` and proves the numbers stay out of the public card while the switch is off (the rule changed: with the switch on, numbers are public in `shop.contacts`, tested in storefront.featured.test.js).

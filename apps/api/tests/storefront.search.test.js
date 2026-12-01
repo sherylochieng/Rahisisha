@@ -116,11 +116,12 @@ describe('storefront search and sort', () => {
     expect((await request(app).get(`/v1/storefront/${slug}?q=a&q=b`)).status).toBe(400);
   });
 
-  // REAL LIFE: the public card carries About, hours and area but never a phone number.
-  test('9. the public shop card has the About and Contact text, never the numbers', async () => {
+  // REAL LIFE: the public card carries About, hours and area; the numbers only while the owner's switch is on.
+  // (UPDATED, public contacts) this test now saves with showContacts false to keep proving the numbers stay private.
+  test('9. the public shop card has the About and Contact text, and no numbers when the switch is off', async () => {
     const save = await request(app).put('/v1/shop/profile').set('Cookie', cookie).send({
       about: 'We sell dresses', workingHours: 'Mon-Sat 8-6', deliveryAreas: 'Nairobi',
-      deliveryNote: 'We deliver in 1-2 days', whatsappNumber: '0711000001', callNumber: '0722000002',
+      deliveryNote: 'We deliver in 1-2 days', whatsappNumber: '0711000001', callNumber: '0722000002', showContacts: false,
     });
     expect(save.status).toBe(200);
     const res = await request(app).get(`/v1/storefront/${slug}`);
