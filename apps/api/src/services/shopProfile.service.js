@@ -21,6 +21,10 @@
 //   3. The WhatsApp number is private. readPublicCard never returns it. It is kept for
 //      later, when the platform sends messages and shows contact through its own
 //      channel.
+//      (UPDATED, public contacts) Since the About and Contact page, the owner's switch
+//      show_contacts decides: ON (the default) = readPublicCard also returns the WhatsApp
+//      and call numbers in a `contacts` box so shoppers can reach the shop before paying;
+//      OFF = `contacts` is null and the numbers come out only after payment (readContacts).
 //
 // WHAT IT SOLVES
 //   - readProfile: the owner's whole card, for the form.
@@ -184,8 +188,18 @@ export async function saveProfile(db, tenantId, changes) {
 // It never selects the WhatsApp number, so the number cannot leak from here.
 export async function readPublicCard(db) {
   const { rows } = await db.query(
-    'SELECT town, short_description, about, working_hours, delivery_areas, delivery_note FROM brand_profiles'
+    `SELECT town, short_description, about, working_hours, delivery_areas, delivery_note,
+            whatsapp_number, call_number, show_contacts
+       FROM brand_profiles`
   );
+  // (public contacts) The numbers go out ONLY when the owner's switch is not a clear false
+  // and at least one number is filled in. Real life: the shop's card is on the counter for
+  // anyone, unless the owner chose to keep it in the drawer until you buy.
+  const r0 = rows[0];
+  const publicContacts =
+    r0 && r0.show_contacts !== false && (r0.whatsapp_number || r0.call_number)
+      ? { whatsappNumber: r0.whatsapp_number ?? null, callNumber: r0.call_number ?? null }
+      : null;
   return {
     town: rows[0]?.town ?? null,                       // ?. and ?? = "if there is no row, use null"
     description: rows[0]?.short_description ?? null,   // the public name for short_description
@@ -195,6 +209,8 @@ export async function readPublicCard(db) {
     hours: rows[0]?.working_hours ?? null,
     area: rows[0]?.delivery_areas ?? null,
     deliveryNote: rows[0]?.delivery_note ?? null,
+    // (public contacts) null when hidden or empty; the page then draws no contact buttons.
+    contacts: publicContacts,
   };
 }
 

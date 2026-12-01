@@ -90,3 +90,12 @@ readPublicCard(db) = THE SHOP WINDOW VERSION: town and description only.
 ## ADDED (shop profile, migration 039)
 
 New boxes saved and read: `call_number`, `delivery_note`, `about`, `working_hours`, `show_contacts`. `readPublicCard` now also returns `about`, `hours`, `area`, `deliveryNote` (never a phone number). New `readContacts(db)` returns the shop's WhatsApp, call number, delivery note, hours and area for a paid customer, or null when the owner switched contacts off or nothing is filled in. Nothing was removed.
+
+## ADDED (public contacts)
+
+`readPublicCard` now also selects `whatsapp_number`, `call_number` and `show_contacts` and returns a `contacts` box: `{ whatsappNumber, callNumber }` while the owner's switch is not a clear false and at least one number is filled in, otherwise `null`. Before, the public card never carried a number; the About and Contact page needs them so shoppers can ask before paying.
+
+- Switch ON (default): numbers are public, in `contacts`.
+- Switch OFF: `contacts` is null; the numbers still come out after payment through `readContacts`.
+- Real life: the card on the counter for anyone, or kept in the drawer until you buy.
+- When something goes wrong: a number visible with the switch off means the `show_contacts !== false` check was removed (tests 4b and storefront.featured test 5 catch it).
