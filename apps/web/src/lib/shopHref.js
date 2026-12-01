@@ -50,8 +50,16 @@
 // ═══════════════════════════════════════════════════════════
 
 // The ?category=...&cursor=... tail is written by shopParams (one place)
-import { shopQuery } from './shopParams';
+import { shopQuery } from './shopParams.js';
 
-export function shopHref(slug, { category = null, cursor = null } = {}) {
-  return `/shop/${slug}${shopQuery({ category, cursor })}`;
+// (Shop profile) q, sort and tab are optional extras: the plain address stays clean when they are empty.
+// 'newest' and the 'shop' tab are the defaults, so they are left out of the address.
+export function shopHref(slug, { category = null, cursor = null, q = null, sort = null, tab = null } = {}) {
+  return `/shop/${slug}${shopQuery({
+    category,
+    cursor,
+    q,
+    sort: sort && sort !== 'newest' ? sort : null,
+    tab: tab && tab !== 'shop' ? tab : null,
+  })}`;
 }

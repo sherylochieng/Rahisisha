@@ -28,3 +28,7 @@ Never build /shop/ addresses by hand elsewhere. Changing aisle starts from the f
 
 ## HOW TO USE
 `import { shopHref } from '../lib/shopHref';` then `<Link href={shopHref(slug, { category })}>`.
+
+## CHANGED (shop profile)
+
+`shopHref` accepts optional `q`, `sort` and `tab`; the newest sort and the Shop tab are left out of the address. The import now ends in `.js` so plain node tests can load it. Old calls give exactly the same addresses.
