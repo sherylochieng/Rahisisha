@@ -85,6 +85,7 @@ import { CartProvider } from '../../../../components/shop/CartProvider';
 // (Week 30 Day 3, baskets) "You also have items from N other shops" reminder
 import OtherBasketsNote from '../../../../components/shop/OtherBasketsNote';
 import CheckoutFlow from '../../../../components/shop/CheckoutFlow';
+import ShopFooter from '../../../../components/shop/ShopFooter';
 
 // Ask the API for the shop (its name). null means "no such shop".
 async function getShop(params) {
@@ -137,9 +138,7 @@ export default async function CheckoutPage({ params }) {
           <CheckoutFlow slug={slug} />
         </main>
 
-        <footer className="py-6 text-center text-xs text-gray-400">
-          Powered by Rahisisha Biashara
-        </footer>
+        <ShopFooter clearBar="always" />
       </div>
     </CartProvider>
   );
