@@ -123,6 +123,9 @@ import { shopNameFor } from '../../lib/baskets';
 import { announcePaidOrdersChanged, recordPaidOrder } from '../../lib/paidOrders';
 // (Shop profile) after paying, how to reach the shop
 import ShopContactCard from './ShopContactCard';
+// (Delivery tracker) the four-step tracker + "What happens next", and the optional number for delivery
+import ReceiptProgress from './ReceiptProgress';
+import DeliveryNumberBox from './DeliveryNumberBox';
 import { cleanContacts } from '../../lib/shopContacts';
 // (Week 30 Day 3, My orders) once paid, the order is no longer "waiting": cross it out of the waiting list.
 import { announceWaitingChanged, dropWaitingOrder } from '../../lib/myOrders';
@@ -681,6 +684,9 @@ function PaidView({ slug, order }) {
         )}
       </div>
 
+      {/* (Delivery tracker) Where the order is (Paid, Packed, Sent, Delivered) and what happens next */}
+      <ReceiptProgress slug={slug} order={order} />
+
       {/* ── What was ordered ── */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">
         <h3 className="text-base font-semibold text-brand-navy">Your order</h3>
@@ -711,6 +717,9 @@ function PaidView({ slug, order }) {
         contacts={cleanContacts(order.shopContacts)}
         shopName={(typeof window !== 'undefined' && shopNameFor(window.localStorage, slug)) || 'the shop'}
       />
+
+      {/* (Delivery tracker) Optional: a number the shop can use for delivery (else your M-Pesa number) */}
+      <DeliveryNumberBox slug={slug} order={order} />
 
       {/* ── The optional delivery note ── */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">

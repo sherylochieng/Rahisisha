@@ -166,3 +166,12 @@ Additions to `PaymentStatus.js`; nothing was removed.
 ## ADDED (shop profile)
 
 The paid receipt shows the shop's contacts (WhatsApp, call, delivery note, hours) from the order status answer, and saves them with the receipt line.
+
+## ADDED (Delivery tracker)
+
+Only the PAID screen (PaidView) changed, and only by additions. The waiting, failed and check-payment views are untouched.
+
+- Under the "Payment received" card: `<ReceiptProgress slug order />` (four-step tracker, delivery fee when set, "What happens next"). See [ReceiptProgress.md](ReceiptProgress.md).
+- After the shop's contact card: `<DeliveryNumberBox slug order />` (optional number for delivery). See [DeliveryNumberBox.md](DeliveryNumberBox.md).
+- Everything that was already there (items, M-Pesa receipt, next to pay, contact card, "Where should we deliver?", back to the shop) stays.
+- When something goes wrong: if the tracker or number box is missing, check the imports at the top of PaymentStatus.js and that `order.orderStatus` comes from the API.
