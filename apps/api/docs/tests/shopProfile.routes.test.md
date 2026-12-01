@@ -78,3 +78,11 @@ cd apps/api && npm test -- shopProfile.routes   Expect: 10 passed.
 ## UPDATED (shop profile)
 
 Test 2 now also expects the five new blank boxes (`call_number`, `delivery_note`, `about`, `working_hours` null, `show_contacts` true).
+
+## ADDED (public contacts)
+
+Test 9 now sets `showContacts: false` first (no number anywhere in the public answer), then `true` (the number appears in `shop.contacts.whatsappNumber`).
+
+## ADDED (at least one number)
+
+Test 8 now sends a call number together with the cleared WhatsApp number, because the shop must keep at least one number.

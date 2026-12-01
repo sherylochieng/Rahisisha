@@ -177,22 +177,28 @@ describe('shop profile (Batch 4b)', () => {
 
   // Blank spaces and an empty phone are "nothing written": the database stores null, not "".
   test('8. empty text clears a box (saved as nothing, not as an empty string)', async () => {
-    const res = await put({ town: '   ', whatsappNumber: '' });
+    // (UPDATED, at least one number) clearing the WhatsApp number now needs a call number to stay, so the shop is still reachable
+    const res = await put({ town: '   ', whatsappNumber: '', callNumber: '0722 000 002' });
     expect(res.status).toBe(200);
     expect(res.body.data.town).toBeNull();
     expect(res.body.data.whatsapp_number).toBeNull();
   });
 
-  // The shop window. A stranger (no login pass) opens the public page: town and line are shown,
-  // but neither the number nor the word "whatsapp" may appear anywhere in the answer.
-  test('9. the public shop page shows town and description, and NEVER the WhatsApp number', async () => {
-    await put({ town: 'Kitengela', whatsappNumber: '0712 345 678', shortDescription: 'Fresh veg.' });
+  // The shop window. A stranger (no login pass) opens the public page: town and line are shown.
+  // (UPDATED, public contacts) The number is shown only while the owner's switch is on; with the
+  // switch OFF it must not appear anywhere in the answer. This test keeps the privacy promise.
+  test('9. the public shop page shows town and description, and the WhatsApp number only when the owner allows it', async () => {
+    await put({ town: 'Kitengela', whatsappNumber: '0712 345 678', shortDescription: 'Fresh veg.', showContacts: false });
     const res = await request(app).get(`/v1/storefront/${slug}`);
     expect(res.status).toBe(200);
     expect(res.body.data.shop.town).toBe('Kitengela');
     expect(res.body.data.shop.description).toBe('Fresh veg.');
+    expect(res.body.data.shop.contacts).toBeNull();
     expect(JSON.stringify(res.body)).not.toContain('254712345678');
     expect(JSON.stringify(res.body)).not.toContain('whatsapp');
+    await put({ showContacts: true });
+    const on = await request(app).get(`/v1/storefront/${slug}`);
+    expect(on.body.data.shop.contacts.whatsappNumber).toBe('254712345678');
   });
 
   // A shop that never saved a card must still open fine, showing null (not an error).
