@@ -107,3 +107,12 @@ A paid order shows the [ShopContactCard](../shop/ShopContactCard.md) when the sh
 - While an order is only Paid, the contact card is titled "Contact <shop> to arrange delivery".
 - If the shop cannot be reached, orders keep showing the stored "Paid". Nothing else removed.
 See [OrderTracker.md](OrderTracker.md), [useOrderProgress.md](../../hooks/useOrderProgress.md), [orderProgress.md](../../lib/orderProgress.md).
+
+## ADDED (Delivery pop-up, filters and cards)
+
+- Filter buttons on top: All, Payment pending, Details needed, Awaiting delivery, Delivered, with counts ([OrdersFilterBar.md](OrdersFilterBar.md), [orderFilters.md](../../lib/orderFilters.md)). All keeps the earlier sections; any other button shows a flat list.
+- Each paid card now shows the full labelled tracker (replacing the mini bar), then the delivery fee, then the details line, then the contact block.
+- "Add delivery details" opens a pop-up ([DeliverySheet.md](DeliverySheet.md)) instead of the long Thanks page. Rows used elsewhere without the handler still link to /thanks.
+- After details are added: a green "Delivery details added" line. Delivered orders show no details line or button.
+- The contact card is titled "Questions about this order?" with a sentence naming the shop.
+- Cards have a soft orange border (orange-300) that turns solid brand orange on hover.

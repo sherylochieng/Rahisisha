@@ -60,13 +60,18 @@
 // =============================================================================
 
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { useMyOrders } from '../../hooks/useMyOrders';
 import ShopContactCard from '../shop/ShopContactCard';
 import { agoWords } from '../../lib/myOrders';
 import { kesWords } from '../../lib/marketplaceView';
 // (Delivery tracker) the delivery step on each paid order, fresh from the shop, and the three sections of the page
-import { MiniProgress, StatusPill } from '../shop/OrderTracker';
+import { OrderTracker, StatusPill } from '../shop/OrderTracker';
+// (Delivery pop-up and filters) the two-step delivery pop-up, the filter buttons and the rules behind them
+import DeliverySheet from './DeliverySheet';
+import OrdersFilterBar from './OrdersFilterBar';
+import { filterCounts, filterRows } from '../../lib/orderFilters';
 import { useOrderProgress } from '../../hooks/useOrderProgress';
 import { groupOrderRows } from '../../lib/orderProgress';
 import { formatKes } from '../../lib/format';
@@ -79,11 +84,12 @@ const LOOK = {
 };
 
 // Row: one order. `row` comes from buildOrderRows (see myOrders.js).
-function Row({ row }) {
+// (Delivery pop-up) onAddDetails(row): opens the pop-up. Without it (other pages that reuse Row) the button links to /thanks as before.
+function Row({ row, onAddDetails }) {
   const look = LOOK[row.state] || LOOK.waiting;
   const shopHref = `/shop/${encodeURIComponent(row.slug)}`;
   return (
-    <article className="rounded-xl border border-slate-300 bg-white p-3.5">
+    <article className="rounded-xl border-[1.5px] border-orange-300 bg-white p-3.5 transition-colors hover:border-brand-orange">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="min-w-0 truncate text-[15px] font-medium text-brand-navy">
           <Link href={shopHref} className="hover:underline">{row.shopName || row.slug}</Link>
@@ -111,26 +117,34 @@ function Row({ row }) {
       )}
       {row.state === 'paid' && (
         <>
-          {/* (Delivery tracker) the small progress bar, and the delivery fee once the shop has set it */}
-          <div className="mt-2"><MiniProgress status={row.orderStatus || 'paid'} /></div>
+          {/* (Delivery tracker) the full labelled tracker (Paid, Packed, Sent, Delivered), and the delivery fee once the shop has set it */}
+          <div className="mt-3"><OrderTracker status={row.orderStatus || 'paid'} /></div>
           {Number.isInteger(row.deliveryFeeCents) && (
             <p className="mt-1 text-xs text-slate-600">Delivery fee: <span className="font-semibold">{formatKes(row.deliveryFeeCents)}</span> (pay it to the shop)</p>
           )}
           {row.receipt && <p className="mt-1 text-xs text-slate-500">M-Pesa receipt {row.receipt}</p>}
-          {/* (Shop profile) how to reach the shop, once paid (draws nothing when the shop shared none) */}
-          {/* (Delivery tracker) while the order is still only Paid, the card tells the shopper to arrange delivery */}
+          {/* (Delivery pop-up) delivery details: a button while missing, a green tick line once added, nothing once delivered */}
+          {(row.orderStatus || 'paid') !== 'delivered' && (row.needsDelivery ? (
+            onAddDetails ? (
+              <button type="button" onClick={() => onAddDetails(row)} className="mt-3 block w-full rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-orange-dark">
+                Add delivery details
+              </button>
+            ) : (
+              <Link href="/thanks" className="mt-3 block rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-orange-dark">
+                Add delivery details
+              </Link>
+            )
+          ) : (
+            <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-xs font-medium text-green-800"><span aria-hidden="true">✓</span> Delivery details added</p>
+          ))}
+          {/* (Shop profile) how to reach the shop, once paid (draws nothing when the shop shared none).
+              (Orders page) a clear line first, so the shopper knows who to contact about THIS order. */}
           <ShopContactCard
             contacts={row.contacts}
             shopName={row.shopName || row.slug}
-            heading={(row.orderStatus || 'paid') === 'paid' ? `Contact ${row.shopName || row.slug} to arrange delivery` : undefined}
+            heading="Questions about this order?"
+            note={`To follow up on your order or ask about delivery, contact ${row.shopName || row.slug} using the buttons below.`}
           />
-          {row.needsDelivery ? (
-            <Link href="/thanks" className="mt-3 block rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-orange-dark">
-              Add delivery details
-            </Link>
-          ) : (
-            <p className="mt-2 text-xs text-green-800"><span aria-hidden="true">✓</span> Delivery details sent to the shop</p>
-          )}
         </>
       )}
     </article>
@@ -143,6 +157,9 @@ export default function MyOrdersView() {
   const fresh = useOrderProgress(rows);
   // Three sections: payments that need attention, awaiting delivery, delivered
   const { attention, awaiting, delivered } = groupOrderRows(fresh);
+  // (Filters) which button is chosen, and the row whose delivery pop-up is open
+  const [filter, setFilter] = useState('all');
+  const [sheetRow, setSheetRow] = useState(null);
 
   if (!ready) return <p className="py-10 text-center text-sm text-slate-500">Looking for your orders…</p>;
 
@@ -168,28 +185,42 @@ export default function MyOrdersView() {
           <button type="button" onClick={refresh} disabled={checking} className="text-orange-700 hover:underline disabled:opacity-50">Check now</button>
         </p>
       )}
-      {/* (Delivery tracker) waiting or failed payments stay on top, exactly as before */}
-      {attention.length > 0 && (
+      {/* (Filters) All, Payment pending, Details needed, Awaiting delivery, Delivered, each with its count */}
+      <OrdersFilterBar active={filter} counts={filterCounts(fresh)} onChange={setFilter} />
+      {/* (Filters) one button chosen: a flat list of just those orders */}
+      {filter !== 'all' && (
+        filterRows(fresh, filter).length > 0 ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {filterRows(fresh, filter).map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-slate-500">No orders here.</p>
+        )
+      )}
+      {/* (Delivery tracker) All: waiting or failed payments stay on top, exactly as before */}
+      {filter === 'all' && attention.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
-          {attention.map((r) => <Row key={r.orderId} row={r} />)}
+          {attention.map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
         </div>
       )}
-      {awaiting.length > 0 && (
+      {filter === 'all' && awaiting.length > 0 && (
         <section className={attention.length > 0 ? 'mt-6' : ''}>
           <h2 className="mb-2 text-sm font-semibold text-brand-navy">Awaiting delivery ({awaiting.length})</h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {awaiting.map((r) => <Row key={r.orderId} row={r} />)}
+            {awaiting.map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
           </div>
         </section>
       )}
-      {delivered.length > 0 && (
+      {filter === 'all' && delivered.length > 0 && (
         <section className="mt-6">
           <h2 className="mb-2 text-sm font-semibold text-brand-navy">Delivered ({delivered.length})</h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {delivered.map((r) => <Row key={r.orderId} row={r} />)}
+            {delivered.map((r) => <Row key={r.orderId} row={r} onAddDetails={setSheetRow} />)}
           </div>
         </section>
       )}
+      {/* (Delivery pop-up) opens over the list for one order; closing it returns to the same place in the list */}
+      {sheetRow && <DeliverySheet row={sheetRow} onClose={() => setSheetRow(null)} />}
     </div>
   );
 }
