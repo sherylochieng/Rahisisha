@@ -484,6 +484,12 @@ CREATE TABLE IF NOT EXISTS orders (
                             CHECK (channel IN ('whatsapp', 'web', 'ussd')),
   total_cents   INTEGER     NOT NULL CHECK (total_cents >= 0),
   note          TEXT,
+  -- (migration 040) the delivery fee the shop agreed with the shopper, in cents (NULL = not set)
+  delivery_fee_cents INTEGER CONSTRAINT orders_delivery_fee_chk
+                            CHECK (delivery_fee_cents IS NULL OR (delivery_fee_cents >= 0 AND delivery_fee_cents <= 5000000)),
+  -- (migration 040) the number the shopper left for delivery, stored as 2547XXXXXXXX (NULL = not set)
+  delivery_phone     TEXT    CONSTRAINT orders_delivery_phone_len_chk
+                            CHECK (delivery_phone IS NULL OR char_length(delivery_phone) <= 20),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
