@@ -121,6 +121,9 @@ import { useCart } from './CartProvider';
 import NextToPay from './NextToPay';
 import { shopNameFor } from '../../lib/baskets';
 import { announcePaidOrdersChanged, recordPaidOrder } from '../../lib/paidOrders';
+// (Shop profile) after paying, how to reach the shop
+import ShopContactCard from './ShopContactCard';
+import { cleanContacts } from '../../lib/shopContacts';
 // (Week 30 Day 3, My orders) once paid, the order is no longer "waiting": cross it out of the waiting list.
 import { announceWaitingChanged, dropWaitingOrder } from '../../lib/myOrders';
 import { formatKes } from '../../lib/format';
@@ -285,6 +288,8 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
           totalCents: order.totalCents,
           itemCount: (order.items || []).reduce((n, l) => n + (l.quantity || 0), 0),
           receipt: order.payment?.receipt || '',
+          // (Shop profile) the shop's contacts, sent by the API only once this order is paid
+          contacts: order.shopContacts || undefined,
         }, new Date());
         announcePaidOrdersChanged();
         dropWaitingOrder(store, orderId);
@@ -699,6 +704,13 @@ function PaidView({ slug, order }) {
 
       {/* (Week 30 Day 3, paid orders) "Next: pay <shop>" when other baskets wait, or "Everything is paid" with the thank-you link */}
       <NextToPay slug={slug} />
+
+      {/* (Shop profile) HOW TO REACH THE SHOP: WhatsApp, call, delivery note and hours. Draws nothing when the shop
+          shared none (the owner can switch it off). */}
+      <ShopContactCard
+        contacts={cleanContacts(order.shopContacts)}
+        shopName={(typeof window !== 'undefined' && shopNameFor(window.localStorage, slug)) || 'the shop'}
+      />
 
       {/* ── The optional delivery note ── */}
       <section className="rounded-lg border border-gray-200 bg-white p-4">

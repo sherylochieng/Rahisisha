@@ -162,3 +162,7 @@ Additions to `PaymentStatus.js`; nothing was removed.
 **Nothing removed:** the basket clearing, the receipt line and every comment are unchanged.
 
 **If something goes wrong:** an order shown both as waiting and paid means this drop did not run; the page still shows it once, as paid.
+
+## ADDED (shop profile)
+
+The paid receipt shows the shop's contacts (WhatsApp, call, delivery note, hours) from the order status answer, and saves them with the receipt line.
