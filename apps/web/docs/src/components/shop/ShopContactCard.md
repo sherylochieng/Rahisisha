@@ -103,3 +103,7 @@ Use it like this: `<ShopContactCard contacts={contacts} shopName={name} />`
 
 New optional prop `heading`. Without it the title is "Contact <shop>" exactly as before. The orders page passes "Contact <shop> to arrange delivery" while an order is still only Paid.
 Example: `<ShopContactCard contacts={c} shopName="Amina" heading="Contact Amina to arrange delivery" />`.
+
+## ADDED (Orders page)
+
+New optional prop `note`: a sentence under the heading. Example: `<ShopContactCard contacts={c} shopName="Amina" heading="Questions about this order?" note="To follow up on your order, contact Amina using the buttons below." />`. Without it nothing changes.

@@ -23,7 +23,8 @@
 import { prettyNumber, telHref, whatsappHref } from '../../lib/shopContacts';
 
 // (Delivery tracker) heading: optional own title, e.g. 'Contact Amina's Boutique to arrange delivery'. Without it the title is unchanged.
-export default function ShopContactCard({ contacts, shopName = 'the shop', heading }) {
+// (Orders page) note: optional sentence under the heading, e.g. 'To follow up on your order, contact the shop below.'
+export default function ShopContactCard({ contacts, shopName = 'the shop', heading, note }) {
   if (!contacts) return null;
   const wa = whatsappHref(contacts.whatsappNumber, `Hello ${shopName}, I have just paid for my order.`);
   const tel = telHref(contacts.callNumber);
@@ -31,6 +32,7 @@ export default function ShopContactCard({ contacts, shopName = 'the shop', headi
   return (
     <section aria-label={`Contact ${shopName}`} className="mt-3 rounded-lg border border-gray-200 bg-white p-4 text-left">
       <h3 className="text-sm font-bold text-brand-navy">{heading || `Contact ${shopName}`}</h3>
+      {note && <p className="mt-1 text-xs text-slate-600">{note}</p>}
       {contacts.deliveryNote && <p className="mt-1 whitespace-pre-line break-words text-sm text-gray-800">{contacts.deliveryNote}</p>}
       {(wa || tel) && (
         <div className="mt-3 flex flex-wrap gap-2">
