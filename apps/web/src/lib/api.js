@@ -257,5 +257,32 @@ export const api = {
       method: 'DELETE',
     });
   },
+
+  // (Delivery tracker) The owner's full view of one order: items, customer, delivery note,
+  // delivery number, delivery fee, M-Pesa code. Answers { data: {...} }; 404 when not this shop's.
+  // Real life: Amina taps an order on her list and this fills the order screen.
+  getOrderDetail(id) {
+    return request(`/orders/${encodeURIComponent(id)}/detail`);
+  },
+
+  // (Delivery tracker) Save the delivery fee in CENTS (KES 200 = 20000); null clears it.
+  // On a 400 the thrown error carries err.details.deliveryFeeCents; 409 'order_not_open' when
+  // the order is not paid/packed/sent. Real life: Amina agrees KES 200 with the customer and saves it.
+  saveDeliveryFee(id, deliveryFeeCents) {
+    return request(`/orders/${encodeURIComponent(id)}/delivery-fee`, {
+      method: 'PATCH',
+      body: JSON.stringify({ deliveryFeeCents }),
+    });
+  },
+
+  // (Delivery tracker) Move the order along: 'packed', 'sent' or 'delivered'.
+  // Uses the API's existing status route (PATCH /orders/:id, body { status }); the API refuses
+  // jumps it does not allow (409). Real life: the "Mark as sent" button.
+  updateOrderStatus(id, status) {
+    return request(`/orders/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  },
 };
 

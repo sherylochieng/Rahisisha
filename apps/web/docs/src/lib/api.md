@@ -13,3 +13,11 @@ Nothing else changed. Real life: the counter gets one new form to hand over (the
 
 ## ADDED IN PRODUCTS PAGE STEP 2a (Week 30 Day 3)
 **`api.getVariants(productId)`**: `GET /products/:id/variants`. Reads the product's current stock sheet (choice names, rows, stock, `updated_at`). The quick stock panel calls it each time it opens so the numbers are never old. Nothing removed.
+
+## ADDED (Delivery tracker)
+
+Three owner methods, appended at the end of `api`:
+- `getOrderDetail(id)`: GET /orders/:id/detail.
+- `saveDeliveryFee(id, deliveryFeeCents)`: PATCH /orders/:id/delivery-fee (cents; null clears; 400 details.deliveryFeeCents; 409 order_not_open).
+- `updateOrderStatus(id, status)`: PATCH /orders/:id with { status } (the API's existing status route).
+Used by [OrderActions.md](../components/owner/OrderActions.md).
