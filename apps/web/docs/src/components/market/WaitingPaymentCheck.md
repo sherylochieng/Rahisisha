@@ -87,3 +87,9 @@ The orange button, the coloured answer line, and a quiet link to the payment scr
 
 ## IF YOU ONLY READ THIS PART
 One orange button on each waiting card asks M-Pesa. The answer is kind, never invites a second payment, and a paid answer turns the card Paid.
+
+---
+
+## ADDED (Week 30 Day 3, part 2): the `again` label
+
+A new optional prop `again` (default false). When true, the button reads "Check my payment again". The card passes it once the order is unconfirmed (5 minutes or more). Nothing else changed. See [unconfirmedPayment.md](../../lib/unconfirmedPayment.md).

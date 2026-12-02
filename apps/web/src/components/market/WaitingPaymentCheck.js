@@ -8,6 +8,7 @@
 //   apps/web/src/lib/paymentCheckAnswer.js  (the six kind answers: paid, failed, notYet, tooSoon, offline, gone)
 //   apps/web/tests/paymentCheckAnswer.test.mjs  (tests those answers)
 //   apps/web/src/components/market/MyOrdersView.js  (the order card that holds this button; the shop's orders tab uses the same card)
+//   apps/web/src/lib/unconfirmedPayment.js  (after 5 minutes the card passes again=true: the label says Check my payment again)
 //   apps/web/src/components/shop/PaymentStatus.js  (the payment screen the "Open payment screen" link goes to)
 //   apps/api/src/controllers/checkout.controller.js  (check-payment: asks Safaricom, one check per order every 5 seconds)
 //
@@ -85,7 +86,8 @@ const NOTE_LOOK = {
   offline: 'bg-red-50 text-red-700',
 };
 
-export default function WaitingPaymentCheck({ row }) {
+// (again) true once the card is unconfirmed: the label says Check my payment again.
+export default function WaitingPaymentCheck({ row, again = false }) {
   // True while M-Pesa is being asked, so a second tap does nothing.
   const [busy, setBusy] = useState(false);
   // The kind answer under the button, or null before the first tap.
@@ -110,7 +112,7 @@ export default function WaitingPaymentCheck({ row }) {
         disabled={busy}
         className="block w-full rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white transition hover:bg-brand-orange-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
       >
-        {busy ? 'Checking with M-Pesa…' : 'Check my payment'}
+        {busy ? 'Checking with M-Pesa…' : (again ? 'Check my payment again' : 'Check my payment')}
       </button>
       {note && (
         <p role="status" className={`mt-2 rounded-lg px-3 py-2 text-xs leading-relaxed ${NOTE_LOOK[note.kind] || NOTE_LOOK.notYet}`}>
