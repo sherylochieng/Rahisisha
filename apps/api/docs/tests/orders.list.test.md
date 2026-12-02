@@ -65,6 +65,10 @@ Shop A never sees shop B's order or phone. Shop A's bookmark used by shop B retu
 
 A shop with no orders gets an empty list and no bookmark. A bad cursor, including the old uuid-style one, is a 400 `Invalid cursor`.
 
+## ADDED (owner Orders screen, Week 30 Day 4)
+
+One line of the test changed: the list of field names a row carries (in test 2). The five new fields (`opened_at`, `messages_sent`, `delivery_fee_cents`, `courier_name`, `courier_ref`) were added to the expected list. Every old field is still in it, so nothing was removed from the proof. If this test fails with "extra keys", a column was added to the list query without updating the list here. The new filters are proved in [ownerOrders.routes.test.md](ownerOrders.routes.test.md).
+
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`, follow-up section). Last updated 18 November 2026.*
