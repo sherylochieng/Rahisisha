@@ -189,3 +189,20 @@ The waiting screen looks exactly the same. Four timing changes, all on the waiti
 4. The button "I've paid, check my payment", the 75-second automatic check and every message are unchanged.
 
 When something goes wrong: spinner still long with the tab in front means Safaricom itself is slow (check the Render logs for the callback time). A refusal message after pressing the button right after a quiet check: the server's 5-second limit; wait a moment.
+
+---
+
+## ADDED (Week 30 Day 3): the top card of the receipt page shows the M-Pesa code, then the thank-you
+
+**Related files:** [ReceiptCodeBox.js](../../../../src/components/shop/ReceiptCodeBox.js) | [guide](ReceiptCodeBox.md) | [useReceiptCode.md](../../hooks/useReceiptCode.md) | [receiptCode.md](../../lib/receiptCode.md)
+
+What changed in `PaidView`:
+1. The top card now reads: tick, "Payment received", "KES X paid to <shop>", then the code, then "Thank you for your order. <Shop> has your order."
+2. The inline receipt box (which drew nothing when the code was missing) is replaced by `<ReceiptCodeBox slug orderId receipt />`: the dashed orange box when we have the code, a thin "Get my M-Pesa code" pill when not, a quiet "Getting your code…" while asking, and one calm SMS line if the shopper's tap finds nothing. No button after that.
+3. `receiptShopName` is read from the saved shop name (fallback "the shop"), like the contact card.
+
+Why: quiet checks can settle the payment before Safaricom's callback, which carries the code. The API now saves the late code ([receiptBackfill.service.md](../../../../../api/docs/src/services/receiptBackfill.service.md)); this card shows it.
+
+When something goes wrong: the pill never turns into the code means the callback never arrived (check the Render logs); the shopper has the code in the M-Pesa SMS.
+
+Nothing important removed: only the old inline receipt box (replaced by the component with the same dashed box when a code exists) and the line "Thank you! The shop has your order." (reworded into the new card). Every other section of `PaidView` is unchanged.

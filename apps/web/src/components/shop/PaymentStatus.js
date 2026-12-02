@@ -2,6 +2,11 @@
 // FILE: apps/web/src/components/shop/PaymentStatus.js
 // ═══════════════════════════════════════════════════════════
 //
+// (Receipt code) ALSO RELATED:
+//   apps/web/src/components/shop/ReceiptCodeBox.js   the M-Pesa code box on the receipt (code, thin pill, calm line)
+//   apps/web/src/hooks/useReceiptCode.js             keeps the code and asks the server again
+//   apps/web/src/lib/receiptCode.js                  the pure rules for which look to draw
+//
 // WHY THIS FILE EXISTS
 //   Everything the customer sees AFTER tapping "Pay with M-Pesa":
 //     WAITING   "Check your phone. Enter your M-Pesa PIN."   (updates by itself)
@@ -127,6 +132,8 @@ import { saveLastPlace } from '../../lib/deliveryPlace';
 import ShopContactCard from './ShopContactCard';
 // (Delivery tracker) the four-step tracker + "What happens next", and the optional number for delivery
 import ReceiptProgress from './ReceiptProgress';
+// (Receipt code) the M-Pesa code box: the code, a thin pill when it is missing, then one calm line
+import ReceiptCodeBox from './ReceiptCodeBox';
 import DeliveryNumberBox from './DeliveryNumberBox';
 import { cleanContacts } from '../../lib/shopContacts';
 // (Week 30 Day 3, My orders) once paid, the order is no longer "waiting": cross it out of the waiting list.
@@ -709,6 +716,8 @@ function FailedView({
 // PAID: tick, receipt, the order, and the optional delivery note
 // ═════════════════════════════════════════════════════════════════════════════
 function PaidView({ slug, order }) {
+  // (Receipt code) The shop's name for the top card ("paid to ..." and the thank-you). Read after the first paint like the contact card.
+  const receiptShopName = (typeof window !== 'undefined' && shopNameFor(window.localStorage, slug)) || 'the shop';
   // The delivery note box. If a note was already saved (the page was refreshed),
   // start from it.
   const [note, setNote] = useState(order.deliveryNote || '');
@@ -757,17 +766,17 @@ function PaidView({ slug, order }) {
           ✓
         </div>
         <h2 className="mt-4 text-xl font-bold text-brand-navy">Payment received</h2>
-        <p className="mt-1 text-sm text-gray-600">Thank you! The shop has your order.</p>
+        {/* (Receipt code) The amount and the shop, then the M-Pesa code, then the thank-you, in that order. */}
+        <p className="mt-1 text-sm text-gray-600">{formatKes(order.totalCents)} paid to {receiptShopName}</p>
 
-        {/* The M-Pesa receipt, easy to screenshot. */}
-        {order.payment.receipt && (
-          <div className="mx-auto mt-5 max-w-xs rounded-lg bg-gray-50 p-3">
-            <p className="text-xs text-gray-500">M-Pesa receipt</p>
-            <p className="mt-1 font-mono text-lg font-bold tracking-wider text-brand-navy">
-              {order.payment.receipt}
-            </p>
-          </div>
-        )}
+        {/* The M-Pesa receipt, easy to screenshot. (Receipt code) Now ReceiptCodeBox: the dashed code box when we have the code,
+            else a thin "Get my M-Pesa code" pill, then one calm line. It replaces the old inline box that drew nothing when
+            the code was missing. */}
+        <ReceiptCodeBox slug={slug} orderId={order.orderId} receipt={order.payment.receipt} />
+
+        <p className="mt-4 text-sm text-gray-700">
+          <span className="font-semibold text-brand-navy">Thank you for your order.</span> {receiptShopName} has your order.
+        </p>
       </div>
 
       {/* (Delivery tracker) Where the order is (Paid, Packed, Sent, Delivered) and what happens next */}
