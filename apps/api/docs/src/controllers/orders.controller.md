@@ -182,3 +182,23 @@ if (!nextStatus || !Object.hasOwn(STATUS_TRANSITIONS, nextStatus)) {
 - Real life: the customer walks in and takes the bag. Nothing is "sent".
 - The owner's one-order screen and the delivery fee live in [orderDelivery.controller.js](orderDelivery.controller.md); this file still owns the list and every status change.
 - When something goes wrong: a collect button answering 409 means the order is still `paid` (pack it first). Proved by `tests/orderDelivery.routes.test.js` tests 11 to 13.
+
+## ADDED (owner Orders screen, Week 30 Day 4)
+
+Nothing was removed. Three additions, all in `orders.controller.js`; the new rules live in [orderOwnerRules.js](../utils/orderOwnerRules.md) and the new small doors in [ownerOrders.controller.js](ownerOrders.controller.md).
+
+**1. `listOrders` takes five optional options.** Leave them all out and the answer is what it was before.
+
+| Option | Example | Meaning |
+|---|---|---|
+| `status` | `?status=packed` | only that status |
+| `view` | `?view=new` or `?view=needs_fee_message` | the two overview cards |
+| `q` | `?q=wanj` | search customer name, phone number or short order number |
+| `sort` | `?sort=oldest` | oldest first (default newest) |
+| `paidOnly` | `?paidOnly=1` | hide unpaid (`created`) orders |
+
+A bad value is a 400 `validation` with `details.<field>`. Each row now also carries `opened_at`, `messages_sent`, `delivery_fee_cents`, `courier_name` and `courier_ref`. The SQL is fixed text plus numbered blanks: the bookmark and the limit are `$1` to `$3`, the filter values start at `$4`. For oldest first the bookmark comparison flips from `<` to `>` and the order from `DESC` to `ASC`; both words are fixed text chosen by the code, never typed by the owner.
+
+**2. `updateOrderStatus` fills `opened_at` and can save a courier.** Changing an order's status means the owner has seen it, so a still-empty `opened_at` is filled (`COALESCE` keeps an earlier time). The body may carry `courierName` and `courierRef`; they are saved **only** when the order moves to `sent`, and only the parts the owner typed (`COALESCE($3, courier_name)` keeps an earlier value). A too-long or non-text courier is a 400 before anything is saved.
+
+**3. When something goes wrong.** 500 `column "opened_at" does not exist` means migration 041 is not on that database. A search for `50%` returning everything means `escapeLike` was skipped. Proved by `tests/ownerOrders.routes.test.js` and `tests/orderOwnerRules.test.js`.

@@ -11,6 +11,9 @@
 
 import { z } from 'zod';
 import { CURSOR_TS_SQL, decodeCursor, encodeCursor } from '../utils/keysetCursor.js';
+// (Week 30 Day 4) the owner screen's filters, search, sort and courier rules live in ONE file (orderOwnerRules.js).
+// parseListFilters + buildOrderFilter: status / view / q / sort / paidOnly for the list. parseCourier: courier text for the Sent step.
+import { parseListFilters, buildOrderFilter, parseCourier } from '../utils/orderOwnerRules.js';
 
 // ─── STATE MACHINE ────────────────────────────────────────────
 //
@@ -91,12 +94,39 @@ function validationError(res, zodError) {
 // Query params:
 //   ?limit=10     how many (1 to 100, default 10)
 //   ?cursor=...   the nextCursor of the previous page. A bad cursor = 400
+//
+// (Week 30 Day 4) NEW OPTIONAL PARAMS for the owner Orders screen. Leave them all out
+// and the answer is exactly what it was before. All rules live in utils/orderOwnerRules.js.
+//   ?status=paid            only that status (created, paid, packed, sent, delivered, cancelled)
+//   ?view=new               only orders the owner has not opened yet   (or: needs_fee_message)
+//   ?q=wanj                 search the customer name, a phone number or the order number
+//   ?sort=oldest            oldest first (default: newest)
+//   ?paidOnly=1             hide unpaid ("created") orders
+// A bad value = 400 with the same envelope as a bad cursor.
+// Each row now also carries opened_at, messages_sent, delivery_fee_cents, courier_name and courier_ref
+// (the old fields are all still there).
 // =============================================================
 
 export async function listOrders(req, res) {
   // Same rule as the wallet list: 1 to 100, default 10
   const parsed = parseInt(req.query.limit, 10);
   const limit = Math.min(Math.max(Number.isNaN(parsed) ? 10 : parsed, 1), 100);
+
+  // (Week 30 Day 4) The owner screen's options. A bad option is a plain 400 before the database is touched.
+  const parsedFilters = parseListFilters(req.query);
+  if (!parsedFilters.ok) {
+    return res.status(400).json({
+      data: null,
+      error: {
+        code: 'validation',
+        message: parsedFilters.message,
+        details: { [parsedFilters.field]: parsedFilters.message },
+      },
+    });
+  }
+  const filters = parsedFilters.value;
+  // Oldest first flips the order and the bookmark comparison: "after the bookmark" now means LATER, so ">" instead of "<".
+  const oldestFirst = filters.sort === 'oldest';
 
   // The bookmark. Anything that is not one of OUR bookmarks is a 400
   let ts = null;
@@ -113,20 +143,30 @@ export async function listOrders(req, res) {
     id = c.id;
   }
 
+  // (Week 30 Day 4) The filter pieces. Placeholders $1 to $3 are the bookmark and the limit below,
+  // so the filter values start at $4. buildOrderFilter returns FIXED sql text plus a params list:
+  // what the owner typed never goes inside the SQL text.
+  const filter = buildOrderFilter(filters, 4);
+
   // limit + 1 on purpose: the extra row tells us whether a next page exists.
   // RLS (req.db) keeps only this shop's orders AND this shop's customers.
   // LEFT JOIN: an order still shows even if its customer row is missing
+  // The two direction words below are FIXED text chosen by us (never typed by the owner).
+  const after = oldestFirst ? '>' : '<';
+  const dir = oldestFirst ? 'ASC' : 'DESC';
   const { rows } = await req.db.query(
     `SELECT o.id, o.customer_id, o.status, o.channel, o.total_cents, o.created_at,
+            o.opened_at, o.messages_sent, o.delivery_fee_cents, o.courier_name, o.courier_ref,
             c.name  AS customer_name,
             c.phone AS customer_phone,
             ${CURSOR_TS_SQL('o.created_at')} AS cursor_ts
        FROM orders o
        LEFT JOIN customers c ON c.id = o.customer_id
-      WHERE ($1::timestamptz IS NULL OR (o.created_at, o.id) < ($1::timestamptz, $2::uuid))
-      ORDER BY o.created_at DESC, o.id DESC
+      WHERE ($1::timestamptz IS NULL OR (o.created_at, o.id) ${after} ($1::timestamptz, $2::uuid))
+        AND ${filter.sql}
+      ORDER BY o.created_at ${dir}, o.id ${dir}
       LIMIT $3`,
-    [ts, id, limit + 1]
+    [ts, id, limit + 1, ...filter.params]
   );
 
   const hasMore = rows.length > limit;
@@ -303,6 +343,14 @@ export async function updateOrderStatus(req, res) {
     });
   }
 
+  // (Week 30 Day 4) Courier details typed on the Sent step. Both optional. A too-long text is a 400 BEFORE anything is saved.
+  const courier = parseCourier(req.body);
+  if (!courier.ok) {
+    return res.status(400).json({
+      error: { code: 'validation', message: courier.message, details: courier.details },
+    });
+  }
+
   // Fetch the order's CURRENT status
   const { rows: current } = await req.db.query(
     `SELECT status FROM orders WHERE id = $1`,
@@ -327,12 +375,18 @@ export async function updateOrderStatus(req, res) {
   }
 
   // Transition is valid — update the status
+  // (Week 30 Day 4) Two additions, both safe:
+  //   - opened_at: changing an order's status means the owner has seen it, so a still-empty opened_at is filled (COALESCE keeps an earlier time).
+  //   - courier: saved ONLY when the order moves to 'sent' and only the parts the owner typed (COALESCE keeps an earlier value when this call gave none).
   const { rows } = await req.db.query(
     `UPDATE orders
-     SET status = $1, updated_at = NOW()
+     SET status = $1, updated_at = NOW(),
+         opened_at    = COALESCE(opened_at, NOW()),
+         courier_name = CASE WHEN $1 = 'sent' THEN COALESCE($3, courier_name) ELSE courier_name END,
+         courier_ref  = CASE WHEN $1 = 'sent' THEN COALESCE($4, courier_ref)  ELSE courier_ref  END
      WHERE id = $2
      RETURNING *`,
-    [nextStatus, req.params.id]
+    [nextStatus, req.params.id, courier.value.courierName, courier.value.courierRef]
   );
 
   res.json({ data: rows[0], error: null });
