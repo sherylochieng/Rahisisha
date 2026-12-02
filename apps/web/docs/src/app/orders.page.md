@@ -70,3 +70,12 @@ Older orders goes back in time; Back to newest returns to the top.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`, follow-up section). Last updated 18 November 2026.*
+
+## REWRITTEN (Week 30 Day 4, owner Orders screen)
+
+The page is now a thin server shell. Everything above describes the OLD read-only list and is kept as history.
+- Still true: server component, `requireSession` login check by the (authed) layout, Nairobi times, cents shown with `formatKes`.
+- New: it reads the shop name (`requireSession`) and the saved WhatsApp or call number (`serverGetOptional('/shop/profile')`, cleaned with `cleanContacts`) and passes `{ name, payTo }` to [OwnerOrdersScreen](../components/owner/orders/OwnerOrdersScreen.md) inside `Suspense`.
+- Removed from this file (moved into the screen and its hooks): the server fetch of `/orders`, the cursor reading from the address bar, the "Newer / Older orders" links (now a Load more button), `STATUS_STYLES` (now `statusTag` in [ownerOrdersView](../lib/ownerOrdersView.md)) and `CHANNEL_LABELS`.
+- Still working and unchanged: `orders/loading.js` and the single-order page `orders/[id]/page.js` with `OrderActions.js`.
+- When something goes wrong: a Next error about `useSearchParams` means the `Suspense` wrapper was removed; messages saying "us" instead of the shop name mean the shop card could not be read.
