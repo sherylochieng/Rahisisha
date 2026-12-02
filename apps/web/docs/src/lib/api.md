@@ -21,3 +21,13 @@ Three owner methods, appended at the end of `api`:
 - `saveDeliveryFee(id, deliveryFeeCents)`: PATCH /orders/:id/delivery-fee (cents; null clears; 400 details.deliveryFeeCents; 409 order_not_open).
 - `updateOrderStatus(id, status)`: PATCH /orders/:id with { status } (the API's existing status route).
 Used by [OrderActions.md](../components/owner/OrderActions.md).
+
+## ADDED (Week 30 Day 4, owner Orders screen)
+
+Four owner methods appended to `api`, and one existing method widened:
+- `listOrders(query)`: GET /orders?... Takes the text built by `toQueryString` in [ownerOrdersView.md](ownerOrdersView.md) (status, view, q, sort, paidOnly, limit, cursor). Answers `{ data, nextCursor }`.
+- `getOrdersOverview()`: GET /orders/overview. The numbers for the cards and chips: counts per status, new, needs fee message, today.
+- `markOrderOpened(id)`: PATCH /orders/:id/opened. Clears the New tag. Safe to repeat.
+- `markMessageSent(id, step)`: PATCH /orders/:id/messages. Saves the "Messaged" tick for one of the six steps. Safe to repeat.
+- `updateOrderStatus(id, status, extra = {})`: the only changed line. `extra` is merged into the body, so `{ courierName, courierRef }` can travel with `sent`. Callers that pass two arguments behave exactly as before.
+Used by [OwnerOrdersScreen.md](../components/owner/orders/OwnerOrdersScreen.md), [OrderDetailPanel.md](../components/owner/orders/OrderDetailPanel.md), [OrderStatusActions.md](../components/owner/orders/OrderStatusActions.md) and the hooks [useOwnerOrdersList.md](../hooks/useOwnerOrdersList.md), [useOrdersOverview.md](../hooks/useOrdersOverview.md).

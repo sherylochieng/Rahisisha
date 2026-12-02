@@ -278,10 +278,39 @@ export const api = {
   // (Delivery tracker) Move the order along: 'packed', 'sent' or 'delivered'.
   // Uses the API's existing status route (PATCH /orders/:id, body { status }); the API refuses
   // jumps it does not allow (409). Real life: the "Mark as sent" button.
-  updateOrderStatus(id, status) {
+  // (Week 30 Day 4) Optional third argument: extra words for the SAME request, spread into the body.
+  // Used for the courier typed on the Sent step: updateOrderStatus(id, 'sent', { courierName, courierRef }).
+  // Called with two arguments it sends exactly { status }, as before. The API saves the courier only when moving to 'sent'.
+  updateOrderStatus(id, status, extra = {}) {
     return request(`/orders/${encodeURIComponent(id)}`, {
       method: 'PATCH',
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, ...extra }),
+    });
+  },
+
+  // (Week 30 Day 4) The owner Orders screen. "query" is a ready query string such as '?paidOnly=1&view=new&limit=20'
+  // (build it with toQueryString in lib/ownerOrdersView.js). Answers { data: [rows], nextCursor, error }.
+  // Real life: Amina taps the "New" chip and the screen asks for exactly those orders.
+  listOrders(query = '') {
+    return request(`/orders${query}`);
+  },
+
+  // (Week 30 Day 4) The tally for the overview cards and chips. Answers { data: { counts, newCount, needsFeeMessage, today } }.
+  getOrdersOverview() {
+    return request('/orders/overview');
+  },
+
+  // (Week 30 Day 4) "The owner opened this order": clears its New label. No body. Answers { data: { openedAt } }.
+  markOrderOpened(id) {
+    return request(`/orders/${encodeURIComponent(id)}/opened`, { method: 'PATCH' });
+  },
+
+  // (Week 30 Day 4) "The owner opened WhatsApp for this step": the Messaged tick.
+  // step is one of ask_place, fee, packed, sent, delivered, cancelled. Answers { data: { messagesSent: [...] } }.
+  markMessageSent(id, step) {
+    return request(`/orders/${encodeURIComponent(id)}/messages`, {
+      method: 'PATCH',
+      body: JSON.stringify({ step }),
     });
   },
 };
