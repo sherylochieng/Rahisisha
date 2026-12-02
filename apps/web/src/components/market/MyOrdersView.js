@@ -5,6 +5,7 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/components/market/MyOrdersView.md  (its guide)
+//   (Stuck payments) apps/web/src/components/market/WaitingPaymentCheck.js  (the Check my payment button on a waiting card)
 //   apps/web/src/hooks/useMyOrders.js  (supplies the rows and keeps them fresh)
 //   apps/web/src/lib/myOrders.js  (agoWords and the row shape)
 //   apps/web/src/app/(market)/my-orders/page.js  (places this view)
@@ -69,6 +70,8 @@ import { kesWords } from '../../lib/marketplaceView';
 import { OrderTracker, StatusPill } from '../shop/OrderTracker';
 // (Delivery pop-up and filters) the two-step delivery pop-up, the filter buttons and the rules behind them
 import OrdersBoard from './OrdersBoard';
+// (Stuck payments) the "Check my payment" button on a waiting card
+import WaitingPaymentCheck from './WaitingPaymentCheck';
 import { formatKes } from '../../lib/format';
 
 // How each state looks: the words and the colours (a small pill beside the shop name).
@@ -101,9 +104,14 @@ function Row({ row, onAddDetails }) {
       </p>
 
       {row.state === 'waiting' && (
-        <p className="mt-2 text-xs text-slate-500">
-          If you already entered your M-Pesa PIN, this updates here by itself. Please do not pay again yet.
-        </p>
+        <>
+          {/* (Stuck payments) was: "this updates here by itself". It did not ask M-Pesa, so a lost callback left the card stuck. */}
+          <p className="mt-2 text-xs text-slate-500">
+            If you already entered your M-Pesa PIN and got an M-Pesa SMS, tap the button below. Please do not pay again yet.
+          </p>
+          {/* (Stuck payments) the button that really asks M-Pesa, with a kind answer under it */}
+          <WaitingPaymentCheck row={row} />
+        </>
       )}
       {row.state === 'failed' && (
         <Link href={`${shopHref}/checkout`} className="mt-3 block rounded-lg bg-brand-orange px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-brand-orange-dark">

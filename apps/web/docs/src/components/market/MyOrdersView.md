@@ -120,3 +120,15 @@ See [OrderTracker.md](OrderTracker.md), [useOrderProgress.md](../../hooks/useOrd
 ## CHANGED (shared board)
 
 The filter buttons, sections and delivery pop-up described above now live in [OrdersBoard.md](OrdersBoard.md) so the single shop's orders tab can use them too. MyOrdersView keeps the payment check line, the empty page and the Row card, and renders `<OrdersBoard rows={rows} Card={Row} />`. Behaviour on this page is unchanged.
+
+---
+
+## ADDED (Week 30 Day 3): "Check my payment" on a waiting card
+
+**Related files:** [WaitingPaymentCheck.js](../../../../src/components/market/WaitingPaymentCheck.js) | [guide](WaitingPaymentCheck.md) | [paymentCheckAnswer.md](../../lib/paymentCheckAnswer.md)
+
+A card in the "Waiting for M-Pesa" state now shows the sentence "If you already entered your M-Pesa PIN and got an M-Pesa SMS, tap the button below. Please do not pay again yet." followed by `<WaitingPaymentCheck row={row} />`: an orange Check my payment button, a kind answer under it, and a quiet "Open payment screen" link. The single-shop orders tab shares this card, so it gets the same button. The "Check now" link at the top now asks M-Pesa for every waiting card.
+
+**Why:** the old sentence said the card "updates here by itself", but the page only re-read our server and never asked M-Pesa, so a lost callback left a card stuck on Waiting.
+
+**Nothing important removed:** one sentence reworded; everything else is unchanged.
