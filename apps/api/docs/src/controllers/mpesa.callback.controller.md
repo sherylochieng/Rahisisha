@@ -116,3 +116,25 @@ Undoes the transaction and ignores a dead connection.
 | Item stays "sold out" after a failed payment | `markFailed` skipped `releaseOrderHold` | Restore (test 3) |
 
 **Nothing important removed:** only the old inline UPDATE of the order status moved into `markOrderPaid`, with the same condition.
+
+---
+
+## ADDED (Week 30 Day 3): late callback after a quiet check (STEP 2b)
+
+**Related files:** [receiptBackfill.service.js](../../../src/services/receiptBackfill.service.js) | [its guide](../services/receiptBackfill.service.md) | [receiptBackfill.test.js](../../../tests/receiptBackfill.test.js)
+
+**What changed:** the first lookup now also reads `mpesa_reference`. Before the old "not pending, ignore" line there is a new branch: if the attempt is already `paid`, has **no** receipt, and the callback is a success with a receipt, we ask Safaricom again (`queryStkStatus`) and, only when Safaricom says `paid`, call `backfillReceipt`. The answer to Safaricom is the same 200 "Accepted".
+
+**Why:** the payment screen now asks Safaricom quietly every 10 seconds from 15 seconds. That settles the payment (`reconcile.service.js`) before the callback and stores **no receipt**. Previously the late callback was ignored, so the shopper saw "Payment received" with no M-Pesa code.
+
+**Real life:** the till already says PAID. The printed M-Pesa slip arrives. The cashier does not touch the till; she staples the slip to the sale.
+
+**Safety:** no wallet, no order, no stock and no status is touched. Safaricom is asked first (the callback is not signed). The amount must equal ours. A receipt already saved is never replaced.
+
+**When something goes wrong:**
+| Symptom | Cause | Fix |
+|---|---|---|
+| Receipt page has no code after a quiet-check payment | The callback never arrived, or Safaricom did not confirm "paid" when asked | Check the Render logs for a POST to `/callbacks/mpesa/<shop>`; the shopper has the code in the M-Pesa SMS |
+| Test 5 or 6 of receiptBackfill fails | The Safaricom check before `backfillReceipt` was removed | Restore STEP 2b's `queryStkStatus` call |
+
+**Nothing important removed:** only the first SELECT gained one column (`mpesa_reference`); every other line is unchanged.

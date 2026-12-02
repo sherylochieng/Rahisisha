@@ -3,6 +3,10 @@
  * FILE: apps/api/src/controllers/mpesa.callback.controller.js
  * ============================================================
  *
+ * (Week 30 Day 3, receipt code) ALSO RELATED:
+ *   - apps/api/src/services/receiptBackfill.service.js   saves a late callback's receipt on an already-paid attempt
+ *   - apps/api/tests/receiptBackfill.test.js              proves that branch (STEP 2b)
+ *
  * WHY THIS FILE EXISTS
  *   Safaricom calls this route (POST /callbacks/mpesa/:tenantId) after a
  *   customer answers an M-Pesa prompt. This is the ONLY place in the whole
@@ -126,6 +130,9 @@ import { credit } from '../services/wallet.service.js';
 // functions, so the two payment paths cannot drift apart.
 import { markOrderPaid } from '../services/orderPayment.service.js';
 import { releaseOrderHold } from '../services/stockReservation.service.js';
+// (Week 30 Day 3, receipt code) A callback that arrives AFTER a quiet check already marked the payment
+// paid: save only the M-Pesa receipt code on that attempt (never money). See receiptBackfill.service.js.
+import { backfillReceipt } from '../services/receiptBackfill.service.js';
 
 // -------------------------------------------------------------
 // PIECE 1: the one answer we always give Safaricom
@@ -215,9 +222,26 @@ export async function handleMpesaCallback(req, res) {
   // RLS shows only this shop's attempts, so another shop's id finds nothing.
   // Not found = ignored. Not 'pending' = already handled (a duplicate).
   const { rows } = await req.db.query(
-    `SELECT id, status FROM payment_attempts WHERE checkout_request_id = $1`,
+    `SELECT id, status, mpesa_reference FROM payment_attempts WHERE checkout_request_id = $1`,
     [cb.checkoutRequestId]
   );
+
+  // (Week 30 Day 3, receipt code) STEP 2b: the payment was already settled by a quiet check (asking
+  // Safaricom), which carries no receipt, and the real callback arrives late. Money is already done.
+  // Ask Safaricom again (the callback is not signed), then ONLY save the receipt code.
+  // Real life: the till already says PAID; the printed M-Pesa slip arrives and is stapled to the sale.
+  if (rows[0] && rows[0].status === 'paid' && !rows[0].mpesa_reference
+      && cb.resultCode === 0 && cb.receipt) {
+    let lateTruth;
+    try {
+      lateTruth = await queryStkStatus(req.db, cb.checkoutRequestId);
+    } catch {
+      return ack(res);
+    }
+    if (lateTruth === 'paid') await backfillReceipt(req.db, cb);
+    return ack(res);
+  }
+
   if (!rows[0] || rows[0].status !== 'pending') return ack(res);
 
   // STEP 3: THE SECOND LOCK. Ask Safaricom whether it really happened.
