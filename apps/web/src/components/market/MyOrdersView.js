@@ -5,6 +5,8 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/components/market/MyOrdersView.md  (its guide)
+//   (Stuck payments) apps/web/src/components/market/UnconfirmedPaymentNote.js  (the calm could-not-confirm message with the shop contacts)
+//   (Stuck payments) apps/web/src/lib/unconfirmedPayment.js  (the 5-minute rule that switches the card to "Could not confirm")
 //   (Stuck payments) apps/web/src/components/market/WaitingPaymentCheck.js  (the Check my payment button on a waiting card)
 //   apps/web/src/hooks/useMyOrders.js  (supplies the rows and keeps them fresh)
 //   apps/web/src/lib/myOrders.js  (agoWords and the row shape)
@@ -72,11 +74,16 @@ import { OrderTracker, StatusPill } from '../shop/OrderTracker';
 import OrdersBoard from './OrdersBoard';
 // (Stuck payments) the "Check my payment" button on a waiting card
 import WaitingPaymentCheck from './WaitingPaymentCheck';
+// (Stuck payments) after 5 minutes of waiting: the calm "could not confirm" message with the shop's contacts, and the rule for when
+import UnconfirmedPaymentNote from './UnconfirmedPaymentNote';
+import { isUnconfirmed } from '../../lib/unconfirmedPayment';
 import { formatKes } from '../../lib/format';
 
 // How each state looks: the words and the colours (a small pill beside the shop name).
 const LOOK = {
   waiting: { label: 'Waiting for M-Pesa', pill: 'bg-amber-50 text-amber-800' },
+  // (Stuck payments) a waiting order older than 5 minutes
+  unconfirmed: { label: 'Could not confirm', pill: 'bg-orange-50 text-orange-800' },
   failed: { label: 'Payment did not go through', pill: 'bg-red-50 text-red-700' },
   paid: { label: 'Paid', pill: 'bg-green-50 text-green-800' },
 };
@@ -84,7 +91,9 @@ const LOOK = {
 // Row: one order. `row` comes from buildOrderRows (see myOrders.js).
 // (Delivery pop-up) onAddDetails(row): opens the pop-up. Without it (other pages that reuse Row) the button links to /thanks as before.
 function Row({ row, onAddDetails }) {
-  const look = LOOK[row.state] || LOOK.waiting;
+  // (Stuck payments) waiting for more than 5 minutes: the card stops saying wait and offers the shop's contacts
+  const unconfirmed = isUnconfirmed(row, new Date());
+  const look = LOOK[unconfirmed ? 'unconfirmed' : row.state] || LOOK.waiting;
   const shopHref = `/shop/${encodeURIComponent(row.slug)}`;
   return (
     <article className="rounded-xl border-[1.5px] border-orange-300 bg-white p-3.5 transition-colors hover:border-brand-orange">
@@ -110,7 +119,8 @@ function Row({ row, onAddDetails }) {
             If you already entered your M-Pesa PIN and got an M-Pesa SMS, tap the button below. Please do not pay again yet.
           </p>
           {/* (Stuck payments) the button that really asks M-Pesa, with a kind answer under it */}
-          <WaitingPaymentCheck row={row} />
+          {unconfirmed && <UnconfirmedPaymentNote row={row} />}
+          <WaitingPaymentCheck row={row} again={unconfirmed} />
         </>
       )}
       {row.state === 'failed' && (

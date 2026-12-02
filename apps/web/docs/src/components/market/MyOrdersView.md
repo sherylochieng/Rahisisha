@@ -132,3 +132,13 @@ A card in the "Waiting for M-Pesa" state now shows the sentence "If you already 
 **Why:** the old sentence said the card "updates here by itself", but the page only re-read our server and never asked M-Pesa, so a lost callback left a card stuck on Waiting.
 
 **Nothing important removed:** one sentence reworded; everything else is unchanged.
+
+---
+
+## ADDED (Week 30 Day 3, part 2): the card changes to "Could not confirm" after 5 minutes
+
+**Related files:** [UnconfirmedPaymentNote.js](../../../../src/components/market/UnconfirmedPaymentNote.js) | [guide](UnconfirmedPaymentNote.md) | [unconfirmedPayment.md](../../lib/unconfirmedPayment.md) | [useShopContacts.md](../../hooks/useShopContacts.md)
+
+`Row` now asks `isUnconfirmed(row, new Date())`. When true (a waiting order at least 5 minutes old): the pill reads "Could not confirm" (orange, a new `LOOK.unconfirmed`), the card shows `UnconfirmedPaymentNote` (the calm message and the shop's contacts), and the button reads "Check my payment again". Younger waiting cards, and paid and failed cards, are unchanged.
+
+**Nothing important removed:** only additions.
