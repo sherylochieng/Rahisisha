@@ -206,3 +206,17 @@ Why: quiet checks can settle the payment before Safaricom's callback, which carr
 When something goes wrong: the pill never turns into the code means the callback never arrived (check the Render logs); the shopper has the code in the M-Pesa SMS.
 
 Nothing important removed: only the old inline receipt box (replaced by the component with the same dashed box when a code exists) and the line "Thank you! The shop has your order." (reworded into the new card). Every other section of `PaidView` is unchanged.
+
+---
+
+## ADDED (Week 30 Day 3): the spinner stops after 75 seconds
+
+**Related files:** [paymentCheckAnswer.md](../../lib/paymentCheckAnswer.md) | [WaitingPaymentCheck.md](../market/WaitingPaymentCheck.md)
+
+In `WaitingView`, when `waitStage(waitedSec)` is `expired` (75 seconds), `stuck` is true: the phone drawing, the three steps, the spinner and the countdown are replaced by `StuckNote`: "M-Pesa has not confirmed yet. If you got an M-Pesa SMS, your payment is safe. It can take a minute to show here. Please do not pay again." The check button stays, and reads "Check my payment". The other-number help below it is unchanged. The background polling and quiet checks keep running, so a payment that confirms later still takes the shopper to the receipt.
+
+**Why:** the spinner never stopped by itself, so a shopper whose callback was lost watched it turn for ever.
+
+**When something goes wrong:** the screen still shows the spinner past 75 seconds means `waitedSec` is not advancing (a stuck clock): see the waiting-clock effect.
+
+**Nothing important removed:** the earlier blocks were wrapped in conditions, not deleted.

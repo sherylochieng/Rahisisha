@@ -6,6 +6,8 @@
 //   apps/web/src/components/shop/ReceiptCodeBox.js   the M-Pesa code box on the receipt (code, thin pill, calm line)
 //   apps/web/src/hooks/useReceiptCode.js             keeps the code and asks the server again
 //   apps/web/src/lib/receiptCode.js                  the pure rules for which look to draw
+//   (Stuck payments) After 75 seconds the spinner stops and StuckNote shows; the Check my payment button stays
+//   (Stuck payments) apps/web/src/lib/paymentCheckAnswer.js  (the same kind answers used on the orders page)
 //
 // WHY THIS FILE EXISTS
 //   Everything the customer sees AFTER tapping "Pay with M-Pesa":
@@ -538,6 +540,22 @@ function Spinner() {
   );
 }
 
+// (Stuck payments) StuckNote: shown after 75 seconds instead of the spinner. Calm, safe, and it tells the shopper not to pay again.
+// Real life: the shopper paid, got the SMS, but M-Pesa has not told us yet. She reads that her payment is safe.
+function StuckNote() {
+  return (
+    <div role="status">
+      <div aria-hidden="true" className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-brand-orange">
+        <i className="ti ti-clock-pause text-2xl" />
+      </div>
+      <h2 className="mt-3 text-lg font-bold text-brand-navy">M-Pesa has not confirmed yet</h2>
+      <p className="mt-2 text-sm text-gray-600">
+        If you got an M-Pesa SMS, your payment is safe. It can take a minute to show here. Please do not pay again.
+      </p>
+    </div>
+  );
+}
+
 // A quiet note when the phone's connection is bad. Polling continues by itself.
 function TroubleNote() {
   return (
@@ -557,9 +575,13 @@ function WaitingView({
   const canCheck = waitedSec >= CHECK_AFTER_SECONDS;
   // (Week 30 Day 3, payment screen) Which part of the request's life are we in: 'waiting', 'help' (20s+), 'expired' (75s+).
   const stage = waitStage(waitedSec);
+  // (Stuck payments) After 75 seconds the spinner stops: it must never feel endless. The checks above keep working in the background.
+  const stuck = stage === 'expired';
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-6 text-center" aria-live="polite">
+      {/* (Stuck payments) After 75 seconds: one calm note instead of the phone drawing, the steps and the spinner. */}
+      {stuck ? <StuckNote /> : (<>
       {/* A phone drawing that gently pulses to say "look at your phone". */}
       <svg
         aria-hidden="true"
@@ -592,7 +614,10 @@ function WaitingView({
           <span className="font-bold text-brand-orange">3.</span> Stay on this page. It updates by itself.
         </li>
       </ol>
+      </>)}
 
+      {/* (Stuck payments) the spinner and countdown only while the request may still be alive */}
+      {!stuck && (
       <div className="mt-6">
         <Spinner />
         <p className="mt-3 text-xs text-gray-500">Waiting for your payment…</p>
@@ -606,6 +631,7 @@ function WaitingView({
         </p>
         {trouble && <TroubleNote />}
       </div>
+      )}
 
       {/* After 15 seconds: let the customer ask what really happened. There is
           deliberately NO "send again" button here: a second prompt is offered only
@@ -627,7 +653,7 @@ function WaitingView({
             disabled={checking}
             className="mt-3 h-12 w-full rounded-lg bg-brand-orange text-base font-bold text-white transition hover:bg-brand-orange-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {checking ? 'Checking with M-Pesa…' : "I've paid, check my payment"}
+            {checking ? 'Checking with M-Pesa…' : (stuck ? 'Check my payment' : "I've paid, check my payment")}
           </button>
         </div>
       )}
