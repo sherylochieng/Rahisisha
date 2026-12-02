@@ -311,6 +311,10 @@ catch-all and answered with a JSON 404 (not Express's HTML page).
 | GET    | /v1/orders     | List orders, newest first, each with `customer_name` and `customer_phone`. Query: `limit` (1 to 100, default 10), `cursor` (keyset; a bad cursor gives 400 `Invalid cursor`) |
 | GET    | /v1/orders/:id | Fetch one order                                                                                                                                                              |
 | PATCH  | /v1/orders/:id | Update order status (state machine only)                                                                                                                                     |
+| GET    | /v1/orders/overview | (Week 30 Day 4) The numbers for the overview cards and chips: `counts` per status, `newCount`, `needsFeeMessage`, `today` (Kenya time). |
+| PATCH  | /v1/orders/:id/opened | (Week 30 Day 4) The owner opened this order: fills `opened_at` once, no body. |
+| PATCH  | /v1/orders/:id/messages | (Week 30 Day 4) The owner opened WhatsApp for one step. Body `{ "step": "ask_place", "fee", "packed", "sent", "delivered" or "cancelled" }`. |
+| GET    | /v1/orders?status&view&q&sort&paidOnly | (Week 30 Day 4) Optional filters on the list; see `docs/src/controllers/orders.controller.md`. |
 
 ### Status codes you will see
 
