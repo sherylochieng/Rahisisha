@@ -490,6 +490,16 @@ CREATE TABLE IF NOT EXISTS orders (
   -- (migration 040) the number the shopper left for delivery, stored as 2547XXXXXXXX (NULL = not set)
   delivery_phone     TEXT    CONSTRAINT orders_delivery_phone_len_chk
                             CHECK (delivery_phone IS NULL OR char_length(delivery_phone) <= 20),
+  -- (migration 041) when the owner first opened the order (NULL = still "New")
+  opened_at     TIMESTAMPTZ,
+  -- (migration 041) who carries the parcel and their reference or phone, typed when the order is marked Sent (NULL = not given)
+  courier_name  TEXT        CONSTRAINT orders_courier_name_len_chk
+                            CHECK (courier_name IS NULL OR char_length(courier_name) <= 80),
+  courier_ref   TEXT        CONSTRAINT orders_courier_ref_len_chk
+                            CHECK (courier_ref IS NULL OR char_length(courier_ref) <= 80),
+  -- (migration 041) the WhatsApp steps the owner has opened: ask_place, fee, packed, sent, delivered, cancelled
+  messages_sent TEXT[]      NOT NULL DEFAULT '{}' CONSTRAINT orders_messages_sent_chk
+                            CHECK (messages_sent <@ ARRAY['ask_place','fee','packed','sent','delivered','cancelled']::text[]),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
