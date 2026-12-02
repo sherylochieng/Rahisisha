@@ -80,6 +80,10 @@
 //   POST   /v1/orders/:id/pay   start an M-Pesa STK push (Week 29 Day 3)
 //   GET    /v1/orders/:id/detail        one-order screen for the owner (Week 30 Day 3)
 //   PATCH  /v1/orders/:id/delivery-fee  set or clear the delivery fee (Week 30 Day 3)
+//   GET    /v1/orders/overview          numbers for the overview cards and status chips (Week 30 Day 4)
+//   PATCH  /v1/orders/:id/opened        "the owner opened this order": clears its New label (Week 30 Day 4)
+//   PATCH  /v1/orders/:id/messages      "the owner sent this WhatsApp step": the Messaged tick (Week 30 Day 4)
+//   (Week 30 Day 4) GET /v1/orders also accepts ?status ?view ?q ?sort ?paidOnly; PATCH /v1/orders/:id also accepts courierName and courierRef when moving to sent.
 
 // Router: Express's mini-app for a group of related URLs.
 import { Router } from 'express';
@@ -94,6 +98,9 @@ import {
 
 // (Week 30 Day 3) The owner's one-order screen and the delivery fee. They live in their own controller file.
 import { getOrderDetail, saveDeliveryFee } from '../controllers/orderDelivery.controller.js';
+
+// (Week 30 Day 4) The owner Orders screen's overview numbers, "opened" and "message sent" ticks. Their own controller file.
+import { getOrdersOverview, markOrderOpened, markMessageSent } from '../controllers/ownerOrders.controller.js';
 
 // payOrder: starts a payment for one order (Week 29 Day 3).
 // It lives in its own file so all money-starting code is in one place.
@@ -112,6 +119,11 @@ const router = Router();
 router.get('/', asyncHandler(listOrders));
 router.post('/', asyncHandler(createOrder));
 
+// (Week 30 Day 4) GET /v1/orders/overview MUST be listed BEFORE '/:id'. Express reads routes top to bottom, and '/:id' would
+// otherwise treat the word "overview" as an order id and fail with a database error. Real life: the sign "Reception" must hang
+// above the generic "Room number ..." sign, or visitors are sent to a room called Reception.
+router.get('/overview', asyncHandler(getOrdersOverview));
+
 // GET   /v1/orders/:id         → fetch one order
    // PATCH /v1/orders/:id         → update status only (state machine)..removed nt compatible with assifgnmnt
 router.get('/:id', asyncHandler(getOrder));
@@ -125,6 +137,11 @@ router.post('/:id/pay', asyncHandler(payOrder));
 //                  PATCH /v1/orders/:id/delivery-fee  -> set or clear the delivery fee (paid, packed or sent orders only)
 router.get('/:id/detail', asyncHandler(getOrderDetail));
 router.patch('/:id/delivery-fee', asyncHandler(saveDeliveryFee));
+
+// (Week 30 Day 4) PATCH /v1/orders/:id/opened    -> the owner opened this order (its New label goes away)
+//                  PATCH /v1/orders/:id/messages  -> the owner opened WhatsApp for one step (the Messaged tick), body { step }
+router.patch('/:id/opened', asyncHandler(markOrderOpened));
+router.patch('/:id/messages', asyncHandler(markMessageSent));
 
 // Hand the router to app.js.
 export default router;

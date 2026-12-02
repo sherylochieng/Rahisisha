@@ -77,3 +77,15 @@ Two owner URLs, both behind login and the shop lock like every route in this fil
 - `PATCH /v1/orders/:id/delivery-fee` -> set or clear the delivery fee, only while the order is paid, packed or sent. Handler: `saveDeliveryFee`.
 
 They are different paths from `/:id`, so nothing clashes. The public side (the shopper's delivery number and the Orders lookup) is wired in `checkout.routes.js`.
+
+## ADDED (owner Orders screen, Week 30 Day 4)
+
+Three new URLs, wired in [orders.routes.js](../../../src/routes/orders.routes.js) to the handlers in [ownerOrders.controller.js](../controllers/ownerOrders.controller.md):
+
+- `GET /v1/orders/overview` -> the numbers for the overview cards and status chips. Handler: `getOrdersOverview`.
+- `PATCH /v1/orders/:id/opened` -> "the owner opened this order". Handler: `markOrderOpened`.
+- `PATCH /v1/orders/:id/messages` with `{ "step": "fee" }` -> "the owner opened WhatsApp for this step". Handler: `markMessageSent`.
+
+**Order of the routes matters.** `GET /overview` is listed **above** `GET /:id`. Express reads routes top to bottom, and `/:id` would otherwise take the word "overview" as an order id and fail with a database error. Real life: the sign "Reception" must hang above the generic "Room number ..." sign. Proved by test 16 in `tests/ownerOrders.routes.test.js`.
+
+`GET /v1/orders` also accepts `?status ?view ?q ?sort ?paidOnly`, and `PATCH /v1/orders/:id` also accepts `courierName` and `courierRef` when moving to `sent` (both explained in [orders.controller.md](../controllers/orders.controller.md)).
