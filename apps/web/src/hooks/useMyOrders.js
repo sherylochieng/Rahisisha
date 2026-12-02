@@ -5,6 +5,8 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/hooks/useMyOrders.md  (its guide, line by line)
+//   (Stuck payments) apps/web/src/lib/paymentCheckAnswer.js  (answerData opens a server reply; describeCheck gives the kind answer)
+//   (Stuck payments) apps/web/src/components/market/WaitingPaymentCheck.js  (the Check my payment button that calls askMpesaForOrder)
 //   apps/web/src/lib/myOrders.js  (every rule; this hook only wires them to React and the network)
 //   apps/web/src/lib/paidOrders.js  (the paid receipt list; recordPaidOrder is called here when a waiting order turns paid)
 //   apps/web/src/lib/checkoutApi.js  (fetchOrderStatus: the shop's public answer for one order)
@@ -88,7 +90,9 @@ import {
 } from '../lib/myOrders';
 import { PAID_ORDERS_CHANGED_EVENT, announcePaidOrdersChanged, loadPaidOrders, recordPaidOrder } from '../lib/paidOrders';
 import { clearCart, loadCart } from '../lib/cart';
-import { fetchOrderStatus } from '../lib/checkoutApi';
+import { checkPayment, fetchOrderStatus } from '../lib/checkoutApi';
+// (Stuck payments) answerData opens a server reply safely; describeCheck turns "check my payment" into one kind answer
+import { answerData, describeCheck } from '../lib/paymentCheckAnswer';
 
 // How often to ask again while something is still waiting (milliseconds).
 const RECHECK_MS = 20000;
@@ -116,10 +120,20 @@ function read() {
 async function settleOne(line) {
   let answer;
   try {
-    answer = await fetchOrderStatus(line.slug, line.orderId);
+    // (Stuck payments) fetchOrderStatus returns an envelope { ok, data }. Before, the whole envelope was read as if it were the
+    // order, so it ALWAYS looked like "waiting" and a card could never turn to Paid by itself. answerData opens the envelope.
+    answer = answerData(await fetchOrderStatus(line.slug, line.orderId));
   } catch {
     return; // offline or the shop is slow: still waiting, we try again later
   }
+  // (Stuck payments) A refusal or an empty reply has no order inside: leave the order alone, try again later.
+  if (!answer) return;
+  settleFromAnswer(line, answer);
+}
+
+// (Stuck payments) settleFromAnswer(line, answer): write what the shop's answer says (paid, closed or failed). Shared by the
+// quiet read (settleOne) and the "Check my payment" button (askMpesaOne), so there is ONE place that records a paid order here.
+function settleFromAnswer(line, answer) {
   const s = store();
   const verdict = classifyOrderStatus(answer);
   if (verdict === 'paid') {
@@ -143,6 +157,31 @@ async function settleOne(line) {
   } else if (verdict === 'failed') {
     markWaitingFailed(s, line.orderId);
   }
+}
+
+// (Stuck payments) askMpesaOne(line): the shopper pressed "Check my payment". Unlike settleOne (which only READS our server), this
+// asks M-Pesa through our server (checkPayment), writes what is true, and returns { kind, text } for the card.
+// Never throws. Real life: Amina taps the button on a card that says Waiting for M-Pesa, and the card turns Paid or says why not.
+async function askMpesaOne(line) {
+  let reply;
+  try {
+    reply = await checkPayment(line.slug, line.orderId);
+  } catch {
+    return describeCheck(null);
+  }
+  const answer = answerData(reply);
+  if (answer) {
+    settleFromAnswer(line, answer);
+    announceWaitingChanged();
+  }
+  return describeCheck(reply);
+}
+
+// (Stuck payments) askMpesaForOrder(orderId): the card knows only the order id. Find its saved line, then ask M-Pesa.
+export async function askMpesaForOrder(orderId) {
+  const line = loadWaitingOrders(store()).find((e) => e.orderId === orderId);
+  if (!line) return describeCheck({ ok: false, error: { code: 'not_found' } });
+  return askMpesaOne(line);
 }
 
 // useMyOrders(): see HOW TO USE above.
@@ -176,6 +215,25 @@ export function useMyOrders() {
     }
   }, []);
 
+  // (Stuck payments) askMpesaAll(): the "Check now" button. Same as checkAll, but each waiting order is checked WITH M-Pesa, not just read.
+  // The quiet 20-second rounds below stay read-only, so we never pester Safaricom on our own.
+  const askMpesaAll = useCallback(async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setChecking(true);
+    try {
+      const lines = activeWaiting(loadWaitingOrders(store()), new Date()).filter((e) => e.state === 'waiting');
+      for (const line of lines) {
+        // eslint-disable-next-line no-await-in-loop
+        await askMpesaOne(line);
+      }
+    } finally {
+      busy.current = false;
+      setChecking(false);
+      announceWaitingChanged();
+    }
+  }, []);
+
   useEffect(() => {
     let alive = true;
     refresh();
@@ -198,5 +256,5 @@ export function useMyOrders() {
     };
   }, [refresh, checkAll]);
 
-  return { ready: state.ready, rows: state.rows, waitingCount: state.waitingCount, checking, refresh: checkAll };
+  return { ready: state.ready, rows: state.rows, waitingCount: state.waitingCount, checking, refresh: askMpesaAll };
 }

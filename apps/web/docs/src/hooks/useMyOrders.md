@@ -127,3 +127,18 @@ A thin React wrapper: read both lists, ask the shop about each waiting order, se
 ## ADDED (shop profile)
 
 When a waiting order turns paid, the shop's contacts from the API answer are saved with the receipt line.
+
+---
+
+## ADDED (Week 30 Day 3): a real "Check my payment", and a bug fix
+
+**Related files:** [paymentCheckAnswer.js](../../../src/lib/paymentCheckAnswer.js) | [guide](../lib/paymentCheckAnswer.md) | [WaitingPaymentCheck.js](../../../src/components/market/WaitingPaymentCheck.js) | [guide](../components/market/WaitingPaymentCheck.md)
+
+1. **Bug fixed in `settleOne`.** `fetchOrderStatus` returns `{ ok, data }`. The old code gave that whole envelope to `classifyOrderStatus`, which then always answered "waiting". A waiting card could never turn Paid on its own. Now `answerData` opens the envelope first. If there is no data (a refusal), the order is left alone and tried again later.
+2. **`settleFromAnswer(line, answer)`** is the second half of the old `settleOne`, moved into its own function so the quiet read and the new button record a paid order in ONE place.
+3. **`askMpesaOne(line)` and `askMpesaForOrder(orderId)`** ask M-Pesa through our server (`checkPayment`), record what is true, and return `{ kind, text }` for the card. They never throw.
+4. **`refresh` (the "Check now" button) is now `askMpesaAll`:** it asks M-Pesa about every waiting order, one after another. The quiet 20-second rounds are unchanged and stay read-only, so we never pester Safaricom on our own.
+
+**When something goes wrong:** a card that never turns Paid even after Check my payment means M-Pesa itself has not confirmed (the card says so); check the Render logs for the callback time. A refusal "wait a few seconds" is the server's one-check-per-5-seconds rule.
+
+**Nothing important removed:** the first half of `settleOne` kept its comments; one line changed (`answer = await fetchOrderStatus(...)` now goes through `answerData`).
