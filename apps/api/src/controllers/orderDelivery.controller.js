@@ -10,6 +10,8 @@
 //   apps/api/tests/orderDelivery.routes.test.js   tests both doors
 //   apps/api/tests/isolation/orderDelivery.cross-tenant.test.js   proves another shop cannot reach these orders
 //   sql/migrations/040_order_delivery.sql   the delivery_fee_cents and delivery_phone columns
+//   apps/api/src/controllers/ownerOrders.controller.js   (Week 30 Day 4) the overview, "opened" and "message sent" doors for the same screen
+//   sql/migrations/041_order_owner_tracking.sql   (Week 30 Day 4) the opened_at, courier_name, courier_ref and messages_sent columns the detail now returns
 //
 // WHY THIS FILE EXISTS: the shop owner needs one screen for one order: who bought, what, where to deliver, the delivery number, and a box to write the delivery fee. This file answers the two owner requests behind that screen.
 // WHY IMPORTANT: without it the owner can only see a row in a list. They cannot contact the shopper on the right number or tell the shopper what delivery costs.
@@ -51,6 +53,7 @@ export async function getOrderDetail(req, res) {
   const { rows } = await req.db.query(
     `SELECT o.id, o.status, o.channel, o.total_cents, o.note,
             o.delivery_fee_cents, o.delivery_phone, o.created_at, o.updated_at,
+            o.opened_at, o.courier_name, o.courier_ref, o.messages_sent,
             c.name  AS customer_name,
             c.phone AS customer_phone
        FROM orders o
@@ -90,6 +93,11 @@ export async function getOrderDetail(req, res) {
       deliveryFeeCents: o.delivery_fee_cents == null ? null : Number(o.delivery_fee_cents),
       // The number the shopper gave for delivery (or null: then the web falls back to the customer phone).
       deliveryPhone: o.delivery_phone,
+      // (Week 30 Day 4) owner-screen facts: when the owner first opened it, who carries it, which WhatsApp steps were sent.
+      openedAt: o.opened_at,
+      courierName: o.courier_name,
+      courierRef: o.courier_ref,
+      messagesSent: o.messages_sent,
       createdAt: o.created_at,
       updatedAt: o.updated_at,
       customer: { name: o.customer_name, phone: o.customer_phone },

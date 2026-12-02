@@ -10,6 +10,8 @@
 - [apps/api/tests/orderDelivery.routes.test.js](../../../tests/orderDelivery.routes.test.js) tests both doors
 - [apps/api/tests/isolation/orderDelivery.cross-tenant.test.js](../../../tests/isolation/orderDelivery.cross-tenant.test.js) proves another shop cannot reach these orders
 - [sql/migrations/040_order_delivery.sql](../../../../../sql/migrations/040_order_delivery.sql) the delivery_fee_cents and delivery_phone columns
+- [apps/api/src/controllers/ownerOrders.controller.js](../../../src/controllers/ownerOrders.controller.js) (Week 30 Day 4) the overview, opened and message-sent doors
+- [sql/migrations/041_order_owner_tracking.sql](../../../../../sql/migrations/041_order_owner_tracking.sql) (Week 30 Day 4) the four columns the detail now returns
 
 ## WHY THIS FILE EXISTS
 
@@ -191,3 +193,7 @@ the fee answers 409 order_not_open -> the order is unpaid, delivered or cancelle
 without it the owner can only see a row in a list. They cannot contact the shopper on the right number or tell the shopper what delivery costs.
 
 Use it like this: `GET /v1/orders/<id>/detail -> { data: { orderId, status, customer, items, deliveryFeeCents, deliveryPhone, ... } }. PATCH /v1/orders/<id>/delivery-fee with { "deliveryFeeCents": 20000 } -> { data: { deliveryFeeCents: 20000 } }.`
+
+## ADDED (owner Orders screen, Week 30 Day 4)
+
+`getOrderDetail` now also selects and answers four values (nothing removed): `openedAt` (when the owner first opened it, `null` = still New), `courierName`, `courierRef` (typed when the order was marked Sent) and `messagesSent` (the WhatsApp steps already opened, for example `["ask_place","fee"]`). They come from migration [041](../../../../../sql/migrations/041_order_owner_tracking.sql). The handlers that write them are in [ownerOrders.controller.js](ownerOrders.controller.md) and `updateOrderStatus`. Proved by tests 17, 19, 22 and 26 in [ownerOrders.routes.test.js](../../../tests/ownerOrders.routes.test.js). When something goes wrong: the detail answering 500 with `column "opened_at" does not exist` means migration 041 was not run.
