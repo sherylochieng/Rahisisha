@@ -28,7 +28,7 @@
 // =============================================================================
 
 import { parsePeriod } from '../services/salesPeriods.js';
-import { readSales, readNotSelling } from '../services/salesStats.service.js';
+import { readSales, readNotSelling, readSlowSellers } from '../services/salesStats.service.js';
 import { countStockAttention } from '../services/stockSummary.service.js';
 
 // getSales(req, res): GET /v1/sales
@@ -46,8 +46,12 @@ export async function getSales(req, res) {
   // STEP 2: the numbers, from the service (the only place that knows what counts as a sale).
   const sales = await readSales(req.db, period);
 
+  // (Week 30 Day 5) The Selling slowly list for the same period: the products that sold least, 0 sold first.
+  // It is its own question (it must include products with no sales at all), so it has its own query and its own key.
+  const slowSellers = await readSlowSellers(req.db, period);
+
   // STEP 3: the "What to do" box: stock that needs you and products that have not sold. Both are plain counts.
   const [stockAttention, notSelling] = await Promise.all([countStockAttention(req.db), readNotSelling(req.db)]);
 
-  res.json({ data: { ...sales, attention: { ...stockAttention, notSelling } }, error: null });
+  res.json({ data: { ...sales, slowSellers, attention: { ...stockAttention, notSelling } }, error: null });
 }

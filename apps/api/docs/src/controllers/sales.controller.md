@@ -46,3 +46,6 @@ The "What to do" box: stock that needs you (the same rule as the Products page) 
 
 ## IF YOU ONLY READ THIS PART
 Check the word, ask the service, return the numbers. Nothing else.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+GET /v1/sales now also returns slowSellers (from readSlowSellers) for the same period word, next to bestSellers. It is its own query because it must include products with no sales at all. All other fields are unchanged.
