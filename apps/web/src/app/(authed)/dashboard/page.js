@@ -89,6 +89,18 @@ import { requireSession } from '../../../lib/session';
 // headers: lets the server see the address the owner is using (for the port)
 import { headers } from 'next/headers';
 
+// (Week 30 Day 5, Overview) the page is now the Overview: sales, customers and waiting work at a glance.
+// Link = the Add product button and the cards that open other pages.
+import Link from 'next/link';
+// StatCard = one small number card; SalesBars = the week chart; BestSellers = the top products list
+import StatCard from '../../../components/owner/StatCard';
+import SalesBars from '../../../components/owner/SalesBars';
+import BestSellers from '../../../components/owner/BestSellers';
+// The words and maths for the cards (money, "more than yesterday", bars, customers). Pure, tested in tests/salesView.test.mjs.
+import {
+  kes, moreThanYesterday, barView, customersView, waitingOrdersHint, waitingRepliesHint,
+} from '../../../lib/salesView';
+
 // -----------------------------------------------------------------------------
 // formatKes — turn whole cents into a readable KES amount for display only
 //   350000 -> "KES 3,500.00"
@@ -116,7 +128,20 @@ export default async function DashboardPage() {
   // STEP 1: ask the API for the morning summary.
   // Returns { ordersToday, balanceCents, latestProducts }
   // While we wait here, Next.js shows loading.js (the grey placeholder boxes)
-  const { ordersToday, balanceCents, latestProducts, stockAttention } = await serverGet('/dashboard');
+  // (Week 30 Day 5, Overview) The API now also sends salesToday, week, bestSellers, customers, ordersWaiting, waitingReplies
+  // and shop. Each has a safe default, so an older API still draws a calm page of zeros instead of crashing.
+  // ordersToday (all orders made today, paid or not) is no longer shown: the Sales today card counts PAID orders only,
+  // which is what the owner means by "my orders today".
+  const {
+    balanceCents, latestProducts, stockAttention,
+    salesToday = { salesCents: 0, orders: 0, yesterdayCents: 0 },
+    week = { salesCents: 0, orders: 0, days: [] },
+    bestSellers = [],
+    customers,
+    ordersWaiting = 0,
+    waitingReplies = 0,
+    shop = { onMarketplace: false },
+  } = await serverGet('/dashboard');
   // (Batch 4c-3b) stockAttention is { low, soldOut }. The `?? {}` keeps the page working even if the
   // API is an older version that does not send it yet (the card then says "All stocked up").
   const { low = 0, soldOut = 0 } = stockAttention ?? {};
@@ -134,37 +159,109 @@ export default async function DashboardPage() {
 
   // STEP 2: draw the page
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
 
-      {/* Page title */}
-      <h1 className="font-display text-2xl font-bold text-brand-navy">Dashboard</h1>
-
-      {/* TOP ROW: two number cards */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-
-        {/* Card 1: today's orders */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-6">
-          <p className="text-sm text-gray-500">Today&apos;s orders</p>
-          <p className="mt-2 font-display text-4xl font-bold text-brand-navy">
-            {ordersToday}
-          </p>
+      {/* (Week 30 Day 5, Overview) HEADER: the title on the left; Add product and View my shop on the right, like the
+          Products page. flex-wrap drops the buttons under the title on a phone. View my shop shows only if the address
+          could be built. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-brand-navy">Overview</h1>
+          <p className="mt-0.5 text-sm text-gray-500">How your shop is doing, at a glance</p>
         </div>
-
-        {/* Card 2: wallet balance (cents -> KES for display only) */}
-        <div className="bg-white rounded-2xl border border-gray-100 p-6">
-          <p className="text-sm text-gray-500">Wallet balance</p>
-          <p className="mt-2 font-display text-4xl font-bold text-brand-navy">
-            {formatKes(balanceCents)}
-          </p>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/products/new"
+            className="rounded-lg bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
+          >
+            Add product
+          </Link>
+          {shopUrl && (
+            <a
+              href={shopUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50"
+            >
+              View my shop
+            </a>
+          )}
         </div>
-
-        {/* Card 3 (Batch 4c-3b): how many products need restocking. Links to the Products list. */}
-        <RestockCard low={low} soldOut={soldOut} />
       </div>
 
-      {/* Week 29 Day 4 follow-up: the shop link, to open, copy and share.
-          Hidden if the link could not be built */}
-      {shopUrl && <ShopLinkCard url={shopUrl} shopName={tenant.name} />}
+      {/* TOP ROW: four cards. Sales today (with the comparison), Orders waiting (soft orange when something needs packing),
+          Customers, Wallet balance. Two per row on a phone, four on a computer. */}
+      <section aria-label="Your shop today" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          label="Sales today"
+          value={kes(salesToday.salesCents)}
+          hint={moreThanYesterday(salesToday.salesCents, salesToday.yesterdayCents).text}
+          hintTone={moreThanYesterday(salesToday.salesCents, salesToday.yesterdayCents).tone}
+          href="/sales?period=today"
+        />
+        <StatCard
+          label="Orders waiting for you"
+          value={String(ordersWaiting)}
+          hint={waitingOrdersHint(ordersWaiting)}
+          tone={ordersWaiting > 0 ? 'attention' : 'plain'}
+          href="/orders"
+        />
+        <StatCard
+          label="Customers"
+          value={customersView(customers).value}
+          note={customersView(customers).note}
+          hint={customersView(customers).hint}
+        />
+        <StatCard label="Wallet balance" value={formatKes(balanceCents)} hint="Money you can withdraw" href="/wallet" />
+      </section>
+
+      {/* MIDDLE: the week bars on the left (two thirds); on the right Messages, Needs restocking and Your shop. */}
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm lg:col-span-2">
+          <h2 className="font-display text-base font-bold text-brand-navy">Sales this week</h2>
+          <div className="mt-3">
+            <SalesBars bars={barView(week.days)} summary="Sales for the last 7 days, one bar for each day" />
+          </div>
+          <p className="mt-3 text-xs text-gray-500">
+            Total this week: <strong className="text-brand-navy">{kes(week.salesCents)}</strong> from {week.orders}{' '}
+            {week.orders === 1 ? 'order' : 'orders'}.{' '}
+            <Link href="/sales" className="font-semibold text-brand-orange hover:underline">See all sales</Link>
+          </p>
+        </div>
+
+        <div className="grid gap-3">
+          {/* Messages: open chats where the customer spoke last. Opens the Inbox. */}
+          <StatCard
+            label="Messages"
+            value={String(waitingReplies)}
+            note="waiting"
+            hint={waitingRepliesHint(waitingReplies)}
+            tone={waitingReplies > 0 ? 'attention' : 'plain'}
+            href="/inbox"
+          />
+          {/* Needs restocking: the card we already had. */}
+          <RestockCard low={low} soldOut={soldOut} />
+          {/* Your shop: is it on the marketplace? Opens Shop profile, where it is changed. */}
+          <StatCard
+            label="Your shop"
+            value={shop.onMarketplace ? 'On the marketplace' : 'Not on the marketplace'}
+            hint="Change this in Shop profile"
+            href="/shop-profile"
+          />
+        </div>
+      </div>
+
+      {/* BOTTOM ROW: best sellers this week, and the shop link (Copy link, WhatsApp, Share, Open: the card we already had). */}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="font-display text-base font-bold text-brand-navy">Best sellers this week</h2>
+          <div className="mt-2">
+            <BestSellers items={bestSellers} emptyText="Your best sellers appear here after your first paid order." />
+          </div>
+        </div>
+        {/* Hidden if the link could not be built */}
+        {shopUrl && <ShopLinkCard url={shopUrl} shopName={tenant.name} showOpen={false} />}
+      </div>
 
       {/* BOTTOM: the five newest products */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6">

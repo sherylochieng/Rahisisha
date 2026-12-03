@@ -13,3 +13,6 @@ The API now also returns `stockAttention: { low, soldOut }` (products at 1 to 3 
 
 ## 8-12. DECISIONS, WHERE USED, TRADEOFFS, HOW TO USE, PIECE BY PIECE
 Counting is done by the API in one SQL query, not in the page. Products with no counted stock are not alarms. Nothing was removed: the two original cards, the shop link card, the latest products list and the empty state are as before.
+
+## UPDATE (Week 30 Day 5): the page is now Overview
+The home screen is now called Overview (the address is still /dashboard). It shows four number cards (Sales today, Orders waiting for you, Customers, Wallet balance), the Sales this week bars, Messages waiting, the Restock card, Your shop, Best sellers and the shop link card, with Add product and View my shop at the top. The numbers come from the same /v1/dashboard call (new fields added by the API). The Latest products block is kept below. Words and maths live in salesView.js. Nothing was removed.
