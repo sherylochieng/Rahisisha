@@ -139,6 +139,24 @@ export const STOCK_WORDS = ['low', 'out', 'none'];
 // The longest search the API accepts. We cut a longer one here instead of showing an error page.
 export const MAX_SEARCH_LENGTH = 60;
 
+// (Day 5) THE ORDER OF THE LIST. The API understands newest and oldest; newest is its default, so the address only
+// carries ?sort=oldest. params.sort is therefore null (newest) or 'oldest'.
+// Real life: the same pile of product cards, newest on top, or turned upside down.
+export const SORT_CHOICES = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+];
+
+// sortValue(params): the choice to show as selected in the box. Missing = newest.
+export function sortValue(params) {
+  return params && params.sort === 'oldest' ? 'oldest' : 'newest';
+}
+
+// sortFromWord(word): the word from the box -> what to keep in params. newest -> null (the default is not written).
+export function sortFromWord(word) {
+  return word === 'oldest' ? 'oldest' : null;
+}
+
 // How many products per page on the owner's list.
 export const PAGE_SIZE = 20;
 
@@ -164,6 +182,8 @@ export function parseProductsParams(raw = {}) {
     q: text === '' ? null : text,
     category: parseCategory(raw.category),
     cursor: typeof raw.cursor === 'string' && UUID_PATTERN.test(raw.cursor) ? raw.cursor : null,
+    // (Day 5) only 'oldest' is kept; newest is the default and stays null
+    sort: sortFromWord(typeof raw.sort === 'string' ? raw.sort : null),
   };
 }
 
@@ -210,7 +230,7 @@ export function activePillKey(params) {
 // pillHref(pill, params): where choosing this pill goes. Keeps the category and the search,
 // drops the page (a new filter starts again from page one).
 export function pillHref(pill, params) {
-  return productsHref({ category: params.category, q: params.q, ...pill.params });
+  return productsHref({ category: params.category, q: params.q, sort: params.sort, ...pill.params });
 }
 
 // countOf(counts, key): a number from the summary, or null if the summary did not load.

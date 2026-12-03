@@ -138,3 +138,15 @@ Search first ("No products match your search"), then a pill ("Nothing here right
 
 ## RELATED FILES (added Week 30 Day 5, batch A)
 Two new lib files build on this one and are tested against it: [productsOverview.md](productsOverview.md) (the four overview cards; uses `pillsFor` and `anchorHref` from here, so cards and pills never disagree) and [productAttention.md](productAttention.md) (the warning strip on each card; reads the object `rowView` returns). No code in this file changed.
+
+
+---
+
+## UPDATE (Week 30 Day 5): newest and oldest order
+
+Added to [productsView.js](../../../src/lib/productsView.js), nothing removed:
+- `SORT_CHOICES` (Newest first, Oldest first), `sortValue(params)` (what the box shows) and `sortFromWord(word)` (newest becomes `null`, oldest stays `'oldest'`).
+- `parseProductsParams` now also returns `sort` (`null` or `'oldest'`); other words and repeated words are ignored, never errors.
+- `pillHref` keeps `sort`, so tapping a pill does not throw away the chosen order. `listQuery` already passes `sort` on to the API.
+
+When something goes wrong: the order resets when a pill is tapped = a link builder forgot `sort` (see `pillHref` and `keep` in the Products page). Tests: [productsView.test.md](../../tests/productsView.test.md). The box itself: [ProductsSortSelect.md](../components/owner/ProductsSortSelect.md).
