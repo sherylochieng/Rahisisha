@@ -151,6 +151,8 @@ export function parseWaiting(raw) {
         shopName: cut(e.shopName, 80),
         totalCents: e.totalCents,
         itemCount: Number.isInteger(e.itemCount) && e.itemCount > 0 ? e.itemCount : 0,
+        // (Week 30 Day 4) the item names, e.g. 'ankara top × 1', kept so the card can say what was bought. Older lines have none.
+        itemsText: cut(e.itemsText, 160),
         createdAt: typeof e.createdAt === 'string' && !Number.isNaN(Date.parse(e.createdAt)) ? e.createdAt : new Date(0).toISOString(),
         basketKey: cut(e.basketKey, 4000),
         state: e.state === 'failed' ? 'failed' : 'waiting',
@@ -256,6 +258,8 @@ export function buildOrderRows(waiting = [], paid = []) {
     shopName: p.shopName,
     totalCents: p.totalCents,
     itemCount: p.itemCount,
+    // (Week 30 Day 4) item names for the card and the search ('' for orders saved before names were kept)
+    itemsText: p.itemsText || '',
     state: 'paid',
     receipt: p.receipt || '',
     whenIso: p.paidAt,
@@ -271,6 +275,7 @@ export function buildOrderRows(waiting = [], paid = []) {
       shopName: w.shopName,
       totalCents: w.totalCents,
       itemCount: w.itemCount,
+      itemsText: w.itemsText || '',
       state: w.state === 'failed' ? 'failed' : 'waiting',
       receipt: '',
       whenIso: w.createdAt,

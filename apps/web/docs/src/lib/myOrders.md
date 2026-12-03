@@ -189,3 +189,9 @@ New exports, nothing removed: `rowsForShop` (only this shop's rows), `defaultSho
 ## ADDED (shop profile)
 
 `buildOrderRows` passes a paid order's `contacts` to the order card when it has them.
+
+## ADDED (Week 30 Day 4, item names on the card)
+
+- `parseWaiting` now also keeps `itemsText` (for example `ankara top × 1`, cut at 160 characters). Older lines have none and show `''`.
+- `buildOrderRows` passes `itemsText` on to every row, paid or waiting (`''` when absent), so the card can say what was bought and the search can match item names.
+- Nothing else changed: the stale rule, the paid-wins rule and the row order are as before. See [myOrderInfo.md](myOrderInfo.md) for how the words are written.
