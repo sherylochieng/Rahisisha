@@ -113,3 +113,19 @@ Four optional sieves. Each is "true unless asked": a `NULL` parameter lets every
 
 ## 17. IF YOU ONLY READ THIS PART
 This file is the dictionary for the Products page filters: the allowed words, the tidy-up of the search, and the SQL for each. Change a meaning here once and the list and the pill numbers both follow. Never write the values into the SQL; always pass them as parameters.
+
+
+---
+
+## UPDATE (Week 30 Day 5): sort newest / oldest
+
+Added to [productFilters.js](../../../src/services/productFilters.js), nothing removed:
+- `SORT_WORDS = ['newest','oldest']` and `DEFAULT_SORT = 'newest'`.
+- `SORT_SQL`: for each word, the cursor condition and the matching `ORDER BY`. The cursor is still the last product's id; the SQL looks up that product's `created_at` and compares `(created_at, id)` as a pair. The id breaks ties. The caller's word only picks a key; it is never pasted into SQL, so there is no injection.
+- `parseProductFilters` now also returns `sort` (default `newest`) and refuses other words with `details.sort = 'Use newest or oldest'`.
+
+Real life: Amina adds a dress. With the old id order it could be page 5; now it is first. Tapping Oldest first shows her first-ever product first.
+
+LINE BY LINE: `($1::uuid IS NULL OR (p.created_at, p.id) < (SELECT cp.created_at, cp.id FROM products cp WHERE cp.id = $1::uuid))` means: no cursor, take everything; with a cursor, take products that come after that product in the chosen direction. `ORDER BY p.created_at DESC, p.id DESC` is the same direction.
+
+When something goes wrong: page 2 repeats a product = comparison direction and ORDER BY disagree. Page 2 is empty = the cursor product does not exist (bad bookmark).

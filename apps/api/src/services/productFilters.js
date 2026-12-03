@@ -128,6 +128,30 @@ export const SHOW_WORDS = ['visible', 'hidden'];
 export const MARKETPLACE_WORDS = ['yes', 'no'];
 export const STOCK_WORDS = ['low', 'out', 'none'];
 
+// (Day 5) The order of the owner's list. Newest first is the default, so a product you just added is on top.
+// Real life: the same stack of product cards, turned upside down.
+export const SORT_WORDS = ['newest', 'oldest'];
+export const DEFAULT_SORT = 'newest';
+
+// SORT_SQL: for each allowed sort word, the two SQL pieces that must change together.
+//   cursor = "start after the last product seen". The cursor stays the last product's id (a plain uuid, as
+//            before). The subquery looks up that product's date, so (date, id) is compared as a PAIR. The id breaks
+//            ties when two products share a second, so Load more never skips or repeats a product.
+//   order  = the matching ORDER BY (same direction as the comparison).
+// Only these fixed strings are ever put into the query. The caller's word picks a key, it is never pasted in,
+// so there is no SQL injection. If the cursor product does not exist the page is empty (a bad bookmark).
+// Real life: "continue the pile from the card you marked", in either direction.
+export const SORT_SQL = {
+  newest: {
+    cursor: `AND ($1::uuid IS NULL OR (p.created_at, p.id) < (SELECT cp.created_at, cp.id FROM products cp WHERE cp.id = $1::uuid))`,
+    order:  `ORDER BY p.created_at DESC, p.id DESC`,
+  },
+  oldest: {
+    cursor: `AND ($1::uuid IS NULL OR (p.created_at, p.id) > (SELECT cp.created_at, cp.id FROM products cp WHERE cp.id = $1::uuid))`,
+    order:  `ORDER BY p.created_at ASC, p.id ASC`,
+  },
+};
+
 // The longest search the owner may type. A cap stops a huge string reaching the database.
 export const MAX_SEARCH_LENGTH = 60;
 
@@ -159,6 +183,11 @@ export function parseProductFilters(query = {}) {
   const stock = pick(query.stock, STOCK_WORDS);
   if (stock === undefined) details.stock = 'Use low, out or none';
 
+  // (Day 5) sort: missing or empty = newest first. Any other word is a 400.
+  const sortWord = pick(query.sort, SORT_WORDS);
+  if (sortWord === undefined) details.sort = 'Use newest or oldest';
+  const sort = sortWord ?? DEFAULT_SORT;
+
   // The search word: a string, trimmed, not too long. Empty after trimming = no search.
   let q = null;
   if (query.q !== undefined) {
@@ -172,7 +201,7 @@ export function parseProductFilters(query = {}) {
   }
 
   if (Object.keys(details).length > 0) return { ok: false, details };
-  return { ok: true, filters: { show, marketplace, stock, q } };
+  return { ok: true, filters: { show, marketplace, stock, q, sort } };
 }
 
 // likePattern(q): the text handed to ILIKE. null stays null (no search).
