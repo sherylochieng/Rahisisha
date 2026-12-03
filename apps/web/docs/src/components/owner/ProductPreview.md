@@ -37,3 +37,16 @@ The preview is an approximation of the shop page, not the exact component, to ke
 
 ## 12. PIECE BY PIECE
 Props: `name`, `priceCents`, `imageUrl`, `shopName`, `stockNote`. Price uses the shared `formatKes`. The share block is three disabled controls with a "coming soon" label.
+
+---
+
+## UPDATE (Week 30 Day 5, Product form revamp): share box replaced by one line
+
+The disabled "Link to share" input and the disabled Copy / WhatsApp buttons were replaced by one sentence: the product link and the WhatsApp share button appear on the Products list as soon as the product is added. Nothing else in the preview changed. [ReadyChecklist.js](../../../../src/components/owner/ReadyChecklist.js) shows the preview beside the checklist on step 5.
+
+
+---
+
+## UPDATE (Week 30 Day 5, batch 2)
+
+The card outline is now `rounded-2xl border border-gray-100 bg-white shadow-sm`, the same as the product card on the Products list. The one-line share note moved to [ReadyChecklist.js](../../../../src/components/owner/ReadyChecklist.js).

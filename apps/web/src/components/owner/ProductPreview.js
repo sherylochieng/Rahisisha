@@ -75,7 +75,7 @@ export default function ProductPreview({ name, priceCents, imageUrl, shopName, s
   return (
     <div>
       {/* THE CARD (looks like the shop page card) */}
-      <div className="overflow-hidden rounded-lg border border-gray-200">
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -113,39 +113,8 @@ export default function ProductPreview({ name, priceCents, imageUrl, shopName, s
         </div>
       </div>
 
-      {/* THE LINK TO SHARE (coming soon) */}
-      <div className="mt-4">
-        <label htmlFor="product-link" className="mb-1 block text-sm font-semibold text-gray-800">
-          Link to share
-        </label>
-        <input
-          id="product-link"
-          readOnly
-          disabled
-          value="Your product link is coming soon"
-          className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-gray-50 px-3 text-sm text-gray-500"
-        />
-        <div className="mt-2 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled
-            className="min-h-[44px] cursor-not-allowed rounded-lg border border-gray-300 bg-white px-4 text-sm font-semibold text-gray-400"
-          >
-            Copy link
-          </button>
-          <button
-            type="button"
-            disabled
-            className="min-h-[44px] cursor-not-allowed rounded-lg bg-gray-200 px-4 text-sm font-semibold text-gray-500"
-          >
-            Share on WhatsApp
-          </button>
-        </div>
-        <p className="mt-2 text-sm leading-relaxed text-gray-600">
-          Copying and sharing a link to this one product is coming soon. For now, share your whole
-          shop link from the Dashboard.
-        </p>
-      </div>
+      {/* (Day 5 batch 2) The share note moved to the checklist on the left (ReadyChecklist.js). The card outline now
+          matches the product card on the Products list: rounded-2xl, thin border, soft shadow. */}
     </div>
   );
 }
