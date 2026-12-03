@@ -90,3 +90,15 @@ In JS source `'\\'` is one backslash, so the pattern is `%50\%%`: wrapped, with 
 
 ## 17. IF YOU ONLY READ THIS PART
 13 fast tests for the filter dictionary. If one fails, read its name, find its row above, and fix the service (not the test) unless the rule truly changed.
+
+
+---
+
+## UPDATE (Week 30 Day 5): sort tests
+
+Three tests added and two expectations adjusted (the parsed filters now include `sort: 'newest'`):
+| Test read as a sentence | Who is hurt | Fix first |
+|---|---|---|
+| sort: newest is the default and both words are accepted | owners see a random order | `parseProductFilters` default |
+| sort: another word, or a repeated one, is refused naming sort | a typo lists in a wrong order silently | the `pick` call for sort |
+| sort: the cursor comparison and the ORDER BY match in direction | Load more repeats or skips products | `SORT_SQL` |

@@ -83,13 +83,15 @@ import {
   MARKETPLACE_WORDS,
   STOCK_WORDS,
   MAX_SEARCH_LENGTH,
+  SORT_WORDS,
+  SORT_SQL,
 } from '../src/services/productFilters.js';
 
 describe('productFilters (pure rules)', () => {
   // REAL LIFE: the page opens with no pills chosen; a refusal here would blank the page.
   test('1. no filters at all is fine and everything is null', () => {
     expect(parseProductFilters({})).toEqual({
-      ok: true, filters: { show: null, marketplace: null, stock: null, q: null },
+      ok: true, filters: { show: null, marketplace: null, stock: null, q: null, sort: 'newest' },
     });
     expect(parseProductFilters()).toEqual(parseProductFilters({}));
   });
@@ -105,7 +107,7 @@ describe('productFilters (pure rules)', () => {
   test('3. an empty word means "no filter", not an error', () => {
     const r = parseProductFilters({ show: '', marketplace: '', stock: '', q: '' });
     expect(r.ok).toBe(true);
-    expect(r.filters).toEqual({ show: null, marketplace: null, stock: null, q: null });
+    expect(r.filters).toEqual({ show: null, marketplace: null, stock: null, q: null, sort: 'newest' });
   });
 
   // REAL LIFE: a typo in the web app must show up in testing, not silently list everything.
@@ -172,5 +174,26 @@ describe('productFilters (pure rules)', () => {
     expect(likePattern('50%')).toBe('%50\\%%');
     expect(likePattern('a_b')).toBe('%a\\_b%');
     expect(likePattern('a\\b')).toBe('%a\\\\b%');
+  });
+
+  // REAL LIFE (Day 5): the owner opens Products without choosing an order; the product just added must be on top.
+  test('sort: newest is the default and both words are accepted', () => {
+    expect(parseProductFilters({}).filters.sort).toBe('newest');
+    expect(parseProductFilters({ sort: '' }).filters.sort).toBe('newest');
+    for (const w of SORT_WORDS) expect(parseProductFilters({ sort: w }).filters.sort).toBe(w);
+  });
+
+  // REAL LIFE (Day 5): a mistyped address like ?sort=cheapest must be refused with the field named.
+  test('sort: another word, or a repeated one, is refused naming sort', () => {
+    expect(parseProductFilters({ sort: 'cheapest' })).toEqual({ ok: false, details: { sort: 'Use newest or oldest' } });
+    expect(parseProductFilters({ sort: ['newest', 'oldest'] }).ok).toBe(false);
+  });
+
+  // REAL LIFE (Day 5): the comparison and the ORDER BY must point the same way, or Load more repeats or skips products.
+  test('sort: the cursor comparison and the ORDER BY match in direction', () => {
+    expect(SORT_SQL.newest.cursor).toContain('<');
+    expect(SORT_SQL.newest.order).toContain('DESC');
+    expect(SORT_SQL.oldest.cursor).toContain('>');
+    expect(SORT_SQL.oldest.order).toContain('ASC');
   });
 });
