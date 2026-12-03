@@ -10,6 +10,12 @@
 // - The web page cannot touch the database (that is the API's job), so it asks
 //   one endpoint: GET /v1/dashboard. This file is that endpoint
 //
+// UPDATE (Week 30 Day 5, Overview page): the page is now called Overview. This endpoint ALSO returns salesToday, week,
+//   bestSellers, customers, ordersWaiting, waitingReplies and shop, read through
+//   apps/api/src/services/salesStats.service.js (guide: apps/api/docs/src/services/salesStats.service.md), the same
+//   service the Sales page uses (apps/api/src/controllers/sales.controller.js). The four old fields are unchanged.
+//   Tests: apps/api/tests/dashboard.overview.test.js.
+//
 // WHY IMPORTANT:
 // - It is the first thing every owner sees. If the numbers are wrong, or worse,
 //   belong to another shop, the owner stops trusting the product
@@ -127,6 +133,8 @@
 import { balance } from '../services/wallet.service.js';
 // (Batch 4c-3a2) how many on-sale products are low or sold out
 import { countStockAttention } from '../services/stockSummary.service.js';
+// (Day 5, Overview) the sales, customers and waiting counts. One service, shared with the Sales page.
+import { readOverview } from '../services/salesStats.service.js';
 
 // -----------------------------------------------------------------------------
 // getDashboard — handles GET /v1/dashboard
@@ -209,5 +217,10 @@ export async function getDashboard(req, res) {
   // (Decision 6). Money is still in whole cents (Rules). stockAttention is new and is
   // ADDED, so the page that only reads the first three keeps working unchanged.
   // ---------------------------------------------------------------------------
-  res.json({ data: { ordersToday, balanceCents, latestProducts, stockAttention } });
+  //
+  // (Day 5, Overview) QUESTION 5: sales today and this week, customers, orders waiting, chats waiting, best sellers, shop flags.
+  // They come from salesStats.service.js (the same numbers the Sales page uses). They are ADDED to the packet below;
+  // the four old fields are unchanged, so nothing that reads them breaks.
+  const overview = await readOverview(req.db);
+  res.json({ data: { ordersToday, balanceCents, latestProducts, stockAttention, ...overview } });
 }

@@ -165,3 +165,12 @@ Any SaaS home screen: an invoicing app (unpaid invoices today), a school system 
 - Proved by `tests/dashboard.stock.test.js` and `tests/stockSummary.service.test.js` (tests 9 and 10).
 - Nothing removed.
 
+
+
+---
+
+## UPDATE (Week 30 Day 5): the Overview page
+
+The page is now called Overview. `getDashboard` still returns `ordersToday`, `balanceCents`, `latestProducts` and `stockAttention`, unchanged, and now ALSO returns `salesToday`, `week`, `bestSellers`, `customers`, `ordersWaiting`, `waitingReplies` and `shop`. They come from `readOverview` in [salesStats.service.js](../../../src/services/salesStats.service.js) (guide [salesStats.service.md](../services/salesStats.service.md)), the same service the Sales page uses, so the two pages never disagree. Tests: [dashboard.overview.test.md](../../tests/dashboard.overview.test.md).
+
+When something goes wrong: a new Overview card shows 0 while the shop has sales = the orders are unpaid (`created`), which correctly do not count. An old card broke = a new field name collided with an old one in the final `res.json`.
