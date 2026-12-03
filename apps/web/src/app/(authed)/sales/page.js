@@ -40,8 +40,10 @@ import { serverGet } from '../../../lib/serverApi';
 import StatCard from '../../../components/owner/StatCard';
 import SalesBars from '../../../components/owner/SalesBars';
 import BestSellers from '../../../components/owner/BestSellers';
+// (Week 30 Day 5) SlowSellers = the Selling slowly list; slowSellersView turns the API rows into links
+import SlowSellers from '../../../components/owner/SlowSellers';
 import {
-  PERIOD_TABS, parseSalesParams, salesHref, kes, percentVersusBefore, barView, bestDay, adviceItems,
+  PERIOD_TABS, parseSalesParams, salesHref, kes, percentVersusBefore, barView, bestDay, adviceItems, slowSellersView,
 } from '../../../lib/salesView';
 
 // searchParams is a Promise in this version of Next.js (the address words, like ?period=30d).
@@ -100,9 +102,9 @@ export default async function SalesPage({ searchParams }) {
         />
       </section>
 
-      {/* BARS (two thirds) AND BEST SELLERS (one third) */}
-      <div className="grid gap-3 lg:grid-cols-3">
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm lg:col-span-2">
+      {/* THE BARS, full width (Best sellers and Selling slowly sit side by side underneath, Week 30 Day 5) */}
+      <div className="grid gap-3">
+        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="font-display text-base font-bold text-brand-navy">Sales each day</h2>
           <div className="mt-3">
             <SalesBars bars={barView(sales.days)} height={150} summary={`Sales each day, ${periodLabel}`} />
@@ -115,18 +117,29 @@ export default async function SalesPage({ searchParams }) {
             )}
           </p>
         </div>
+      </div>
 
+      {/* BEST SELLERS (what to restock) AND SELLING SLOWLY (what to look at). id lets the What to do button jump here. */}
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="font-display text-base font-bold text-brand-navy">Best sellers</h2>
           <div className="mt-2">
             <BestSellers items={sales.bestSellers} showMoney />
           </div>
         </div>
+
+        <div id="selling-slowly" className="scroll-mt-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+          <h2 className="font-display text-base font-bold text-brand-navy">Selling slowly</h2>
+          <p className="mt-0.5 text-xs text-gray-500">Least sold in this period. Tap a product to open it.</p>
+          <div className="mt-2">
+            <SlowSellers rows={slowSellersView(sales.slowSellers)} />
+          </div>
+        </div>
       </div>
 
       {/* WHAT TO DO: only the things that need the owner. Nothing is drawn when all is well. */}
       {advice.length > 0 && (
-        <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 shadow-sm">
+        <div className="rounded-2xl border border-brand-orange bg-orange-50 p-4 shadow-sm">
           <h2 className="font-display text-base font-bold text-brand-navy">What to do</h2>
           <ul className="mt-2 divide-y divide-orange-100">
             {advice.map((item) => (

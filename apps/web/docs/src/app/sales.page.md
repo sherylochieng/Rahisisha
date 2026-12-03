@@ -48,3 +48,9 @@ Salon: a Bookings report with the same tabs. Farm marketplace: Produce sold. Cop
 
 ## IF YOU ONLY READ THIS PART
 Tabs in the address, numbers from the API, words and bars from salesView. Nothing is counted here.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+The bars card is now full width. Under it, Best sellers and the new Selling slowly card (id selling-slowly, component SlowSellers, rows from slowSellersView) sit side by side. The What to do box now has a thin orange outline and its not-sold button jumps to the Selling slowly card. Nothing was removed.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+The bars card is now full width. Under it, Best sellers and the new Selling slowly card (id selling-slowly, component SlowSellers, rows from slowSellersView) sit side by side. The What to do box now has a thin orange outline and its not-sold button jumps to the Selling slowly card. Nothing was removed.
