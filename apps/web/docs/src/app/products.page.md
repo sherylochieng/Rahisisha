@@ -98,3 +98,10 @@ The page now draws the approved mockup in the project theme: the shop link bar (
 **Why each pinned class:** `sticky top-0` pins it; `z-20` keeps it above the cards; `bg-gray-50` matches the page so cards do not show through; `-mx-4 px-4 sm:-mx-8 sm:px-8` cancels and re-adds the page padding so the bar spans the full width; `border-b` marks its edge; `space-y-3` (was 6) keeps it short.
 **Not pinned on purpose:** the overview cards (too tall on a phone) and the "Needs your attention" box.
 **If something looks wrong:** the bar does not stick = a parent got `overflow: hidden/auto` (sticky stops working inside those); the products show through behind the bar = `bg-gray-50` was removed; clicking a pill lands too high = `scroll-mt-4` on the anchor.
+
+
+---
+
+## UPDATE (Week 30 Day 5): sort
+
+`keep` now includes `sort`, so Next page, Back to first page and the aisle signs keep the chosen order. The category row is now a flex row: the aisle signs on the left, and [ProductsSortSelect](../components/owner/ProductsSortSelect.md) at the far right (only when the shop has products). The page asks the API with `listQuery(params)`, which adds `?sort=oldest` when chosen.

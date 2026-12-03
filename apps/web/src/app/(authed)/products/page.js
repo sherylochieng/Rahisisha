@@ -90,6 +90,7 @@ import EmptyState from '../../../components/shared/EmptyState';
 import ShopLinkBar from '../../../components/owner/ShopLinkBar';
 import AttentionBox from '../../../components/owner/AttentionBox';
 import ProductsToolbar from '../../../components/owner/ProductsToolbar';
+import ProductsSortSelect from '../../../components/owner/ProductsSortSelect';
 import ProductRow from '../../../components/owner/ProductRow';
 import ProductsOverviewCards from '../../../components/owner/ProductsOverviewCards';
 
@@ -123,7 +124,7 @@ export default async function ProductsPage({ searchParams }) {
         ];
 
   // The other choices, kept when the owner changes aisle or turns the page.
-  const keep = { show: params.show, marketplace: params.marketplace, stock: params.stock, q: params.q };
+  const keep = { show: params.show, marketplace: params.marketplace, stock: params.stock, q: params.q, sort: params.sort };
   const empty = emptyMessage(params);
 
   return (
@@ -162,12 +163,18 @@ export default async function ProductsPage({ searchParams }) {
         {counts.all > 0 && <ProductsToolbar pills={pillsFor(counts, params)} params={params} categories={aisleButtons} />}
 
         {/* (Batch 4a-3) THE AISLE SIGNS: All, Food and groceries, Shoes, No category */}
-        <CategoryPills
-          categories={aisleButtons}
-          active={category}
-          spacing="mb-0"
-          hrefFor={(c) => anchorHref(productsHref({ ...keep, category: c }))}
-        />
+        {/* (Day 5) The aisle signs on the left, the order box (Newest first / Oldest first) at the far right. */}
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <CategoryPills
+              categories={aisleButtons}
+              active={category}
+              spacing="mb-0"
+              hrefFor={(c) => anchorHref(productsHref({ ...keep, category: c }))}
+            />
+          </div>
+          {counts.all > 0 && <ProductsSortSelect params={params} />}
+        </div>
       </div>
 
       {/* STEP 3a: nothing to show */}
