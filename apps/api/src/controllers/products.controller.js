@@ -138,6 +138,7 @@ import {
   likePattern,
   STOCK_TOTALS_JOIN,
   FILTER_SQL,
+  SORT_SQL, // (Day 5) the cursor + ORDER BY pair for newest / oldest
 } from '../services/productFilters.js';
 import { readProductCounts } from '../services/productCounts.service.js';
 import { LOW_STOCK_AT } from '../utils/stockLabel.js';
@@ -287,6 +288,8 @@ async function refusedCategory(req, res, categoryId) {
 // Query params:
 //   ?limit=10       how many to return (max 100)
 //   ?cursor=<uuid>  the last id seen — start AFTER this
+//   ?sort=newest|oldest   (Week 30 Day 5) newest first by default. The cursor is still the last id seen;
+//                   the SQL compares (created_at, id) as a pair, see SORT_SQL in productFilters.js.
 //   ?category=<slug> or ?category=none   (Week 30 Day 3, Batch 4a-3)
 //                   only products filed under that aisle, or only products
 //                   with no aisle yet. A badly shaped word is a 400.
@@ -346,12 +349,12 @@ export async function listProducts(req, res) {
      LEFT JOIN categories c ON c.id = p.category_id
      ${STOCK_TOTALS_JOIN}
      WHERE p.deleted_at IS NULL
-       AND ($1::uuid IS NULL OR p.id > $1)
+       ${SORT_SQL[f.sort].cursor}
        AND ($3::text IS NULL
             OR ($3 = '${NO_CATEGORY}' AND p.category_id IS NULL)
             OR ($3 <> '${NO_CATEGORY}' AND c.slug = $3))
      ${FILTER_SQL}
-     ORDER BY p.id
+     ${SORT_SQL[f.sort].order}
      LIMIT $2`,
     [cursor, limit + 1, category, f.show, f.marketplace, f.stock, likePattern(f.q), LOW_STOCK_AT]
   );

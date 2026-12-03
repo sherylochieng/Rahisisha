@@ -163,3 +163,10 @@ Turns zod's list of problems into the standard sad note:
 - `getProductCounts`: one line over `readProductCounts(req.db)`.
 
 **If something goes wrong:** pill number differs from its list -> a rule exists in two places (keep it only in `productFilters.js`); a 500 on every product call after deploy -> migration 037 not applied to that database.
+
+
+---
+
+## UPDATE (Week 30 Day 5): list order
+
+`listProducts` now builds its cursor condition and `ORDER BY` from `SORT_SQL[f.sort]` ([productFilters.js](../../../src/services/productFilters.js)) instead of `p.id > $1` and `ORDER BY p.id`. Default is newest first. New query word `?sort=newest|oldest`. The cursor is unchanged for callers (still the last id), so the web app's cursor check keeps working. Tests: [products.sort.test.md](../../tests/products.sort.test.md).
