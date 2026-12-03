@@ -89,6 +89,8 @@ import {
   dropWaitingOrder, loadWaitingOrders, markWaitingFailed, shouldClearBasket,
 } from '../lib/myOrders';
 import { PAID_ORDERS_CHANGED_EVENT, announcePaidOrdersChanged, loadPaidOrders, recordPaidOrder } from '../lib/paidOrders';
+// (Week 30 Day 4) item names for the card: the shop's own answer first, the name saved at checkout as the fallback
+import { itemsLabel } from '../lib/myOrderInfo';
 import { clearCart, loadCart } from '../lib/cart';
 import { checkPayment, fetchOrderStatus } from '../lib/checkoutApi';
 // (Stuck payments) answerData opens a server reply safely; describeCheck turns "check my payment" into one kind answer
@@ -144,6 +146,7 @@ function settleFromAnswer(line, answer) {
       shopName: line.shopName,
       totalCents: Number.isInteger(answer?.totalCents) ? answer.totalCents : line.totalCents,
       itemCount: line.itemCount,
+      itemsText: itemsLabel(answer?.items) || line.itemsText || '',
       receipt: answer?.payment?.receipt || '',
       // (Shop profile) the shop's contacts, which the API sends only for a paid order
       contacts: answer?.shopContacts || undefined,

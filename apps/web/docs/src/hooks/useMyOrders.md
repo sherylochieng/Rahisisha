@@ -142,3 +142,8 @@ When a waiting order turns paid, the shop's contacts from the API answer are sav
 **When something goes wrong:** a card that never turns Paid even after Check my payment means M-Pesa itself has not confirmed (the card says so); check the Render logs for the callback time. A refusal "wait a few seconds" is the server's one-check-per-5-seconds rule.
 
 **Nothing important removed:** the first half of `settleOne` kept its comments; one line changed (`answer = await fetchOrderStatus(...)` now goes through `answerData`).
+
+
+## ADDED (Week 30 Day 4, item names on the card)
+
+When a late payment is settled (`settleFromAnswer`), the paid line gets `itemsText` from the shop's answer (`itemsLabel(answer.items)`), and falls back to the names saved at checkout (`line.itemsText`) if the answer has none. See [myOrderInfo.md](../lib/myOrderInfo.md).
