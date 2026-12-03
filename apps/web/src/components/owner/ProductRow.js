@@ -14,6 +14,8 @@
 //   apps/web/src/components/owner/DeleteProductButton.js  (Delete)
 //   apps/web/src/components/owner/buttonStyles.js  (button look)
 //   apps/web/src/app/(authed)/products/page.js  (draws the rows)
+//   apps/web/src/components/owner/ProductAttentionStrip.js  (the warning band across the top of a card)
+//   apps/web/src/lib/productAttention.js  (attentionFor(): decides which warning a card gets)
 //
 // WHY THIS FILE EXISTS
 //   One row of the Products page: photo, name, price, code, category, stock tag, the two switches, six equal buttons and the quick stock panel.
@@ -69,12 +71,22 @@
 //   - Numbers look old after a save: router.refresh was not called (onSaved).
 //   - Buttons uneven: someone added classes beside BTN.
 //
+// UPDATE (Week 30 Day 5, products page revamp, batch A): nothing was removed, three things were added.
+//   1. NUMBER: a new prop `number` (1, 2, 3 ... counted by the page) draws a small peach circle before the photo.
+//      The numbers count the cards on THIS page; page two starts again at 1 (the list loads page by page).
+//   2. WARNING STRIP: attentionFor(view) may return a warning (sold out, running low, no stock count, hidden). It is drawn
+//      across the top of the card by ProductAttentionStrip. Its button opens the stock panel (Restock / Count stock) or flips
+//      the Visible switch (Show it). It reads the LIVE view, so it disappears the moment the owner fixes the problem.
+//   3. OUTLINE: a red or orange outline on cards that have a strip (grey strips keep the normal outline).
+//   Real life: Kitenge dress has 2 left. Its card is number 1, has an orange outline and a band "Running low: 2 in stock [Restock]".
+//
 // =============================================================================
 // EXPLAINED PIECE BY PIECE
 //   visible / marketplace = THE TWO SWITCHES (each saves itself).
 //   quick                 = THE UPDATE STOCK PANEL STATE.
 //   copy                  = THE COPY LINK STATE.
 //   view = rowView(...)   = THE WORDS AND PERMISSIONS RIGHT NOW.
+//   attention             = (Week 30 Day 5) THE ONE WARNING THIS CARD DESERVES RIGHT NOW (or none).
 //   url / canShare        = THE BUYER ADDRESS, AND MAY WE SHARE IT.
 //   buttons               = SIX EQUAL BUTTONS.
 // =============================================================================
@@ -89,6 +101,7 @@ import { api } from '../../lib/api';
 import { formatKes } from '../../lib/format';
 import { photoUrl } from '../../lib/photoUrl';
 import { rowView, visibilityBody, marketplaceBody } from '../../lib/productsView';
+import { attentionFor } from '../../lib/productAttention';
 import { productShareUrl, productShareText, whatsappHref } from '../../lib/shareLinks';
 import { useCopyLink } from '../../hooks/useCopyLink';
 import { useProductSwitch } from '../../hooks/useProductSwitch';
@@ -96,6 +109,7 @@ import { useQuickStock } from '../../hooks/useQuickStock';
 import ToggleSwitch from '../shared/ToggleSwitch';
 import DeleteProductButton from './DeleteProductButton';
 import StockPanel from './StockPanel';
+import ProductAttentionStrip from './ProductAttentionStrip';
 import { buttonClass, BTN } from './buttonStyles';
 
 // The little colour tags for the stock word (same colours as the rest of the app).
@@ -110,7 +124,8 @@ const STOCK_TONES = {
 // and the quick stock panel.
 //   product   one item of GET /products
 //   shopUrl   the shop's public address (or null)   shopName  the shop's name   slug  the shop word
-export default function ProductRow({ product, shopUrl, shopName, slug }) {
+// number (Week 30 Day 5): the card's place in the list on this page (1, 2, 3 ...). Optional: no number, no circle.
+export default function ProductRow({ product, shopUrl, shopName, slug, number = null }) {
   const router = useRouter();
   // After any save, ask the server for the page again so the numbers and pills are true.
   const refresh = () => router.refresh();
@@ -137,6 +152,16 @@ export default function ProductRow({ product, shopUrl, shopName, slug }) {
     list_in_marketplace: marketplace.on,
   });
 
+  // (Week 30 Day 5) The one warning this card deserves, from the LIVE view (so it follows the switches), or null.
+  // Real life: Visible switched on -> the grey "Hidden from buyers" band vanishes at once.
+  const attention = attentionFor(view);
+  // Outline colour by warning: red = sold out, orange = needs a stock action, otherwise the normal light outline.
+  const outline = attention && attention.tone === 'red'
+    ? 'border-red-300'
+    : attention && attention.tone === 'orange'
+      ? 'border-brand-orange'
+      : 'border-gray-100';
+
   // The buyer's address for this product, or null when the shop address is unknown.
   const url = productShareUrl({ shopUrl, slug, productId: product.id });
   const canShare = view.canShare && Boolean(url);
@@ -145,7 +170,18 @@ export default function ProductRow({ product, shopUrl, shopName, slug }) {
   const mktLabelId = `mkt-${product.id}`;
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+    <li className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${outline}`}>
+      {/* (Week 30 Day 5) THE WARNING STRIP: the band across the top. onAction: "Show it" flips the Visible switch,
+          "Restock" / "Count stock" open the stock panel (the same one the Update stock button opens). */}
+      {attention && (
+        <ProductAttentionStrip
+          attention={attention}
+          busy={attention.action === 'visible' ? visible.busy : false}
+          open={quick.open}
+          onAction={attention.action === 'visible' ? visible.toggle : quick.toggle}
+        />
+      )}
+
       <div className="flex flex-wrap items-start gap-4 p-4">
         {/* Photo + words: tapping them opens the Edit page. */}
         <Link
@@ -153,6 +189,16 @@ export default function ProductRow({ product, shopUrl, shopName, slug }) {
           aria-label={`Edit ${product.name}`}
           className="flex min-w-[300px] flex-1 items-start gap-3 text-left"
         >
+          {/* (Week 30 Day 5) THE NUMBER: a small peach circle. aria-hidden because the card's own name already
+              says which product it is; the number is a visual helper ("look at number 4"). */}
+          {number !== null && (
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-800"
+              aria-hidden="true"
+            >
+              {number}
+            </span>
+          )}
           {product.image_url ? (
             // Plain <img>: the picture lives on Cloudinary.
             // eslint-disable-next-line @next/next/no-img-element

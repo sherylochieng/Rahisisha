@@ -106,3 +106,25 @@ One list item with photo, words, two self-saving switches, six equal buttons, an
 
 ## UPDATED (Week 30 Day 3, marketplace photo rule)
 The help line under the marketplace switch is written by `rowView` (see productsView guide). It now names the real conditions: the product switch, Visible to buyers, a photo, and the shop switch in Shop profile. The component itself did not change. The earlier wording "when the marketplace opens" in rule 3 is history.
+
+## UPDATE (Week 30 Day 5, products page revamp, batch A): number, warning strip, outline
+**What changed (nothing removed):**
+1. **Number.** New optional prop `number`. The page passes `index + 1`, so card 1, 2, 3 ... on this page. It is a small peach circle (`bg-orange-100`, orange text) before the photo, inside the Edit link. It is `aria-hidden` because the product name already says which product it is. The numbers count the cards on the page you are viewing; page two starts again at 1 because the list loads page by page.
+2. **Warning strip.** `const attention = attentionFor(view)` (from [productAttention.js](../../../../src/lib/productAttention.js)) is computed from the LIVE `view` (which already includes the optimistic switch values). If it is not null, [ProductAttentionStrip](ProductAttentionStrip.md) is drawn at the top of the card. Its button: for `action === 'visible'` it calls `visible.toggle` (Show it); otherwise `quick.toggle` (Restock / Count stock open the same stock panel as the Update stock button). While the stock panel is open the button says Close.
+3. **Outline.** Red outline for sold out, orange for low or not counted, the normal light outline otherwise (grey strips and healthy cards).
+**Line by line (new parts):**
+```jsx
+const attention = attentionFor(view);
+const outline = attention && attention.tone === 'red' ? 'border-red-300' : attention && attention.tone === 'orange' ? 'border-brand-orange' : 'border-gray-100';
+```
+One warning or none, and the outline colour that goes with it.
+```jsx
+<li className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${outline}`}>
+```
+Same card as before; only the border colour is now chosen. `overflow-hidden` also trims the strip to the rounded corners.
+```jsx
+{attention && (<ProductAttentionStrip attention={attention} busy={attention.action === 'visible' ? visible.busy : false} open={quick.open} onAction={attention.action === 'visible' ? visible.toggle : quick.toggle} />)}
+```
+Draw the band only when there is something to say, and wire its button to the right hook.
+**If something looks wrong:** the strip stays after restocking = `router.refresh()` is not called after the save (check `useQuickStock` `onSaved`); the number is missing = the page did not pass `number`; every card has an orange outline = `attentionFor` returns a warning for healthy products (see its tests).
+**Real life:** Kitenge dress is card number 1 with an orange outline and a band "Running low: 2 in stock [Restock]"; Poster is card number 4 and looks exactly as before.
