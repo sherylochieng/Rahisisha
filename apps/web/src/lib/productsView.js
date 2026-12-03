@@ -13,6 +13,8 @@
 //   apps/web/src/app/(authed)/products/page.js  (will use it in step 2b)
 //   apps/api/src/services/productFilters.js  (the API side of the same words)
 //   apps/api/src/services/productCounts.service.js  (where the pill numbers come from)
+//   apps/web/src/lib/productsOverview.js  (Week 30 Day 5: the four overview cards; built on pillsFor and anchorHref from here)
+//   apps/web/src/lib/productAttention.js  (Week 30 Day 5: the warning strip on each card; reads what rowView returns)
 //
 // WHY THIS FILE EXISTS
 //   The owner's Products page now has filter pills with numbers, a search, a "Needs your attention" box and
