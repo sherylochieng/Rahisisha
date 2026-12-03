@@ -12,7 +12,7 @@
 //   only zeros while shop A has sales; and that shop A still sees its own.
 // WHY IMPORTANT / DANGER: if any query skipped row level security, one shop could see another shop's sales. That would
 //   end trust in the platform.
-// WHERE USED: cd apps/api && npm test -- sales.cross-tenant      Expect: 4 passed.
+// WHERE USED: cd apps/api && npm test -- sales.cross-tenant      Expect: 5 passed.
 // WHEN SOMETHING GOES WRONG: a number from shop A shows in shop B = a query used a connection other than req.db, or a
 //   table lost its tenant_isolation policy. Fix that first; do not touch the test.
 // =============================================================================
@@ -22,6 +22,7 @@ import dotenv from 'dotenv';
 import app from '../../src/app.js';
 import { buildSalesWorld } from '../helpers/salesKit.js';
 import { signupTestShop } from '../helpers/categoryKit.js';
+import { makeProduct } from '../helpers/stockKit.js';
 
 dotenv.config();
 
@@ -62,5 +63,14 @@ describe('sales are private to each shop', () => {
   test('4. shop A Overview still shows its own customers', async () => {
     const res = await request(app).get('/v1/dashboard').set('Cookie', shopA.cookie);
     expect(res.body.data.customers.total).toBe(4);
+  });
+
+  // REAL LIFE (Week 30 Day 5, Selling slowly): shop A has products; shop B, which only has the starter samples (not listed),
+  // must not see their names in its Selling slowly list. A product name is private to its shop.
+  test('5. shop B Selling slowly list is empty, shop A products never leak', async () => {
+    await makeProduct(shopA.tenantId, { name: 'Secret denim jacket' });
+    const res = await request(app).get('/v1/sales?period=30d').set('Cookie', shopB.cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.data.slowSellers).toEqual([]);
   });
 });

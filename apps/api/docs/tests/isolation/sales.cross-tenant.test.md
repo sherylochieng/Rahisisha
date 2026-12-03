@@ -17,3 +17,6 @@ Never edit these tests to make them pass: a failure here means a real leak.
 
 ## IF YOU ONLY READ THIS PART
 Shop B must never see Shop A's money, customers or chats.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+Test 5 added: shop B, which has no products, gets an empty slowSellers list while shop A has a product, so a product name never leaks between shops. The file now expects 5 passed.
