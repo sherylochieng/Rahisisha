@@ -106,3 +106,17 @@ Step 2 draws the four `ChoiceCard`s from `KIND_CARDS`. Steps 3 and on draw one `
 
 ## If you only read this part
 Tap what it comes in, tap the values, fill in how many and any different price. All rules are in `lib/optionsBuilder.js`; this file only draws. Old products with odd column names never reach this screen (SizesTable keeps the old table for them).
+
+
+---
+
+## UPDATE (Week 30 Day 5, batch 2): `merged` prop
+
+New prop `merged` (default false). When true the first picker is hidden, because [SizesTable.js](../../../../src/components/owner/SizesTable.js) now shows the one first question. Shelf steps are renumbered, and the long price explanation sits in a "What does this mean?" `<details>` with a short "Buyers pay KES X for each" line. The "Not in the list? Type it: [input] [Add]" row is unchanged. Without `merged` the component behaves as before.
+
+
+---
+
+## UPDATE (Week 30 Day 5, smaller sizes)
+
+The page looked too large, so sizes were reduced in this file only (colours, logic and layout unchanged): titles `text-lg` to `text-base`, extra-bold to bold, 2px borders to 1px, card padding `p-5` to `p-4`, and buttons `min-h` 44/48 down to 38/40 (bottom bar buttons are `text-sm`). If something looks too small again, raise it back in this one file; nothing else depends on these numbers.

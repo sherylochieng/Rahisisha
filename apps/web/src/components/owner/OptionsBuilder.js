@@ -130,6 +130,8 @@ import {
   activeKinds, addValue, builderRowCount, kindName, rowParts, rowPrice, setMode, setOtherName,
   shelfFor, toggleKind, toggleValue,
 } from '../../lib/optionsBuilder';
+// (Day 5) The one-first-question layout: the kind boxes are drawn by SizesTable, so this screen starts at the shelves.
+// `merged` = true hides its own "What do buyers choose between?" boxes and numbers the next steps from 2 (not 3).
 import { useOptionsBuilder } from '../../hooks/useOptionsBuilder';
 import { useDraftAction } from '../../hooks/useDraftAction';
 import { ChoiceCard, StatusChip, StepTitle, Tap } from './optionParts';
@@ -230,7 +232,7 @@ function KindBox({ n, kind, builder, disabled, onBuilder }) {
           type="button"
           onClick={typed.submit}
           disabled={disabled}
-          className="min-h-[44px] rounded-lg border-2 border-brand-navy bg-white px-4 text-sm font-bold text-brand-navy hover:bg-gray-50 disabled:opacity-60"
+          className="min-h-[38px] rounded-lg border border-brand-navy bg-white px-4 text-sm font-bold text-brand-navy hover:bg-gray-50 disabled:opacity-60"
         >
           Add
         </button>
@@ -253,9 +255,9 @@ function RowCard({ row, parts, errors, productPrice, disabled, onRow, onRemove }
   const choiceError = errors.option1Value || errors.option2Value;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border-2 border-gray-300 bg-white p-3">
+    <div className="flex flex-col gap-3 rounded-xl border border-gray-300 bg-white p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-lg font-extrabold text-gray-900">{title}</span>
+        <span className="text-base font-bold text-gray-900">{title}</span>
         {rest.map((p) => (
           <span key={p} className="rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-900">{p}</span>
         ))}
@@ -306,7 +308,7 @@ function RowCard({ row, parts, errors, productPrice, disabled, onRow, onRemove }
         </div>
         <div>
           <span className="mb-1 block text-xs font-semibold text-gray-700">Buyers pay</span>
-          <span className={`block text-base font-extrabold ${price.different ? 'text-orange-800' : 'text-gray-900'}`}>
+          <span className={`block text-sm font-bold ${price.different ? 'text-orange-800' : 'text-gray-900'}`}>
             {price.text ? `KES ${price.text}` : 'KES ?'}
           </span>
           <span className="block text-xs text-gray-600">
@@ -334,7 +336,7 @@ function RowCard({ row, parts, errors, productPrice, disabled, onRow, onRemove }
 // OptionsBuilder: the whole card body. Controlled: it keeps no copy of the table.
 // SizesTable only renders it when builderFromSizes(sizes) is not null, so `builder` is set here.
 // -----------------------------------------------------------------------------
-export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} }, productPrice = '', disabled = false }) {
+export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} }, productPrice = '', disabled = false, merged = false }) {
   const rowErrors = errors.rows ?? {};
   const { builder, change, setRow, removeRow, fillAll } = useOptionsBuilder(sizes, onChange);
 
@@ -351,7 +353,8 @@ export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} },
 
   return (
     <div className="flex flex-col gap-6">
-      {/* STEP 2: what do buyers choose between? */}
+      {/* STEP 2: what do buyers choose between? (hidden when SizesTable already asked it as Question 1) */}
+      {!merged && (
       <div className="flex flex-col gap-3">
         <StepTitle n={2}>What do buyers choose between?</StepTitle>
         <p className="text-sm leading-relaxed text-gray-700">
@@ -371,18 +374,26 @@ export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} },
           ))}
         </div>
       </div>
+      )}
 
       {/* STEPS 3...: one shelf for each kind that is switched on */}
       {used.map((kind, i) => (
-        <KindBox key={kind} n={3 + i} kind={kind} builder={builder} disabled={disabled} onBuilder={change} />
+        <KindBox key={kind} n={(merged ? 2 : 3) + i} kind={kind} builder={builder} disabled={disabled} onBuilder={change} />
       ))}
 
       {/* LAST STEP: how many of each, and the price */}
       <div className="flex flex-col gap-3 border-t border-gray-200 pt-5">
-        <StepTitle n={3 + used.length}>How many do you have of each?</StepTitle>
+        <StepTitle n={(merged ? 2 : 3) + used.length}>How many do you have of each?</StepTitle>
 
+        {/* (Day 5) Short line first; the long price explanation is one tap away so the card is not crowded. */}
+        <p className="text-sm text-gray-700">
+          Buyers pay <strong>{productPrice ? `KES ${productPrice}` : 'the price you typed above'}</strong> for each. One choice
+          costs different? Type its price in its row.
+        </p>
+        <details className="text-sm">
+          <summary className="cursor-pointer py-1 font-semibold text-orange-800 underline">About the price: show more</summary>
         {/* THE PRICE EXPLAINER: said out loud, in the same words every time */}
-        <div className="rounded-xl border-2 border-brand-navy p-3 text-sm leading-relaxed text-gray-900">
+        <div className="mt-2 rounded-xl border border-brand-navy p-3 text-sm leading-relaxed text-gray-900">
           <p className="font-extrabold">About the price</p>
           <p>This product costs <strong>{productPrice ? `KES ${productPrice}` : 'the price you typed above'}</strong>.</p>
           <p><strong>Same price for every choice?</strong> Leave &quot;Different price&quot; empty. The product price is used for everything.</p>
@@ -391,6 +402,7 @@ export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} },
             costs KES 180, type 180 in the Large row. &quot;Buyers pay&quot; shows what the buyer will be charged.
           </p>
         </div>
+        </details>
 
         {amountsOn && (
           <p className="rounded-xl border border-orange-300 bg-orange-50 p-3 text-sm text-gray-900">
@@ -422,7 +434,7 @@ export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} },
                 type="button"
                 onClick={same.submit}
                 disabled={disabled}
-                className="min-h-[44px] rounded-lg border-2 border-brand-navy bg-white px-4 text-sm font-bold text-brand-navy hover:bg-gray-50 disabled:opacity-60"
+                className="min-h-[38px] rounded-lg border border-brand-navy bg-white px-4 text-sm font-bold text-brand-navy hover:bg-gray-50 disabled:opacity-60"
               >
                 Fill all rows
               </button>
@@ -445,7 +457,7 @@ export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} },
             </div>
           </>
         ) : (
-          <div className="rounded-xl border-2 border-dashed border-gray-300 p-5 text-center text-sm text-gray-600">
+          <div className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-600">
             Nothing here yet. Tap what the product comes in above, choose some, and the rows appear here.
           </div>
         )}
