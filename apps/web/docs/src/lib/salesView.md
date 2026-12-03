@@ -130,3 +130,9 @@ return { value: `+${fresh}`, note: 'new this week', hint: `${total} in total, ${
 
 ## 16. IF YOU ONLY READ THIS PART
 Pure words and maths for the Overview and Sales pages. Add a tab here and in the API. All money is cents until `kes()`. Test: `node --test tests/salesView.test.mjs`.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+New function slowSellersView(items): turns the API's slowSellers [{ id, name, sold }] into rows { id, name, href, soldText, isZero }. href is /products/<id>/edit so each row opens that product. A missing sold number is 0, never NaN. Also: the What to do line for products not sold in 30 days now has the button See the list and the link #selling-slowly (the Selling slowly card on the same page); before it was See products linking to /products. Nothing else changed.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+New function slowSellersView(items): turns the API's slowSellers [{ id, name, sold }] into rows { id, name, href, soldText, isZero }. href is the Products list searched for the product's name (productsHref with q), so the owner lands where the product is listed and can act from there. A missing sold number is 0, never NaN. New function bestSellerHref(name): the same kind of link for a best seller (best sellers are counted by the name saved on the order, so the name is what we search for; a product renamed or deleted since may show an empty search). Also: the What to do line for products not sold in 30 days now has the button See the list and the link #selling-slowly (the Selling slowly card on the same page); before it was See products linking to /products. Nothing else changed.

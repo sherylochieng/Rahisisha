@@ -204,7 +204,32 @@ export function adviceItems(attention) {
     items.push({ key: 'low', text: `${a.low} ${plural(a.low, 'product is', 'products are')} running low.`, button: 'Restock', href: productsHref({ stock: 'low' }) });
   }
   if (a.notSelling > 0) {
-    items.push({ key: 'slow', text: `${a.notSelling} ${plural(a.notSelling, 'product has', 'products have')} not sold in 30 days.`, button: 'See products', href: productsHref() });
+    // (Week 30 Day 5) the button now jumps to the Selling slowly list on the same page (#selling-slowly) instead of the plain
+    // Products list, because that list shows WHICH products are slow. Before: button 'See products', href: productsHref().
+    items.push({ key: 'slow', text: `${a.notSelling} ${plural(a.notSelling, 'product has', 'products have')} not sold in 30 days.`, button: 'See the list', href: '#selling-slowly' });
   }
   return items;
+}
+
+// -----------------------------------------------------------------------------
+// SELLING SLOWLY (Week 30 Day 5)
+// -----------------------------------------------------------------------------
+
+// slowSellersView(items): the API's slowSellers [{ id, name, sold }] -> rows the card can draw.
+//   Each row: { id, name, href, soldText, isZero }. href opens the Products list searched for that product's name, so the
+//   owner lands where it is listed (stock, status, Edit button) and can act from there. soldText is "0 sold" or "2 sold"; isZero lets the card colour the nothing-sold ones.
+// Real life: "Denim jacket, 0 sold" in red; tap it and you see Denim jacket in your Products list.
+export function slowSellersView(items = []) {
+  return (Array.isArray(items) ? items : []).map((p) => {
+    const sold = Number.isFinite(p.sold) ? p.sold : 0;
+    return { id: p.id, name: p.name, href: productsHref({ q: p.name }), soldText: `${sold} sold`, isZero: sold === 0 };
+  });
+}
+
+// bestSellerHref(name): where tapping a best seller goes: the Products list searched for that product's name.
+//   Best sellers are counted by the name saved on the order (not by a product id), so the name is what we can search for.
+//   A product renamed or deleted since the sale may show an empty search; that is a fair price for needing no extra data.
+// Real life: tap "Kitenge dress, 3 sold" and see Kitenge dress in your Products list.
+export function bestSellerHref(name) {
+  return productsHref({ q: name });
 }
