@@ -31,3 +31,11 @@ Hidden on phones (MobileNav is used there). Mark a page `ready: true` only when 
 
 ## UPDATE (Batch 4b)
 A new menu row, **Shop profile** (`/shop-profile`), sits between Wallet and Settings. It opens the owner's business card page. Nothing else in this file changed.
+
+## UPDATE (Week 30 Day 5, products page revamp, batch A): the menu is sticky
+**What changed:** the `<aside>` went from `min-h-screen` to `sticky top-0 h-screen self-start overflow-y-auto` (plus the same width and colours). The old TRADEOFFS line "the menu does not stay in view on a very long page" is now fixed.
+**Why each class:** `sticky top-0` keeps the bar at the top of the window while the page scrolls. `h-screen` makes it exactly one screen tall. `self-start` stops the flex row stretching it to the whole page height (a stretched bar can never stick). `overflow-y-auto` lets a long menu scroll inside the bar on a short laptop screen.
+**Where the full-height navy went:** the wrapper in [layout.js](../../../../src/app/%28authed%29/layout.js) now has `bg-brand-navy`, so the navy still runs to the bottom of a long page behind the sticky bar.
+**Phones:** unchanged (`MobileNav`).
+**If something looks wrong:** the bar scrolls away again = a parent got `overflow: hidden/auto` (sticky stops working inside those); a white gap under the bar = `bg-brand-navy` is missing on the layout wrapper.
+**Real life:** a sign bolted to the wall at eye level instead of one that walks away when you scroll. Nothing was removed.

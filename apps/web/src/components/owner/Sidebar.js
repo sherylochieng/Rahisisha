@@ -48,6 +48,12 @@
 //
 // HOW TO USE:
 //   import Sidebar from '../../components/owner/Sidebar';
+//
+// UPDATE (Week 30 Day 5, products page revamp, batch A): the menu is now STICKY. Nothing was removed.
+//   The <aside> changed from "min-h-screen" to "sticky top-0 h-screen self-start overflow-y-auto", so it stays in view while
+//   you scroll a long page and scrolls inside itself if the menu is taller than the screen. The full-height navy colour is
+//   now painted by the wrapper in app/(authed)/layout.js (bg-brand-navy). Phones are unchanged (MobileNav).
+//   Real life: a sign bolted to the wall at eye level instead of a sign that walks away when you scroll.
 // =============================================================================
 
 // Link: Next.js's link that changes page without a full reload
@@ -78,7 +84,12 @@ export default function Sidebar({ shopName }) {
   const pathname = usePathname();
 
   return (
-    <aside className="w-60 shrink-0 bg-brand-navy text-white min-h-screen flex flex-col">
+    <aside className="sticky top-0 h-screen w-60 shrink-0 self-start overflow-y-auto bg-brand-navy text-white flex flex-col">
+      {/* (Week 30 Day 5, batch A) STICKY: sticky top-0 + h-screen keeps the menu in view while the page scrolls, like a
+          sign bolted to the wall. self-start stops the flex row from stretching it to the whole page height (a stretched
+          bar can never stick). overflow-y-auto lets a long menu scroll INSIDE the bar on a short laptop screen.
+          The full-height navy column is now painted by the wrapper in (authed)/layout.js, so the colour still runs
+          to the bottom of a long page. This replaces min-h-screen, which only made the bar one screen tall. */}
       {/* bg-brand-navy — the dark brand colour from tailwind.config.js */}
       {/* shrink-0 — the sidebar never gets squeezed narrower */}
       {/* min-h-screen — as tall as the screen */}
