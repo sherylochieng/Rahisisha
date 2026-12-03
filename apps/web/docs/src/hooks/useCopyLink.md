@@ -105,3 +105,7 @@ Returns `{ message, canShare, copy, share }`.
 
 ## 17. IF YOU ONLY READ THIS PART
 `useCopyLink` is the one place that copies a link and says "Copied!" for a few seconds, with a safe failure message and an optional share sheet. Build the link elsewhere (shareLinks.js); this hook only touches the browser.
+
+## ADDED (Week 30 Day 4, own failure words)
+
+`useCopyLink(resetMs = 3000, failText = 'Could not copy. Select the link and copy it by hand.')` now takes an optional second argument. The default is exactly the old words, so existing callers do not change. The order number strip passes its own words ("Please copy the order number by hand.") so the shopper is not told to copy a link. See [OrderNumberStrip.md](../components/market/OrderNumberStrip.md).

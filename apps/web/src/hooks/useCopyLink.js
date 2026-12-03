@@ -94,7 +94,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 //     canShare  true when this phone can open its own share sheet (navigator.share)
 //     copy(url) put the link on the clipboard
 //     share({ title, text, url }) open the share sheet (cancel is not an error)
-export function useCopyLink(resetMs = 3000) {
+// (Week 30 Day 4) failText: optional words when the clipboard refuses. The default still talks about a link; the order number
+// strip passes its own words so the shopper is told to copy the NUMBER.
+export function useCopyLink(resetMs = 3000, failText = 'Could not copy. Select the link and copy it by hand.') {
   // The words under the button.
   const [message, setMessage] = useState('');
   // Whether the share sheet exists. Decided AFTER the first paint (in an effect), because the server
@@ -122,9 +124,9 @@ export function useCopyLink(resetMs = 3000) {
       await navigator.clipboard.writeText(url);
       flash('Copied!');
     } catch {
-      flash('Could not copy. Select the link and copy it by hand.');
+      flash(failText);
     }
-  }, [flash]);
+  }, [flash, failText]);
 
   // share(data): closing the share sheet throws an AbortError; that is a normal choice, not a problem.
   const share = useCallback(async (data) => {
