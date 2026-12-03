@@ -46,13 +46,14 @@ export default async function ShopOrdersPage({ params }) {
     <CartProvider slug={slug} shopName={shop.name}>
       <div className="flex min-h-screen flex-col bg-gray-50">
         <header className="bg-brand-navy text-white">
-          <div className="mx-auto max-w-lg px-4 py-6">
+          {/* (Week 30 Day 4) was max-w-lg: the orders cards were squeezed into two tiny columns. Now the same width as the marketplace orders page (max-w-5xl). */}
+          <div className="mx-auto max-w-5xl px-4 py-6">
             <Link href={`/shop/${slug}`} className="text-sm text-gray-300 transition hover:text-white">← Back to the shop</Link>
             <h1 className="mt-3 font-display text-2xl font-bold">{shop.name}</h1>
             <p className="mt-1 text-sm text-gray-300">Your baskets and orders</p>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
           <ShopBagView slug={slug} />
         </main>
         <ShopFooter />

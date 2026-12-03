@@ -39,3 +39,9 @@ A "my account" page in any single-vendor site.
 ## IF YOU ONLY READ THIS PART
 
 The shop's own orders page.
+
+## ADDED (Week 30 Day 4, same width as the marketplace)
+
+The header band and the main area changed from `max-w-lg` (about 512 px) to `max-w-5xl` (about 1,000 px), the width the marketplace "My orders" page uses. Before, the order cards were split into two tiny columns and the shop name was cut ("Aminas Boutiq..."). Nothing else on the page changed.
+
+When something goes wrong: cards look squeezed again -> check that both the header `div` and the `main` still say `max-w-5xl`. The Baskets tab looks too wide -> it is kept narrow inside [ShopBagView.md](../../../../components/shop/ShopBagView.md).
