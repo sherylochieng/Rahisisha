@@ -60,7 +60,9 @@ import { useCopyLink } from '../../hooks/useCopyLink';
 import { shopShareText, whatsappHref } from '../../lib/shareLinks';
 // (previously: import { useEffect, useState } from 'react';)
 
-export default function ShopLinkCard({ url, shopName }) {
+// (Week 30 Day 5) showOpen = false hides the Open button. The Overview page has a View my shop button at the top, so it
+// passes showOpen={false} and the same action is not shown twice. Everywhere else it stays true (nothing changes).
+export default function ShopLinkCard({ url, shopName, showOpen = true }) {
   // (Week 30 Day 3, Products page step 2b) The copy / share / "Copied!" behaviour now lives in ONE
   // hook (hooks/useCopyLink.js) and the WhatsApp words in lib/shareLinks.js, because the Products
   // page needs the same thing on many buttons. The card behaves exactly as before:
@@ -170,14 +172,16 @@ export default function ShopLinkCard({ url, shopName }) {
           </button>
         )}
 
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50"
-        >
-          Open
-        </a>
+        {showOpen && (
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50"
+          >
+            Open
+          </a>
+        )}
       </div>
 
       {/* "Copied!" announcement. Always in the page (so screen readers notice
