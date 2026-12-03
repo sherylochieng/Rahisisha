@@ -80,3 +80,25 @@ A labelled search box (the label is `sr-only`, visible to screen readers only) l
 
 ## 17. IF YOU ONLY READ THIS PART
 Pills are links with numbers; the search waits for a pause, then reloads the list for that word from page one.
+
+## UPDATE (Week 30 Day 5, products page revamp, batch A)
+**What changed (nothing removed):**
+1. **Explore-style search.** The box is now the same design as the Explore shops page ([SearchBar.js](../../../../src/components/market/SearchBar.js)): a navy outline, a peach "All categories" dropdown on the left, the words in the middle, an orange magnifier on the right. It sits above the pills.
+2. **Category dropdown.** New optional prop `categories` (`[{ slug, name }]`, the same list the category pills use). Choosing one calls `pickCategory`, which goes to the same address the category pills use. The dropdown and the pills always agree because both set `?category=`. No categories: the dropdown is not drawn.
+3. **Search now.** Enter or the magnifier calls `searchNow`, which goes to the new address at once. Typing still waits 350 ms. Both use the same equality check, so pressing Enter on an unchanged word does nothing.
+4. **One-line pills.** The pills row is `flex gap-2 overflow-x-auto whitespace-nowrap` (was `flex-wrap`), each pill `shrink-0`, so the pinned bar stays short on a phone.
+**Line by line (new parts):**
+```jsx
+function searchNow(event) { event.preventDefault(); const wanted = text.trim(); if (wanted === (params.q || '')) return; router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false }); }
+```
+Stop the form reloading the page, tidy the word, do nothing if it is already searched, otherwise go to the new address from page one without moving the scroll.
+```jsx
+function pickCategory(event) { const value = event.target.value; router.replace(productsHref({ ...params, cursor: null, category: value === '' ? null : value }), { scroll: false }); }
+```
+The dropdown value is the category word (or `''` for All); the page number is dropped; the search and pill choices are kept.
+```jsx
+<select defaultValue={params.category || ''} key={params.category || 'all'} onChange={pickCategory}>
+```
+`key` + `defaultValue` make the dropdown follow the address when a pill or the Back button changes the category.
+**If something looks wrong:** dropdown shows the old category after clicking a pill = the `key` was removed; Enter reloads the whole page = `onSubmit={searchNow}` or `preventDefault` is missing; the orange button looks square = the form lost `overflow-hidden`.
+**Reuse:** any list page with a category and a word search (an orders page, a salon services page). Copy the form and the two functions.

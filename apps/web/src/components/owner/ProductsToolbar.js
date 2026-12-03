@@ -8,6 +8,8 @@
 //   apps/web/src/lib/productsHref.js  (builds the address)
 //   apps/web/src/lib/productsView.js  (pillsFor, MAX_SEARCH_LENGTH)
 //   apps/web/src/app/(authed)/products/page.js  (draws it)
+//   apps/web/src/components/market/SearchBar.js  (the Explore shops search: the look of the search box below is copied from it)
+//   apps/web/src/components/owner/ProductsOverviewCards.js  (the cards above; same numbers and addresses as the pills here)
 //
 // WHY THIS FILE EXISTS
 //   Draws the filter pills with their numbers (All, Visible to buyers, Hidden, On the marketplace, Low stock, Sold out, Not counted) and the search box.
@@ -61,11 +63,22 @@
 //   - Pills show no numbers: counts is missing from the summary call.
 //   - Search ignored: the word is longer than MAX_SEARCH_LENGTH or lib/productsView parse rejected it.
 //
+// UPDATE (Week 30 Day 5, products page revamp, batch A): nothing was removed, three things were added or adjusted.
+//   1. The search box now has the Explore shops look: navy outline, a peach "All categories" part on the left,
+//      the words in the middle, an orange magnifier button on the right. It sits ABOVE the pills now. The category
+//      dropdown does the same job as the category pills under it (both set ?category=), so the two always agree.
+//   2. Pressing Enter or the magnifier searches at once (no waiting for the 350 ms pause). Typing still waits.
+//   3. The pills now stay on ONE line and scroll sideways (was flex-wrap), so the pinned bar does not grow tall on a phone.
+//   New prop: categories = [{ slug, name }] (the same list the category pills use). Without it the dropdown is not drawn.
+//   Adjusted line: the old input classes (grey rounded box, sm:max-w-md) were replaced by the Explore look, on purpose.
+//   Real life: you type "kitenge" and pause: the list follows. You press Enter: it follows at once.
+//
 // =============================================================================
 // EXPLAINED PIECE BY PIECE
 //   text / calm   = WHAT YOU TYPED, and THE VERSION AFTER YOU PAUSE.
 //   useEffect      = WHEN THE PAUSED TEXT DIFFERS, GO TO THE NEW ADDRESS.
 //   pills nav      = THE FILTER LINKS WITH NUMBERS.
+//   search form    = (Week 30 Day 5) THE EXPLORE-STYLE SEARCH: CATEGORY DROPDOWN + WORDS + MAGNIFIER.
 // =============================================================================
 
 
@@ -82,7 +95,8 @@ import { MAX_SEARCH_LENGTH, anchorHref } from '../../lib/productsView';
 // ProductsToolbar: the filter pills (with counts) and the search box.
 //   pills   from pillsFor(): [{ key, label, count, href, active }]
 //   params  the current address choices from parseProductsParams()
-export default function ProductsToolbar({ pills, params }) {
+//   categories  (Week 30 Day 5) [{ slug, name }] for the dropdown in the search box; optional
+export default function ProductsToolbar({ pills, params, categories = [] }) {
   const router = useRouter();
 
   // What the owner has typed so far (starts as the search already in the address).
@@ -101,10 +115,69 @@ export default function ProductsToolbar({ pills, params }) {
     router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false });
   }, [calm, params, router]);
 
+  // (Week 30 Day 5) Enter or the magnifier: search NOW with what is typed, without waiting for the pause.
+  // Real life: you finish typing "kitenge" and press Enter; the list follows at once. Same equality check as above,
+  // so pressing Enter on a word that is already searched does nothing.
+  function searchNow(event) {
+    event.preventDefault();
+    const wanted = text.trim();
+    if (wanted === (params.q || '')) return;
+    router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false });
+  }
+
+  // (Week 30 Day 5) The dropdown in the search box: the same filter as the category pills. '' means All.
+  // A new category starts again from page one (cursor dropped), and keeps the pill and the search word.
+  function pickCategory(event) {
+    const value = event.target.value;
+    router.replace(productsHref({ ...params, cursor: null, category: value === '' ? null : value }), { scroll: false });
+  }
+
   return (
     <div className="flex flex-col gap-3">
+      {/* (Week 30 Day 5) THE SEARCH, Explore shops look. role="search" tells screen readers this is the search area.
+          overflow-hidden + rounded-[10px] + border-[1.5px] border-brand-navy draws ONE navy outline round all three parts. */}
+      <form onSubmit={searchNow} role="search" className="flex overflow-hidden rounded-[10px] border-[1.5px] border-brand-navy bg-white">
+        {/* All categories: the peach left part. Not drawn when the shop has no categories. key + defaultValue make the
+            dropdown follow the address when a pill or the browser Back button changes the category. */}
+        {categories.length > 0 && (
+          <>
+            <label className="sr-only" htmlFor="products-category">Category</label>
+            <select
+              id="products-category"
+              defaultValue={params.category || ''}
+              key={params.category || 'all'}
+              onChange={pickCategory}
+              className="max-w-[42%] shrink-0 border-r border-slate-300 bg-orange-100 px-3 py-2.5 text-sm text-brand-navy outline-none"
+            >
+              <option value="">All categories</option>
+              {categories.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.name}</option>
+              ))}
+            </select>
+          </>
+        )}
+
+        <label htmlFor="products-search" className="sr-only">Search products</label>
+        <input
+          id="products-search"
+          type="search"
+          value={text}
+          maxLength={MAX_SEARCH_LENGTH}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Search by name or code"
+          className="min-w-0 flex-1 px-3 py-2.5 text-sm text-brand-navy outline-none placeholder:text-slate-500"
+        />
+
+        {/* The orange magnifier button (same as the Explore shops page). */}
+        <button type="submit" aria-label="Search" className="flex shrink-0 items-center bg-brand-orange px-4 text-white hover:bg-brand-orange-dark">
+          <i className="ti ti-search text-lg" aria-hidden="true" />
+        </button>
+      </form>
+
       {/* Pills are real links, so they work without extra code and can be bookmarked. */}
-      <nav aria-label="Filter products" className="flex flex-wrap gap-2">
+      {/* (Week 30 Day 5) ONE line that scrolls sideways (was flex-wrap), so the pinned bar stays short on a phone.
+          shrink-0 on each pill stops them being squashed. */}
+      <nav aria-label="Filter products" className="flex gap-2 overflow-x-auto whitespace-nowrap">
         {pills.map((pill) => (
           <Link
             key={pill.key}
@@ -112,7 +185,7 @@ export default function ProductsToolbar({ pills, params }) {
             // search are still visible (not at the very top, not down at the list).
             href={anchorHref(pill.href)}
             aria-current={pill.active ? 'page' : undefined}
-            className={`rounded-full border px-4 py-2 text-sm font-medium ${
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
               pill.active
                 ? 'border-brand-orange bg-brand-orange text-white'
                 : 'border-gray-300 bg-white text-brand-navy hover:bg-gray-50'
@@ -122,19 +195,6 @@ export default function ProductsToolbar({ pills, params }) {
           </Link>
         ))}
       </nav>
-
-      <div>
-        <label htmlFor="products-search" className="sr-only">Search products</label>
-        <input
-          id="products-search"
-          type="search"
-          value={text}
-          maxLength={MAX_SEARCH_LENGTH}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Search by name or code"
-          className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-brand-navy placeholder:text-gray-400 focus:border-brand-orange focus:outline-none focus:ring-1 focus:ring-brand-orange sm:max-w-md"
-        />
-      </div>
     </div>
   );
 }
