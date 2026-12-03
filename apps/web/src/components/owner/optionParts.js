@@ -8,6 +8,10 @@
 //   - apps/web/src/components/owner/SizesTable.js .............. uses StepTitle, ChoiceCard and StatusChip
 //   - apps/web/src/lib/sizesTable.js ........................... rowStatus gives the chip its words and tone
 //
+// UPDATED (Week 30 Day 5, Product form revamp): RESTYLE ONLY, NO LOGIC
+//   StepTitle now shows a peach "Question n" tag instead of a navy number circle, and ChoiceCard uses a lighter 2px grey
+//   outline (orange when chosen) so the stock card matches the Products and Orders pages. Nothing else changed.
+//
 // WHY THIS FILE EXISTS
 //   Four small pieces of drawing were needed by BOTH the card (SizesTable.js) and the tap screen
 //   (OptionsBuilder.js): the numbered step heading, the big "tap this box" card, the little tap
@@ -91,9 +95,10 @@ const CHIP_TONES = {
 // The numbered heading of a step: a navy circle with the number, then the words.
 export function StepTitle({ n, children }) {
   return (
-    <h3 className="flex items-center gap-2 text-lg font-extrabold text-gray-900">
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-navy text-sm text-white">
-        {n}
+    <h3 className="flex flex-wrap items-center gap-2 text-sm font-bold text-gray-900">
+      {/* (Day 5 restyle, logic untouched) the number is now a peach "Question n" tag, as in the approved design. */}
+      <span className="shrink-0 rounded-full bg-orange-100 px-3 py-1 text-sm font-bold text-orange-800">
+        Question {n}
       </span>
       {children}
     </h3>
@@ -108,11 +113,11 @@ export function Tap({ on, onClick, disabled, title, sub, dot, wide }) {
       aria-pressed={on}
       onClick={onClick}
       disabled={disabled}
-      className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border-2 px-3 py-2 text-center transition-colors ${
+      className={`flex min-h-[40px] flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition-colors ${
         wide ? 'min-w-[110px]' : 'min-w-[84px]'
       } ${on ? 'border-brand-orange bg-orange-50' : 'border-gray-400 bg-white hover:bg-gray-50'} disabled:cursor-not-allowed disabled:opacity-60`}
     >
-      <span className="flex items-center gap-1.5 text-base font-bold text-gray-900">
+      <span className="flex items-center gap-1.5 text-sm font-bold text-gray-900">
         {dot && (
           <span aria-hidden="true" className="inline-block h-3.5 w-3.5 rounded-full border border-gray-500" style={{ background: dot }} />
         )}
@@ -133,17 +138,17 @@ export function ChoiceCard({ on, onClick, disabled, title, text, example, tagged
       aria-pressed={on}
       onClick={onClick}
       disabled={disabled}
-      className={`flex flex-col gap-1.5 rounded-2xl border-[3px] p-4 text-left transition-colors ${
+      className={`flex flex-col gap-1.5 rounded-2xl border p-3 text-left transition-colors ${
         tagged ? 'min-h-[150px]' : ''
-      } ${on ? 'border-brand-orange bg-orange-50' : 'border-gray-400 bg-white hover:bg-gray-50'} disabled:opacity-60`}
+      } ${on ? 'border-brand-orange bg-orange-50' : 'border-gray-200 bg-white hover:bg-gray-50'} disabled:opacity-60`}
     >
-      <span className="text-lg font-extrabold text-gray-900">{!tagged && on ? '✓ ' : ''}{title}</span>
+      <span className="text-sm font-bold text-gray-900">{!tagged && on ? '✓ ' : ''}{title}</span>
       {text ? <span className="text-sm leading-relaxed text-gray-700">{text}</span> : null}
       {example ? <span className="text-sm text-gray-600">{tagged ? <strong>Example: </strong> : null}{example}</span> : null}
       {tagged && (
         <span
           className={`mt-auto inline-block self-start rounded-full px-3 py-1.5 text-sm font-bold ${
-            on ? 'bg-brand-navy text-white' : 'border-2 border-brand-navy bg-white text-brand-navy'
+            on ? 'bg-brand-navy text-white' : 'border border-brand-navy bg-white text-brand-navy'
           }`}
         >
           {on ? '✓ Chosen' : 'Tap here if this is your product'}

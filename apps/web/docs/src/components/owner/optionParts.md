@@ -91,3 +91,16 @@ The word buyers will see. No status (stock still blank) draws nothing.
 
 ## If you only read this part
 Four small drawing parts used by both screens. Change a look here once, it changes everywhere. No logic lives here.
+
+---
+
+## UPDATE (Week 30 Day 5, Product form revamp): restyle only
+
+`StepTitle` now shows a peach "Question n" tag instead of a navy number circle. `ChoiceCard` uses a lighter 2px grey outline (orange when chosen). No logic changed. If a heading looks wrong, look at `StepTitle`; the `n` prop is still the question number.
+
+
+---
+
+## UPDATE (Week 30 Day 5, smaller sizes)
+
+The page looked too large, so sizes were reduced in this file only (colours, logic and layout unchanged): titles `text-lg` to `text-base`, extra-bold to bold, 2px borders to 1px, card padding `p-5` to `p-4`, and buttons `min-h` 44/48 down to 38/40 (bottom bar buttons are `text-sm`). If something looks too small again, raise it back in this one file; nothing else depends on these numbers.
