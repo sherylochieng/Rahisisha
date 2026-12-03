@@ -8,6 +8,8 @@
 //   apps/web/src/components/owner/buttonStyles.js  (small button)
 //   apps/web/src/app/(authed)/products/page.js  (draws it)
 //   apps/web/apps/api/src/services/productCounts.service.js  (the numbers)
+//   apps/web/src/components/owner/ProductAttentionStrip.js  (Week 30 Day 5: the same problems shown on the exact product card)
+//   apps/web/src/components/owner/ProductsOverviewCards.js  (Week 30 Day 5: the four big numbers above this box)
 //
 // WHY THIS FILE EXISTS
 //   Tells you at a glance what needs a decision today: products sold out, low in stock, never counted, or hidden, each with a button that opens that list.

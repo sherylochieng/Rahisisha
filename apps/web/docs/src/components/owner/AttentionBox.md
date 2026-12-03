@@ -64,3 +64,6 @@ One row per item: the sentence and a link button to the filtered list (through `
 
 ## 17. IF YOU ONLY READ THIS PART
 Shows up to four "look at this" lines with a button each, or nothing when all is fine.
+
+## RELATED FILES (added Week 30 Day 5, batch A)
+The box counts the problems at the top of the page; the new [ProductAttentionStrip](ProductAttentionStrip.md) puts the same warning on the exact product card, and [ProductsOverviewCards](ProductsOverviewCards.md) gives the four big numbers. This file did not change.
