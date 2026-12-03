@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PERIOD_TABS, DEFAULT_PERIOD, parseSalesParams, salesHref, kes, moreThanYesterday, percentVersusBefore,
-  barView, bestDay, customersView, waitingOrdersHint, waitingRepliesHint, adviceItems,
+  barView, bestDay, customersView, waitingOrdersHint, waitingRepliesHint, adviceItems, slowSellersView, bestSellerHref,
 } from '../src/lib/salesView.js';
 
 // REAL LIFE: the Sales page opens with no choice and must show Last 7 days, not an error.
@@ -118,5 +118,23 @@ test('11. adviceItems lists only what needs the owner, with links to the Product
   assert.equal(items[1].text, '3 products are running low.');
   assert.equal(items[0].href, '/products?stock=out');
   assert.equal(items[1].href, '/products?stock=low');
-  assert.equal(items[2].href, '/products');
+  // (Week 30 Day 5) the slow line now jumps to the Selling slowly list on the Sales page.
+  assert.equal(items[2].href, '#selling-slowly');
+  assert.equal(items[2].button, 'See the list');
+});
+
+// REAL LIFE (Selling slowly): each row opens the Products list searched for that product; "0 sold" is flagged so the card can colour it red.
+test('12. slowSellersView links each product to the Products list searched for its name and flags the ones with no sales', () => {
+  const rows = slowSellersView([{ id: 'p1', name: 'Denim jacket', sold: 0 }, { id: 'p2', name: 'Socks', sold: 1 }]);
+  assert.deepEqual(rows[0], { id: 'p1', name: 'Denim jacket', href: '/products?q=Denim+jacket', soldText: '0 sold', isZero: true });
+  assert.equal(rows[1].soldText, '1 sold');
+  assert.equal(rows[1].isZero, false);
+  assert.deepEqual(slowSellersView(undefined), []);
+  assert.equal(slowSellersView([{ id: 'p3', name: 'X' }])[0].soldText, '0 sold'); // a missing number is 0, never NaN
+});
+
+// REAL LIFE: tapping a best seller shows that product in the Products list; odd characters in a name cannot break the address.
+test('13. bestSellerHref searches the Products list for the product name', () => {
+  assert.equal(bestSellerHref('Kitenge dress'), '/products?q=Kitenge+dress');
+  assert.equal(bestSellerHref('A&B dress'), '/products?q=A%26B+dress');
 });

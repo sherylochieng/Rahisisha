@@ -32,3 +32,9 @@ Copy the style: one tiny test per rule, names that read like sentences, real num
 
 ## IF YOU ONLY READ THIS PART
 All 11 pass = the words and bars are right. Money tests first.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+Test 12 added: slowSellersView links each product to its edit page, flags the ones with 0 sold, and treats a missing number as 0. Test 11 now expects the not-sold line to link to #selling-slowly with the button See the list. The file now has 12 tests.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+Test 12 added: slowSellersView links each product to the Products list searched for its name, flags the ones with 0 sold, and treats a missing number as 0. Test 13 added: bestSellerHref searches the Products list for the product name and encodes odd characters. Test 11 now expects the not-sold line to link to #selling-slowly with the button See the list. The file now has 13 tests.
