@@ -16,16 +16,16 @@
 // WHAT IT SOLVES: Real life: Amina types "wanj" in the search box, taps the "Need fee message" card and picks "Oldest first". This file turns those three choices into one safe database question.
 // SYSTEM DESIGN: util layer, pure functions, no database, no Express. Flow: Owner page -> GET /v1/orders?status=paid&q=wanj -> controller -> parseListFilters -> buildOrderFilter -> SQL text + params -> Postgres (row-level security keeps only this shop). Many files depend on the shapes returned here, so a changed shape means changing the controllers and tests too.
 // SYSTEM DESIGN PRINCIPLE: functional core and imperative shell (decisions here are pure and testable; the controller does the input and output), single source of truth (DRY), defence in depth (the API checks, and migration 041 repeats the limits as database CHECKs), least surprise (the default call with no options behaves exactly as before).
-// RULES: 1. status must be one of the six order statuses. 2. view is "new" or "needs_fee_message". 3. q is trimmed and at most 60 characters. 4. sort is "newest" (default) or "oldest". 5. paidOnly=1 hides unpaid ("created") orders. 6. courier name and reference are at most 80 characters each, empty means "not given". 7. A message step is one of the six step names.
+// RULES: 1. status must be one of the six order statuses. 2. view is "new" or "needs_fee_message". 3. q is trimmed and at most 60 characters. 4. sort is "newest" (default) or "oldest". 5. paidOnly=1 hides unpaid ("created") orders. 6. courier name and reference are at most 80 characters each, empty means "not given". 7. A message step is one of the six step names. 8. (Follow-up) A search word that looks like an M-Pesa code (8 to 12 letters and digits) also matches a paid payment with EXACTLY that code, in any letter case; never part of a code.
 // HOW TO USE: const f = parseListFilters(req.query); if (!f.ok) return 400 with f.message; const { sql, params } = buildOrderFilter(f.value, 4); put sql after WHERE and spread params after your own. Courier: const c = parseCourier(req.body); if (!c.ok) return 400; save c.value.courierName and c.value.courierRef. Step: const s = parseMessageStep(req.body); if (!s.ok) return 400; save s.value.
 // REUSE IN FUTURE PROJECTS: a salon booking app (filter bookings by status and "new", search by client name or phone), a school fee tracker (filter payments by class and "unread", search by pupil name or admission number). Copy the file, rename the statuses and the step names, keep buildOrderFilter's habit of returning { sql, params } so values never touch the SQL text. First test to run: the escapeLike tests.
-// WHEN SOMETHING GOES WRONG: a search for "50%" returns every order -> escapeLike was skipped. A chip count and the list disagree -> one of them stopped using NEW_ORDER_SQL / NEEDS_FEE_MESSAGE_SQL. A valid phone search finds nothing -> the shop stores numbers as 2547XXXXXXXX, the search turns a typed 07... into 2547... (see phoneDigitsFor).
+// WHEN SOMETHING GOES WRONG: a search for "50%" returns every order -> escapeLike was skipped. A chip count and the list disagree -> one of them stopped using NEW_ORDER_SQL / NEEDS_FEE_MESSAGE_SQL. A valid phone search finds nothing -> the shop stores numbers as 2547XXXXXXXX, the search turns a typed 07... into 2547... (see phoneDigitsFor). A customer's M-Pesa code finds nothing -> the order has no PAID attempt with that code, or the code was typed with a space or a typo (only an exact code matches).
 // =============================================================================
 //
 // EXPLAINED PIECE BY PIECE (simple words, real life)
 //   PIECE 1  the lists (statuses, steps, views)   the menu of allowed words, like the buttons on the screen.
 //   PIECE 2  NEW_ORDER_SQL and NEEDS_FEE_MESSAGE_SQL   the shop's two definitions: "a slip not yet read" and "a customer not yet told the fee".
-//   PIECE 3  escapeLike, phoneDigitsFor, refPrefixFor   three translators for the search box: plain text, a phone number, an order number.
+//   PIECE 3  escapeLike, phoneDigitsFor, refPrefixFor   four translators for the search box: plain text, a phone number, an order number, an M-Pesa code (receiptFor).
 //   PIECE 4  parseListFilters   the bouncer: good options in, bad options turned away with a reason.
 //   PIECE 5  buildOrderFilter   the clerk who writes the question for the database with blanks ($4, $5) for the values.
 //   PIECE 6  parseCourier and parseMessageStep   the checks on the Sent box and the WhatsApp tick.
@@ -77,6 +77,16 @@ export function phoneDigitsFor(q) {
 export function refPrefixFor(q) {
   const cleaned = String(q).replace(/^#/, '').trim();
   return /^[0-9a-f]{3,32}$/i.test(cleaned) ? cleaned.toLowerCase() : null;
+}
+
+// receiptFor(q) -> the M-Pesa code to look for (upper case), or null when q cannot be one.
+// (Week 30 Day 4, follow-up) A customer can quote the code from their M-Pesa message instead of the order number.
+// M-Pesa codes are 10 letters and digits (UL36I4MJ5P); we accept 8 to 12 so a slightly different code still works.
+// EXACT match only: no part-of-a-code search, so it stays fast and a short word never matches a code.
+// Real life: the customer says "my code is ul36i4mj5p" and the owner types it in any letter case.
+export function receiptFor(q) {
+  const cleaned = String(q).trim();
+  return /^[A-Za-z0-9]{8,12}$/.test(cleaned) ? cleaned.toUpperCase() : null;
 }
 
 // parseListFilters(query) -> { ok:true, value } or { ok:false, message, field }.
@@ -151,7 +161,7 @@ export function buildOrderFilter(filters, firstParam = 1) {
   if (f.view === 'needs_fee_message') parts.push(NEEDS_FEE_MESSAGE_SQL);
 
   if (f.search) {
-    // One search box, three ways to match: the customer name, a phone number, the order number.
+    // One search box, four ways to match: the customer name, a phone number, the order number, the M-Pesa code.
     const alternatives = [];
     alternatives.push(`c.name ILIKE ${add(`%${escapeLike(f.search)}%`)} ESCAPE '\\'`);
 
@@ -165,6 +175,15 @@ export function buildOrderFilter(filters, firstParam = 1) {
     const ref = refPrefixFor(f.search);
     if (ref) {
       alternatives.push(`replace(o.id::text, '-', '') LIKE ${add(`${ref}%`)}`);
+    }
+
+    // (Week 30 Day 4, follow-up) The M-Pesa code lives on the paid payment attempt, not on the order itself, so ask "does this
+    // order have a paid attempt with exactly this code?". Row-level security keeps the lookup inside the shop.
+    const receipt = receiptFor(f.search);
+    if (receipt) {
+      alternatives.push(
+        `EXISTS (SELECT 1 FROM payment_attempts pa WHERE pa.order_id = o.id AND pa.status = 'paid' AND pa.mpesa_reference = ${add(receipt)})`
+      );
     }
 
     parts.push(`(${alternatives.join(' OR ')})`);

@@ -146,3 +146,28 @@ Accepts `{ step }` only when it is one of the six names.
 ## IF YOU ONLY READ THIS PART
 
 One file decides what the owner may filter, search, sort and save. SQL is fixed text with numbered blanks and the typed values travel separately. "New" and "needs fee message" are defined once.
+
+## ADDED (Week 30 Day 4, follow-up: search by M-Pesa code)
+
+A customer can now quote the M-Pesa code from their phone instead of the order number, and the owner types it into the same search box.
+
+```js
+export function receiptFor(q) {
+  const cleaned = String(q).trim();
+  return /^[A-Za-z0-9]{8,12}$/.test(cleaned) ? cleaned.toUpperCase() : null;
+}
+```
+- Real M-Pesa codes are 10 letters and digits (UL36I4MJ5P). 8 to 12 is accepted so a slightly different code still works. Anything with a space or symbol is not a code.
+- The code is turned to upper case, because that is how M-Pesa stores it. The owner can type it in any letter case.
+- Only an EXACT code matches, never part of one. A short word can never match a code and the lookup stays fast (the table has an index on shop and code).
+
+In `buildOrderFilter`, when `receiptFor` gives a code, one more alternative joins the OR list:
+
+```sql
+EXISTS (SELECT 1 FROM payment_attempts pa WHERE pa.order_id = o.id AND pa.status = 'paid' AND pa.mpesa_reference = $n)
+```
+- The code lives on the PAID payment attempt, not on the order, so the question is "does this order have a paid attempt with exactly this code?".
+- The code travels only as a parameter ($n), never inside the SQL text.
+- Row-level security on `payment_attempts` keeps the lookup inside the signed-in shop, so shop B can never find shop A's order by a code (test 27b).
+
+When something goes wrong: a customer's code finds nothing. Likely cause: the order has no PAID attempt with that code, or the code was typed with a space or a typo. Look at the order's detail panel (it shows the M-Pesa code) and compare.
