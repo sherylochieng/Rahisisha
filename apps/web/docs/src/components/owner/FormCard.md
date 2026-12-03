@@ -37,3 +37,22 @@ Hidden-but-mounted cards cost a little memory; worth it to keep typed values.
 
 ## 12. PIECE BY PIECE
 Props: `number`, `title`, `tone`, `showOnPhone`, `children`. The tone picks border and header colours from a lookup object; the number sits in a round badge; `children` is whatever the card holds.
+
+---
+
+## UPDATE (Week 30 Day 5, Product form revamp): the folding card
+
+**RELATED FILES (added):** [ProductStepTracker.js](../../../../src/components/owner/ProductStepTracker.js) · [productSteps.js](../../../../src/lib/productSteps.js) · [VisibilitySwitches.js](../../../../src/components/owner/VisibilitySwitches.js)
+
+New optional props: `state` ('current' | 'done' | 'problem' | 'todo'), `summary`, `onOpen`, `headerRight`. With `state`, the card works in **one-step mode** on every screen: the current card is open with an orange outline; the others fold to a single line (peach number, orange tick or red `!`, the title, and the summary on the right) and are one big button that calls `onOpen`. The body is hidden with CSS, never removed, so typed values and errors survive. Without `state` the card behaves exactly as before (tone + `showOnPhone`).
+
+**Line by line:** `CARD_BORDER` picks the outline per state; `TickIcon` is the white check as SVG; `if (state) { ... }` is the new branch and returns early, so the old return below it is untouched; `open ? 'block' : 'hidden'` keeps the children mounted.
+
+**When something goes wrong:** a folded card shows no summary: the form passed `summary=''` (the step is not "done" yet). Tapping a folded card does nothing: `onOpen` was not passed.
+
+
+---
+
+## UPDATE (Week 30 Day 5, smaller sizes)
+
+The page looked too large, so sizes were reduced in this file only (colours, logic and layout unchanged): titles `text-lg` to `text-base`, extra-bold to bold, 2px borders to 1px, card padding `p-5` to `p-4`, and buttons `min-h` 44/48 down to 38/40 (bottom bar buttons are `text-sm`). If something looks too small again, raise it back in this one file; nothing else depends on these numbers.
