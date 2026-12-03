@@ -59,6 +59,10 @@
 //   - "Could not copy": the page is not on https (see useCopyLink guide).
 //   - WhatsApp opens with an empty message: shareLinks.whatsappHref lost its encoding.
 //
+//
+// UPDATE (Week 30 Day 5, products page revamp, batch A): a new "Open link" button before Copy link.
+//   It opens your own shop in a new tab (target="_blank", rel="noopener noreferrer") so you can check what buyers see.
+//   Nothing was removed. Real life: you tap Open link and your shop opens in a new tab, ready to check before you share it.
 // =============================================================================
 // EXPLAINED PIECE BY PIECE
 //   useCopyLink       = THE COPY BUTTON'S BRAIN.
@@ -97,6 +101,11 @@ export default function ShopLinkBar({ url, shopName }) {
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {/* "Copied!" line; always present so a screen reader announces the change. */}
         <span role="status" className="text-sm text-green-700">{message}</span>
+        {/* (Week 30 Day 5, batch A) OPEN LINK: opens your own shop in a new tab so you can see what buyers see.
+            target="_blank" + rel="noopener noreferrer": the new tab cannot reach back and control this one. */}
+        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClass('neutral')}>
+          Open link
+        </a>
         <button type="button" onClick={() => copy(url)} className={buttonClass('neutral')}>
           Copy link
         </button>

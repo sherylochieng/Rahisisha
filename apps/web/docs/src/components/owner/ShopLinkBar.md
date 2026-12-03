@@ -74,3 +74,9 @@ Copy puts the link on the clipboard. The WhatsApp link opens WhatsApp with the s
 
 ## 17. IF YOU ONLY READ THIS PART
 A slim card at the top of /products: your shop address, Copy link, and Share on WhatsApp (orange).
+
+## UPDATE (Week 30 Day 5, products page revamp, batch A): Open link
+**What changed:** a new **Open link** button, placed before Copy link. It is an `<a href={url} target="_blank" rel="noopener noreferrer">` using the same `buttonClass('neutral')` look, so it matches Copy link.
+**Why:** to check what buyers see before sharing. `noopener noreferrer` stops the new tab controlling this one.
+**If something looks wrong:** Open link opens the dashboard instead of the shop = `shopUrl` is wrong (check `ROOT_DOMAIN`); nothing happens = the browser blocked the new tab (allow pop-ups for the site).
+**Reuse:** any "your public page" bar (a salon's booking page, a farm stall) can add the same button. Nothing was removed.
