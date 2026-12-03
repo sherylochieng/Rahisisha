@@ -16,3 +16,9 @@ Counting is done by the API in one SQL query, not in the page. Products with no 
 
 ## UPDATE (Week 30 Day 5): the page is now Overview
 The home screen is now called Overview (the address is still /dashboard). It shows four number cards (Sales today, Orders waiting for you, Customers, Wallet balance), the Sales this week bars, Messages waiting, the Restock card, Your shop, Best sellers and the shop link card, with Add product and View my shop at the top. The numbers come from the same /v1/dashboard call (new fields added by the API). The Latest products block is kept below. Words and maths live in salesView.js. Nothing was removed.
+
+## UPDATE (Week 30 Day 5, clickable Latest products)
+Each row in Latest products is now a link to that product's edit page (/products/<id>/edit) with a faint grey hover and an arrow. The name, price and status tag are the same as before.
+
+## UPDATE (Week 30 Day 5, clickable Latest products)
+Each row in Latest products is now a link to the Products list searched for that product (productsHref with q), so the owner sees it where it is listed and can edit it from there. It has a faint grey hover and an arrow. The name, price and status tag are the same as before.

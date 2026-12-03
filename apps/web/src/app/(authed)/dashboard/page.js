@@ -94,6 +94,8 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 // StatCard = one small number card; SalesBars = the week chart; BestSellers = the top products list
 import StatCard from '../../../components/owner/StatCard';
+// productsHref = the one place that builds /products?... addresses (here: the list searched for a product's name)
+import { productsHref } from '../../../lib/productsHref';
 import SalesBars from '../../../components/owner/SalesBars';
 import BestSellers from '../../../components/owner/BestSellers';
 // The words and maths for the cards (money, "more than yesterday", bars, customers). Pure, tested in tests/salesView.test.mjs.
@@ -285,21 +287,32 @@ export default async function DashboardPage() {
         ) : (
           <ul className="mt-4 divide-y divide-gray-100">
             {latestProducts.map((product) => (
-              <li key={product.id} className="py-3 flex items-center justify-between">
-                {/* Left: name and price */}
-                <div>
-                  <p className="text-sm font-medium text-brand-navy">{product.name}</p>
-                  <p className="text-xs text-gray-500">{formatKes(product.price_cents)}</p>
-                </div>
-
-                {/* Right: status tag (draft, active or archived) */}
-                <span
-                  className={`text-xs font-medium rounded-full px-2.5 py-1 ${
-                    STATUS_STYLES[product.status] || STATUS_STYLES.draft
-                  }`}
+              <li key={product.id}>
+                {/* (Week 30 Day 5) The whole row is now a link to the Products list searched for that product (where it is listed, with its Edit button),
+                    with a faint grey background on hover and an arrow so it does not look stuck.
+                    Before: <li className="py-3 flex items-center justify-between"> with no link. */}
+                <Link
+                  href={productsHref({ q: product.name })}
+                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition hover:bg-gray-50"
                 >
-                  {product.status}
-                </span>
+                  {/* Left: name and price */}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-brand-navy">{product.name}</p>
+                    <p className="text-xs text-gray-500">{formatKes(product.price_cents)}</p>
+                  </div>
+
+                  {/* Right: status tag (draft, active or archived) and the arrow */}
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span
+                      className={`text-xs font-medium rounded-full px-2.5 py-1 ${
+                        STATUS_STYLES[product.status] || STATUS_STYLES.draft
+                      }`}
+                    >
+                      {product.status}
+                    </span>
+                    <span aria-hidden="true" className="text-gray-400">&rsaquo;</span>
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
