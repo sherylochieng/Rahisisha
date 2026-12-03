@@ -31,3 +31,10 @@ Never build `/products?...` by hand. Pure function, no React, no network.
 
 ## ADDED IN PRODUCTS PAGE STEP 2a (Week 30 Day 3)
 `productsHref` now also accepts `show`, `marketplace`, `stock` and `q`, passing them to `shopQuery`, so a pill, a search and paging keep each other's choices. The import now ends in `.js` (`./shopParams.js`) so that `node --test` can load this file. Old calls behave exactly as before. Real life: `productsHref({ stock: 'low', q: 'dress' })` gives `/products?stock=low&q=dress`.
+
+
+---
+
+## UPDATE (Week 30 Day 5): sort
+
+`productsHref` accepts `sort`. `'oldest'` is written as `?sort=oldest`; `null` (newest, the default) is left out, so the normal address stays `/products`. Nothing was removed.

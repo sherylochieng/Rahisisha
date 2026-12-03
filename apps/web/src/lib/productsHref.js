@@ -56,6 +56,8 @@ import { shopQuery } from './shopParams.js';
 export function productsHref({
   category = null, cursor = null,
   show = null, marketplace = null, stock = null, q = null,
+  // (Day 5) 'oldest' is written; null (newest, the default) is left out of the address.
+  sort = null,
 } = {}) {
-  return `/products${shopQuery({ category, cursor, show, marketplace, stock, q })}`;
+  return `/products${shopQuery({ category, cursor, show, marketplace, stock, q, sort })}`;
 }
