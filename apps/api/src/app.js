@@ -32,6 +32,7 @@ import variantsRouter from './routes/variants.routes.js';
 import photosRouter from './routes/photos.routes.js';
 import ordersRouter   from './routes/orders.routes.js';
 import dashboardRouter from './routes/dashboard.routes.js';
+import salesRouter from './routes/sales.routes.js'; // (Day 5) the Sales page
 import tenantsRouter from './routes/tenants.routes.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { withTenant }  from './middleware/withTenant.js';
@@ -147,6 +148,7 @@ app.use('/v1/orders', requireAuth, withTenant, blockWritesWhenSuspended, ordersR
 // database connection (req.db). The controller never sees a request that
 // skipped either one
 app.use('/v1/dashboard', requireAuth, withTenant, dashboardRouter);
+app.use('/v1/sales', requireAuth, withTenant, salesRouter); // (Day 5) the owner's Sales page
 
 // Inbox route (Week 29 Day 4): WhatsApp + USSD in one list. Same double guard.
 app.use('/v1/inbox', requireAuth, withTenant, blockWritesWhenSuspended, inboxRouter);
