@@ -134,6 +134,8 @@ export function parseLedger(raw) {
         shopName: cut(e.shopName, 80),
         totalCents: e.totalCents,
         itemCount: Number.isInteger(e.itemCount) && e.itemCount > 0 ? e.itemCount : 0,
+        // (Week 30 Day 4) the item names, e.g. 'ankara top × 1'. Older lines have none.
+        itemsText: cut(e.itemsText, 160),
         receipt: cut(e.receipt, 40),
         paidAt: typeof e.paidAt === 'string' && !Number.isNaN(Date.parse(e.paidAt)) ? e.paidAt : new Date(0).toISOString(),
         deliverySaved: e.deliverySaved === true,

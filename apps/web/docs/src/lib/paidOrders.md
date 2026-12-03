@@ -172,3 +172,8 @@ This file is the shopper's own receipt book on their phone: `recordPaidOrder` (o
 ## ADDED (shop profile)
 
 A paid receipt line can carry `contacts` (cleaned by `cleanContacts`: only good 254 numbers and short text). Old receipts have no such key. Tested in [paidContacts.test.mjs](../../tests/paidContacts.test.md).
+
+## ADDED (Week 30 Day 4, item names on the card)
+
+- `parseLedger` now also keeps `itemsText` (for example `ankara top × 1`, cut at 160 characters). A line saved earlier has none and shows `''`.
+- `recordPaidOrder` is unchanged: it passes the whole order through `parseLedger`, so the new field is kept without any other edit. See [myOrderInfo.md](myOrderInfo.md).
