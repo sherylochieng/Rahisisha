@@ -62,7 +62,8 @@ export default function ShopBagView({ slug }) {
   return (
     <div>
       {/* BIG, VISIBLE TABS: filled when active, outlined when not. */}
-      <div role="tablist" aria-label="Your baskets and orders" className="grid grid-cols-2 gap-2">
+      {/* (Week 30 Day 4) the page is now wide (like the marketplace); the two big tabs and the Baskets tab keep their narrow width (max-w-lg) */}
+      <div role="tablist" aria-label="Your baskets and orders" className="grid max-w-lg grid-cols-2 gap-2">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -82,7 +83,8 @@ export default function ShopBagView({ slug }) {
       </div>
 
       {tab === 'baskets' && (
-        <section className="mt-4">
+        // (Week 30 Day 4) the page is wide now. The basket card keeps its own design and takes ONE column of the same grid the order cards use, so it is exactly as wide as an order card.
+        <section className="mt-4 grid gap-3 md:grid-cols-2">
           {count === 0 ? (
             <div className="rounded-lg border border-dashed border-gray-300 bg-white p-6 text-center">
               <h2 className="text-base font-semibold text-brand-navy">Nothing waiting to be paid</h2>

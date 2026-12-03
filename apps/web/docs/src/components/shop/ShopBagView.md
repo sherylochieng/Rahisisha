@@ -49,3 +49,12 @@ Two tabs, this shop only, same cards as the marketplace.
 ## ADDED (shared board)
 
 The Orders tab now renders `<OrdersBoard rows={mine} Card={OrderRow} />` ([OrdersBoard.md](../market/OrdersBoard.md)), so this shop's orders get the filter buttons, the labelled tracker, the contact note and the delivery pop-up, same as the marketplace orders page. The empty state, the "Check now" line and the link to other shops' orders stay.
+
+## ADDED (Week 30 Day 4, wide page, same grid for baskets and orders)
+
+The page around this component is now wide (`max-w-5xl`), the width the marketplace uses. Two things follow:
+- The Orders section has no width limit, so the order cards sit exactly like the marketplace orders page (two columns on a wide screen).
+- The Baskets section is now `grid gap-3 md:grid-cols-2`, the same grid the order cards use. The basket card keeps its own design; it simply takes one column, so it is as wide as an order card instead of stretching across the page or being squeezed into a narrow column.
+- The two big tab buttons keep their size (`max-w-lg`).
+
+When something goes wrong: the basket card stretches across the whole page -> the `md:grid-cols-2` grid was removed from the Baskets `section`.
