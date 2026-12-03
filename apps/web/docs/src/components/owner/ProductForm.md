@@ -143,3 +143,50 @@ The form now starts with **Photo**, then **Category**, then Name, Price, SKU, De
 **One change:** `<SizesTable ... productPrice={price} />`. `price` is the text in the Price box. The sizes card uses it to say "This product costs KES 160" and "Buyers pay KES 180". Saving is untouched: `sizesToBody`, the variants call and the stale-409 handling work exactly as before.
 
 **WHEN SOMETHING GOES WRONG (added):** "Buyers pay KES ?" on a row means the Price box is empty or not a price yet; type the product price first.
+
+---
+
+## UPDATE (Week 30 Day 5, Product form revamp): one step at a time, tracker, switches, checklist
+
+**RELATED FILES (added):** [ProductStepTracker.js](../../../../src/components/owner/ProductStepTracker.js) · [ProductFormBar.js](../../../../src/components/owner/ProductFormBar.js) · [VisibilitySwitches.js](../../../../src/components/owner/VisibilitySwitches.js) · [ReadyChecklist.js](../../../../src/components/owner/ReadyChecklist.js) · [SizeNudge.js](../../../../src/components/owner/SizeNudge.js) · [productSteps.js](../../../../src/lib/productSteps.js) · [productVisibility.js](../../../../src/lib/productVisibility.js) · [stockNudge.js](../../../../src/lib/stockNudge.js) · [readyChecklist.js](../../../../src/lib/readyChecklist.js)
+
+### What changed
+- The form now matches the Products and Orders pages: a pinned **tracker** at the top, one card open at a time on every screen (the others fold into one line), a pinned **bottom bar** (Cancel, Back, Next / Add product).
+- **New state:** `listInMarketplace` (the marketplace switch), `furthest` (highest step reached, for ticks and red marks), `stockAnswered` (Question 1 of the stock card; always true when editing), `nudge` (the answer to "Is this one really just one thing?"), `stockError`.
+- **Derived values** (all decided in lib files): `categoryName`, `nameOk`, `priceOk`, `sizesOk`, `hasStock`, `nudgeIsPending`, `problems`, `dots`, `needs`, `checklist`, `firstBad`.
+- **goTo(n):** one function for the tracker, folded cards, Fix buttons and Next. It remembers `furthest` and scrolls to the top.
+- **goNext():** on step 3 it now also requires Question 1 to be answered and any pending nudge to be confirmed.
+- **handleSubmit():** (a) when adding, Enter on an earlier step acts like Next; (b) blocks saving until the stock question is answered; (c) sends `listInMarketplace` together with `status` in the same save. **Saving order and every other rule are unchanged.**
+- **Card 3** is titled "Add stock" and passes `answered`, `onAnswer`, `answerError`, `nudgeOpen`, `onNudgeYes` to SizesTable. **Card 4** is two switches (VisibilitySwitches) with the Active/Draft badge. **Card 5** is the buyer preview beside the Ready to add? checklist.
+
+### What was removed on purpose (and why)
+The phone-only progress bar and Back/Next row, the navy "6. Add your product" card, the side-by-side layout of cards 4 and 5, the Status drop-down and the disabled "Coming soon" marketplace tick-box. All replaced by the tracker, the bottom bar and the two switches. `Link` and `STATUS_OPTIONS` imports are now unused (left in place).
+
+### WHEN SOMETHING GOES WRONG (new)
+- **Add product does nothing on step 2:** by design when adding, Enter or the button moves to the next step; the Add button shows on step 5.
+- **Marketplace switch does not stick after saving:** check the PATCH/POST body contains `listInMarketplace` and that the API returned `list_in_marketplace`; the API already supports it.
+- **Dot stays orange though the price is empty:** `furthest` or `problems` is wrong; log `dots` in the form.
+- **Cannot get past step 3:** Question 1 is unanswered, or the dress/shoes question is waiting for an answer.
+
+
+---
+
+## UPDATE (Week 30 Day 5, batch 2)
+
+- Name, description and SKU are tidied on blur and again in the save body using [textTidy.js](../../../../src/lib/textTidy.js).
+- Step 5 now shows the "Ready to add?" checklist on the LEFT and "How buyers see it" on the RIGHT (stacked on a phone, checklist first). Done with `md:order-1` / `md:order-2`, so the source order did not change.
+Lines changed: the `body.name`, `body.sku`, `body.description` lines (`trim()` became the tidy functions, which also trim).
+
+
+---
+
+## UPDATE (Week 30 Day 5, smaller sizes)
+
+The page looked too large, so sizes were reduced in this file only (colours, logic and layout unchanged): titles `text-lg` to `text-base`, extra-bold to bold, 2px borders to 1px, card padding `p-5` to `p-4`, and buttons `min-h` 44/48 down to 38/40 (bottom bar buttons are `text-sm`). If something looks too small again, raise it back in this one file; nothing else depends on these numbers.
+
+
+---
+
+## UPDATE (Week 30 Day 5, same page edges as Products)
+
+The sticky bar now bleeds to the page edge exactly like the Products filter bar (`-mx-4 px-4 sm:-mx-8 sm:px-8`), and the form no longer has a 980px maximum width, so it is as wide as the Products and Orders pages.

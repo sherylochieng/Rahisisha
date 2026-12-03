@@ -151,6 +151,21 @@
 //   <ProductForm product={product} variantSet={variantSet} shopName={tenant.name} />   // edit
 //
 // =============================================================================
+// UPDATED IN WEEK 30 DAY 5 (PRODUCT FORM REVAMP): ONE STEP AT A TIME, ON EVERY SCREEN
+//   RELATED FILES (added): ProductStepTracker.js, ProductFormBar.js, VisibilitySwitches.js, ReadyChecklist.js, SizeNudge.js,
+//   lib/productSteps.js, lib/productVisibility.js, lib/stockNudge.js, lib/readyChecklist.js (docs and tests for each).
+//   WHAT IS NEW: the form now matches the Products and Orders pages.
+//   - A pinned TRACKER at the top (orange ticks, red ! with words) and a pinned BOTTOM BAR (Cancel, Back, Next / Add product).
+//   - One card open at a time on every screen; the others fold into one line (FormCard `state`).
+//   - Card 3 asks Question 1 first with NOTHING chosen (stockAnswered). A dress or shoes answered "One kind only" gets the
+//     sizes question (nudge). The sizes logic itself (SizesTable, OptionsBuilder, lib/sizesTable.js) is unchanged.
+//   - Card 4 is two plain switches (shop link, marketplace) instead of a Status drop-down. `status` and the new
+//     `listInMarketplace` are still sent in the same save (the API already accepts listInMarketplace).
+//   - Card 5 is the buyer preview beside a "Ready to add?" checklist.
+//   REMOVED ON PURPOSE: the old phone progress bar and Back/Next, the navy "6. Add your product" card (replaced by the
+//   bar), the side-by-side cards 4 and 5, the disabled marketplace tick-box. SAVING IS UNCHANGED (same order and rules).
+//   NEW BEHAVIOUR: pressing Enter inside a box on a step before the last moves to the next step instead of saving (add mode).
+// =============================================================================
 // PIECE BY PIECE (the new parts, in the order they appear below)
 //   STEPS / step           = THE PHONE'S PAGE NUMBER (1 to 5). A computer ignores it.
 //   name, price, ...       = EVERY BOX'S CONTENT, kept here so the preview can read it live.
@@ -182,6 +197,13 @@ import {
   sameSizes,
 } from '../../lib/sizesTable';
 import { validateAbout, STEPS, STATUS_OPTIONS } from '../../lib/productFields';
+// (Day 5, Product form revamp) the pure rules for the tracker, the two switches, the sizes question and the checklist
+import { stepProblems, stepStates, summaryFor } from '../../lib/productSteps';
+import { marketplaceNeeds, shopIsOn } from '../../lib/productVisibility';
+import { nudgePending } from '../../lib/stockNudge';
+import { readyChecklist } from '../../lib/readyChecklist';
+import { sizesTotal } from '../../lib/sizesTable';
+import { useCategories } from '../../hooks/useCategories';
 import { photosToBody, photoErrorText, samePhotos } from '../../lib/photoRules';
 import { photoUrl } from '../../lib/photoUrl';
 import FormError from '../shared/FormError';
@@ -191,6 +213,11 @@ import FormCard from './FormCard';
 import PhotoField from './PhotoField';
 import SizesTable from './SizesTable';
 import ProductPreview from './ProductPreview';
+import ProductStepTracker from './ProductStepTracker';
+import ProductFormBar from './ProductFormBar';
+import VisibilitySwitches, { StatusPill } from './VisibilitySwitches';
+import ReadyChecklist from './ReadyChecklist';
+import { tidyName, tidyDescription, tidySku } from '../../lib/textTidy.js';
 
 // No errors yet (the shape the sizes table expects).
 const NO_SIZE_ERRORS = { rows: {} };
@@ -203,7 +230,7 @@ function AddButton({ busy, busyText, children, className = '' }) {
       type="submit"
       disabled={busy}
       aria-busy={busy}
-      className={`min-h-[48px] rounded-lg bg-brand-orange px-8 text-base font-extrabold text-brand-navy transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`min-h-[38px] rounded-lg bg-brand-orange px-6 text-sm font-bold text-brand-navy transition-colors hover:bg-brand-orange-dark disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       {busy ? busyText : children}
     </button>
@@ -232,6 +259,17 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
   const [sku, setSku] = useState(product?.sku ?? '');
   const [status, setStatus] = useState(product?.status ?? 'active');
 
+  // (Day 5) The marketplace switch. Off by default; the API stores it as list_in_marketplace.
+  const [listInMarketplace, setListInMarketplace] = useState(Boolean(product?.list_in_marketplace));
+  // (Day 5) The highest step reached. Steps behind it get a tick or a red "!". Editing starts with every step visited.
+  const [furthest, setFurthest] = useState(isEdit ? STEPS.length : 1);
+  // (Day 5) Has the owner answered Question 1 of the stock card? Always true when editing an existing product.
+  const [stockAnswered, setStockAnswered] = useState(isEdit);
+  // (Day 5) The sizes question answer: 'yes' = "Yes, just one thing". null = not answered.
+  const [nudge, setNudge] = useState(null);
+  const [stockError, setStockError] = useState('');
+  const { categories } = useCategories();
+
   // Category: we remember the starting value so we only send it when it CHANGED.
   const originalCategoryId = product?.category_id ?? '';
   const [categoryId, setCategoryId] = useState(originalCategoryId);
@@ -257,7 +295,30 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
   const priceCents = kesToCents(price);                // null while the price is not valid yet
   const stockNote = previewStockNote(sizes);           // "Only 2 left in L", "Sold out" or null
 
-  // Phone only: take her back to the first step that has a problem.
+  // (Day 5) Everything the tracker, the cards and the checklist read. All decisions live in lib files.
+  const categoryName = categories.find((c) => c.id === categoryId)?.name ?? '';
+  const nameOk = name.trim().length > 0;
+  const priceOk = priceCents !== null;
+  const sizesOk = validateSizes(sizes).ok;
+  const hasStock = sizesTotal(sizes) > 0;
+  const nudgeIsPending = nudgePending({ stockAnswered, hasOptions: sizes.hasOptions, nudge, categoryName, productName: name });
+  const problems = stepProblems({ name, price, stockAnswered, nudgePending: nudgeIsPending, sizesOk });
+  const dots = stepStates({ current: step, furthest, problems });
+  const needs = marketplaceNeeds({ photosCount: photos.length, priceOk, categoryId, hasStock });
+  const checklist = readyChecklist({
+    photosCount: photos.length, nameOk, priceOk, categoryId, categoryName, stockAnswered, nudgeIsPending, sizesOk, hasStock,
+    shopOn: shopIsOn(status), marketplaceOn: listInMarketplace && shopIsOn(status),
+  });
+  const firstBad = dots.find((d) => d.state === 'problem');
+
+  // (Day 5) Go to a step (from the tracker, a folded card, a Fix button or Next) and remember how far she got.
+  function goTo(n) {
+    setStep(n);
+    setFurthest((f) => Math.max(f, n));
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Take her back to the first step that has a problem.
   function jumpToErrors({ about, sizesBad }) {
     if (Object.keys(about).length > 0) setStep(2);
     else if (sizesBad) setStep(3);
@@ -272,17 +333,21 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
       if (Object.keys(about).length > 0) return;
     }
     if (step === 3) {
+      // (Day 5) Question 1 must be answered, and a "dress with no sizes" must be confirmed, before moving on.
+      if (!stockAnswered) {
+        setStockError('Tap one of the two boxes first, so we know whether buyers choose a size.');
+        return;
+      }
+      if (nudgeIsPending) return;
       const check = validateSizes(sizes);
       setSizeErrors(check.errors);
       if (!check.ok) return;
     }
-    setStep((s) => Math.min(STEPS.length, s + 1));
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    goTo(Math.min(STEPS.length, step + 1));
   }
 
   function goBack() {
-    setStep((s) => Math.max(1, s - 1));
-    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    goTo(Math.max(1, step - 1));
   }
 
   // The sizes call failed. Show the problem where the owner can fix it.
@@ -313,6 +378,11 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
 
   async function handleSubmit(e) {
     e.preventDefault();
+    // (Day 5) Enter inside a box on an earlier step (adding) acts like Next, so a half-filled form is never saved by accident.
+    if (!isEdit && step < STEPS.length) {
+      goNext();
+      return;
+    }
     startSubmit();
     setFieldErrors({});
     setSizeErrors(NO_SIZE_ERRORS);
@@ -320,7 +390,16 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
     // CHECK 1: the plain boxes and the sizes table (fast and friendly; the API checks again).
     const about = validateAbout({ name, price });
     const sizeCheck = validateSizes(sizes);
+    // (Day 5) The stock question must be answered, and a sized-looking product must be confirmed.
+    if (!stockAnswered || nudgeIsPending) {
+      setStockError(!stockAnswered ? 'Tap one of the two boxes first, so we know whether buyers choose a size.' : '');
+      failSubmit('Please answer the stock question in step 3.');
+      setFurthest(STEPS.length);
+      setStep(3);
+      return;
+    }
     if (Object.keys(about).length > 0 || !sizeCheck.ok) {
+      setFurthest(STEPS.length);
       setFieldErrors(about);
       setSizeErrors(sizeCheck.errors);
       failSubmit('Please fix the highlighted fields.');
@@ -330,9 +409,10 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
 
     // BUILD THE PRODUCT BODY. Empty optional boxes are left out; photo and category are sent only
     // when they changed (see the RULES in the header).
-    const body = { name: name.trim(), priceCents, status };
-    if (sku.trim()) body.sku = sku.trim();
-    if (description.trim()) body.description = description.trim();
+    // (Day 5) listInMarketplace is sent too: the API saves it with the product (create and update).
+    const body = { name: tidyName(name), priceCents, status, listInMarketplace: listInMarketplace && shopIsOn(status) };
+    if (sku.trim()) body.sku = tidySku(sku);
+    if (description.trim()) body.description = tidyDescription(description);
     // (Feature 3) Photos are saved by their own call further down, not in this body.
     if (categoryId !== originalCategoryId) body.categoryId = categoryId || null;
 
@@ -427,24 +507,31 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
   const busy = loading || uploading;
   const addLabel = isEdit ? 'Save changes' : 'Add product';
 
+  // (Day 5) The props every card needs: its state (current, done, problem, todo), its folded one-line summary and how
+  // to open it. Decisions come from lib/productSteps.js; this only gathers them.
+  function cardProps(n) {
+    const st = dots[n - 1].state;
+    let summary = '';
+    if (st === 'problem') summary = problems[n] ? problems[n].charAt(0).toUpperCase() + problems[n].slice(1) : '';
+    else if (st === 'done') {
+      summary = summaryFor(n, {
+        photosCount: photos.length, name, price, categoryName, sizes, status, listInMarketplace: listInMarketplace && shopIsOn(status),
+      });
+    }
+    return { state: st, summary, onOpen: () => goTo(n) };
+  }
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="max-w-[980px]">
+    <form onSubmit={handleSubmit} noValidate> {/* (Day 5) no max width: same full width as Products and Orders */}
       <FormError message={error} />
 
-      {/* PHONE ONLY: where am I? "Step 3 of 5" and a progress bar */}
-      <div className="mb-4 lg:hidden" aria-live="polite">
-        <div className="mb-1.5 flex justify-between text-sm text-gray-600">
-          <span>Step {step} of {STEPS.length}</span>
-          <span className="font-semibold text-brand-navy">{STEPS[step - 1].title}</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded bg-gray-200">
-          <div className="h-2 bg-brand-orange" style={{ width: `${(step / STEPS.length) * 100}%` }} />
-        </div>
-      </div>
+      {/* (Day 5) THE PINNED TRACKER: ticks for finished steps, a red ! (with words) for a step that needs fixing.
+          It replaces the old phone-only progress bar and shows on every screen. */}
+      <ProductStepTracker steps={dots} current={step} onGo={goTo} />
 
-      <div className="flex flex-col gap-5">
+      <div className="mt-5 flex flex-col gap-4">
         {/* CARD 1: PHOTO */}
-        <FormCard number={1} title="Photos" showOnPhone={step === 1}>
+        <FormCard number={1} title="Photos" {...cardProps(1)}>
           <PhotoField
             photos={photos}
             onChange={(list) => { setPhotos(list); setPhotoError(''); }}
@@ -455,7 +542,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
         </FormCard>
 
         {/* CARD 2: ABOUT THE PRODUCT */}
-        <FormCard number={2} title="About the product" showOnPhone={step === 2}>
+        <FormCard number={2} title="About the product" {...cardProps(2)}>
           <div className="flex flex-col gap-4">
             <div>
               <label htmlFor="name" className="mb-1.5 block text-sm font-semibold text-gray-800">
@@ -469,6 +556,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
                 maxLength={200}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                onBlur={() => setName(tidyName(name))} // (Day 5) same capitals for every product
                 disabled={loading}
                 aria-invalid={fieldErrors.name ? 'true' : 'false'}
                 aria-describedby={fieldErrors.name ? 'name-error' : undefined}
@@ -489,6 +577,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
                 maxLength={1000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
+                onBlur={() => setDescription(tidyDescription(description))}
                 disabled={loading}
                 className={inputClass(false)}
                 placeholder="A short note customers will read"
@@ -537,6 +626,7 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
                 maxLength={60}
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
+                onBlur={() => setSku(tidySku(sku))}
                 disabled={loading}
                 aria-invalid={fieldErrors.sku ? 'true' : 'false'}
                 aria-describedby={fieldErrors.sku ? 'sku-error' : undefined}
@@ -553,117 +643,73 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
         </FormCard>
 
         {/* CARD 3: SIZES, COLOURS AND STOCK (orange outline) */}
-        <FormCard number={3} title="Sizes, colours and stock" tone="orange" showOnPhone={step === 3}>
-          <SizesTable sizes={sizes} onChange={setSizes} errors={sizeErrors} productPrice={price} disabled={loading} />
+        <FormCard number={3} title="Add stock" tone="orange" {...cardProps(3)}>
+          <SizesTable
+            sizes={sizes}
+            onChange={setSizes}
+            errors={sizeErrors}
+            productPrice={price}
+            disabled={loading}
+            // (Day 5) Question 1 starts unanswered when adding; a dress answered "One kind only" gets the sizes question.
+            answered={stockAnswered}
+            onAnswer={() => { setStockAnswered(true); setStockError(''); }}
+            answerError={stockError}
+            nudgeOpen={nudgeIsPending}
+            onNudgeYes={() => setNudge('yes')}
+          />
         </FormCard>
 
-        {/* CARDS 4 AND 5: side by side on a computer. `contents` makes this wrapper vanish on a
-            phone, so each card is a direct child of the column above and only the current step shows. */}
-        <div className="contents lg:flex lg:items-stretch lg:gap-5">
-          {/* CARD 4: WHO CAN SEE IT (navy outline) */}
-          <FormCard number={4} title="Who can see it" tone="navy" showOnPhone={step === 4} className="lg:flex-1">
-            <label htmlFor="status" className="mb-1.5 block text-sm font-semibold text-gray-800">
-              Status
-            </label>
-            <select
-              id="status"
-              name="status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              disabled={loading}
-              aria-invalid={fieldErrors.status ? 'true' : 'false'}
-              aria-describedby={fieldErrors.status ? 'status-error' : undefined}
-              className={inputClass(fieldErrors.status)}
-            >
-              {STATUS_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <FieldError id="status-error" message={fieldErrors.status} />
-            <p className="mb-4 mt-1.5 text-sm text-gray-600">Choose Draft if you are not ready yet.</p>
-
-            <p className="text-sm font-semibold text-gray-800">Show it on</p>
-            {/* On my shop: follows the Status. Shown ticked for Active, and not changeable here. */}
-            <label className="flex min-h-[36px] items-center gap-2.5 text-sm font-semibold text-gray-800">
-              <input type="checkbox" checked={status === 'active'} disabled readOnly className="h-[18px] w-[18px]" />
-              On my shop
-            </label>
-            {/* Marketplace: switched off until the marketplace batch. Honest, not hidden. */}
-            <label className="flex min-h-[36px] items-center gap-2.5 text-sm font-semibold text-gray-500">
-              <input type="checkbox" checked={false} disabled readOnly className="h-[18px] w-[18px]" />
-              On the Rahisisha Biashara marketplace
-              <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-600">
-                Coming soon
-              </span>
-            </label>
-            <p className="mt-2 text-sm leading-relaxed text-gray-600">
-              The marketplace needs a photo, a price, a category and some stock, and your shop must be switched on
-              for it in Shop profile.
-            </p>
-          </FormCard>
-
-          {/* CARD 5: HOW IT WILL LOOK (navy outline) */}
-          <FormCard number={5} title="How it will look" tone="navy" showOnPhone={step === 5} className="lg:flex-1">
-            <ProductPreview
-              name={name}
-              priceCents={priceCents}
-              imageUrl={photoUrl(photos[0], 'card')}
-              shopName={shopName}
-              stockNote={stockNote}
-            />
-          </FormCard>
-        </div>
-      </div>
-
-      {/* PHONE ONLY: Back / Next, and the Add button at the last step */}
-      <div className="mt-5 flex gap-3 lg:hidden">
-        {step > 1 && (
-          <button
-            type="button"
-            onClick={goBack}
+        {/* CARD 4: WHO CAN SEE IT. (Day 5) Two plain switches replace the Status drop-down and the disabled tick-box.
+            The old side-by-side layout of cards 4 and 5 is gone: one card is open at a time. */}
+        <FormCard number={4} title="Who can see it" headerRight={<StatusPill status={status} />} {...cardProps(4)}>
+          <VisibilitySwitches
+            status={status}
+            listInMarketplace={listInMarketplace}
+            needs={needs}
             disabled={loading}
-            className="min-h-[48px] flex-1 rounded-lg border border-gray-300 bg-white text-base font-semibold text-gray-800"
-          >
-            Back
-          </button>
-        )}
-        {step < STEPS.length ? (
-          <button
-            type="button"
-            onClick={goNext}
-            className="min-h-[48px] flex-[2] rounded-lg bg-brand-orange text-base font-bold text-brand-navy hover:bg-brand-orange-dark"
-          >
-            Next
-          </button>
-        ) : (
-          <AddButton busy={busy} busyText={uploading ? 'Uploading photo...' : 'Saving...'} className="flex-[2] px-4">
-            {addLabel}
-          </AddButton>
-        )}
+            onChange={(next) => { setStatus(next.status); setListInMarketplace(next.listInMarketplace); }}
+          />
+          {/* A server complaint about the status (400) still has somewhere to show. */}
+          <FieldError id="status-error" message={fieldErrors.status} />
+        </FormCard>
+
+        {/* CARD 5: CHECK AND ADD. The buyer preview on the left, the "Ready to add?" checklist on the right. */}
+        <FormCard number={5} title="Check and add" {...cardProps(5)}>
+          <div className="flex flex-col gap-5 md:flex-row">
+            <div className="min-w-0 flex-1 md:order-1">
+              <ReadyChecklist result={checklist} onFix={goTo} />
+            </div>
+            <div className="md:order-2 md:w-[320px] md:shrink-0">
+              <p className="mb-2 text-sm font-semibold text-gray-800">How buyers see it</p>
+              <ProductPreview
+                name={name}
+                priceCents={priceCents}
+                imageUrl={photoUrl(photos[0], 'card')}
+                shopName={shopName}
+                stockNote={stockNote}
+              />
+            </div>
+          </div>
+        </FormCard>
       </div>
 
-      {/* COMPUTER ONLY: CARD 6, the navy bottom card with Cancel and the Add button */}
-      <div className="mt-5 hidden flex-wrap items-center justify-between gap-4 rounded-xl bg-brand-navy px-6 py-5 shadow-lg lg:flex">
-        <div className="max-w-lg">
-          <h2 className="mb-1 font-display text-[17px] font-bold text-white">
-            6. {isEdit ? 'Save your changes' : 'Add your product'}
-          </h2>
-          <p className="text-sm leading-relaxed text-white">
-            Check the card above. Happy with how it looks? Press <strong>{addLabel}</strong>. You can change it again any time.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Link
-            href="/products"
-            className="inline-flex min-h-[48px] items-center rounded-lg border border-white/80 px-5 text-[15px] font-semibold text-white hover:bg-white/10"
-          >
-            Cancel
-          </Link>
+      {/* (Day 5) THE PINNED BOTTOM BAR. It replaces the phone Back/Next row and the navy "6. Add your product" card.
+          The orange Add / Save button is still AddButton, handed in so its look is defined once. Editing shows Save on
+          every step (all steps are already filled in); adding shows it on the last step only. */}
+      <ProductFormBar
+        step={step}
+        total={STEPS.length}
+        isEdit={isEdit}
+        problem={firstBad ? firstBad.note : ''}
+        onBack={goBack}
+        onNext={goNext}
+        showSave={isEdit || step === STEPS.length}
+        submitButton={
           <AddButton busy={busy} busyText={uploading ? 'Uploading photo...' : 'Saving...'}>
             {addLabel}
           </AddButton>
-        </div>
-      </div>
+        }
+      />
     </form>
   );
 }
