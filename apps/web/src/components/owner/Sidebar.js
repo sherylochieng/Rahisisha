@@ -66,7 +66,9 @@ import { usePathname } from 'next/navigation';
 // Week 29 Day 4: Inbox and Payments added (ready). `export` so MobileNav can
 // reuse the SAME list instead of keeping a second copy.
 export const NAV_ITEMS = [
-  { label: 'Dashboard', href: '/dashboard', ready: true  },
+  // (Week 30 Day 5) the home page is now called Overview (the address stays /dashboard); Sales is new, right under it.
+  { label: 'Overview',  href: '/dashboard', ready: true  },
+  { label: 'Sales',     href: '/sales',     ready: true  },
   { label: 'Inbox',     href: '/inbox',     ready: true  },
   { label: 'Payments',  href: '/payments',  ready: true  },
   { label: 'Products',  href: '/products',  ready: true },
@@ -147,4 +149,4 @@ export default function Sidebar({ shopName }) {
       </nav>
     </aside>
   );
-}
+}

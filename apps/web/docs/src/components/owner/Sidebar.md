@@ -39,3 +39,6 @@ A new menu row, **Shop profile** (`/shop-profile`), sits between Wallet and Sett
 **Phones:** unchanged (`MobileNav`).
 **If something looks wrong:** the bar scrolls away again = a parent got `overflow: hidden/auto` (sticky stops working inside those); a white gap under the bar = `bg-brand-navy` is missing on the layout wrapper.
 **Real life:** a sign bolted to the wall at eye level instead of one that walks away when you scroll. Nothing was removed.
+
+## UPDATE (Week 30 Day 5)
+The first menu row is now called Overview (same address, /dashboard) and a new row, Sales (/sales), sits right under it. The phone menu reuses the same list, so it changed too. Nothing else changed.
