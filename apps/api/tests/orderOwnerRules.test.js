@@ -36,6 +36,7 @@ import {
   escapeLike,
   phoneDigitsFor,
   refPrefixFor,
+  receiptFor,
   parseListFilters,
   buildOrderFilter,
   parseCourier,
@@ -67,6 +68,16 @@ describe('escapeLike / phoneDigitsFor / refPrefixFor', () => {
   });
 
   // REAL LIFE: the owner reads "#A41F" off her screen and types it.
+  // REAL LIFE: (follow-up) a customer quotes the code from their M-Pesa message and the owner types it in any letter case.
+  test('4b. receiptFor accepts an M-Pesa code (8 to 12 letters and digits) and upper-cases it', () => {
+    expect(receiptFor('ul36i4mj5p')).toBe('UL36I4MJ5P');
+    expect(receiptFor('  UL36I4MJ5P ')).toBe('UL36I4MJ5P');
+    expect(receiptFor('UL36I4M')).toBeNull();          // too short
+    expect(receiptFor('UL36I4MJ5P99X')).toBeNull();    // too long
+    expect(receiptFor('UL36 I4MJ5P')).toBeNull();      // a space is not part of a code
+    expect(receiptFor('Wanjiru')).toBeNull();          // a name is too short to be a code
+  });
+
   test('4. refPrefixFor accepts 3 to 32 hex characters with an optional #', () => {
     expect(refPrefixFor('#A41F')).toBe('a41f');
     expect(refPrefixFor('a41f')).toBe('a41f');
@@ -177,6 +188,18 @@ describe('buildOrderFilter', () => {
     const ref = buildOrderFilter({ ...none, search: '#a41f' }, 4);
     expect(ref.sql).toContain("replace(o.id::text, '-', '') LIKE");
     expect(ref.params).toContain('a41f%');
+  });
+
+  // REAL LIFE: (follow-up) a code typed in the box is looked up on the PAID payment, travels only as a parameter, and a name never triggers the lookup.
+  test('14b. an M-Pesa code adds an EXISTS lookup on the paid attempt, as a parameter', () => {
+    const code = buildOrderFilter({ ...none, search: 'ul36i4mj5p' }, 4);
+    expect(code.sql).toContain('EXISTS (SELECT 1 FROM payment_attempts pa');
+    expect(code.sql).toContain("pa.status = 'paid'");
+    expect(code.sql).not.toContain('UL36I4MJ5P');
+    expect(code.params).toContain('UL36I4MJ5P');
+
+    const name = buildOrderFilter({ ...none, search: 'Wanjiru' }, 4);
+    expect(name.sql).not.toContain('payment_attempts');
   });
 
   // REAL LIFE: chip + card + search at once must all apply, never one replacing another.

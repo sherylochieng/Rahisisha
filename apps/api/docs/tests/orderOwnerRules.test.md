@@ -95,3 +95,12 @@ Proves the dangerous text travels only in the params list (where the database tr
 ## IF YOU ONLY READ THIS PART
 
 18 quick tests, no database. If 5, 9, 10 or 12 fail, stop and fix them before anything else: the old page, the placeholders or SQL safety is broken.
+
+## ADDED (Week 30 Day 4, follow-up: search by M-Pesa code)
+
+| Test | Real life: who is hurt if it fails |
+|---|---|
+| 4b. receiptFor accepts an M-Pesa code (8 to 12 letters and digits) and upper-cases it | A customer quotes their code in lower case and the owner finds nothing. |
+| 14b. an M-Pesa code adds an EXISTS lookup on the paid attempt, as a parameter | The code would be pasted into the SQL text (injection risk), or a plain name would trigger a needless lookup. |
+
+How to use when one fails: read the test name as a sentence, open `receiptFor` or the `EXISTS` piece in `buildOrderFilter` in [orderOwnerRules.js](../../src/utils/orderOwnerRules.js), and fix the code, not the test.
