@@ -59,6 +59,7 @@
 // EXPLAINED PIECE BY PIECE
 //   COUNTED_STATUSES = which orders count as money in.
 //   readSales        = totals, a number per day, and the best sellers for one period.
+//   readSlowSellers  = (Week 30 Day 5, Selling slowly) the five live products that sold least in one period, 0 sold first.
 //   readCustomers    = how many customers, new this week, bought again.
 //   readWaitingReplies, readOrdersWaiting, readNotSelling, readShopFlags = the small counts on the Overview.
 //   readOverview     = gathers everything the Overview page needs.
@@ -152,6 +153,45 @@ export async function readSales(db, period) {
   };
 }
 
+// readSlowSellers(db, period): the "Selling slowly" list on the Sales page. Up to five LIVE products (active, not deleted) with
+//   the fewest items sold in the period, products that sold nothing first. Returns [{ id, name, sold }].
+//   period = a word ALREADY checked by parsePeriod (it picks the window from PERIOD_SQL, never pasted from the caller).
+// Why a product is matched to a sale: by the name saved on the order OR by one of the product's own sizes (the same rule as
+//   readNotSelling, so the two lists agree). One order line can match only once, so nothing is counted twice.
+// Why the id is returned: the web page links each row to that product's page.
+// Drafts and archived products are left out on purpose: a draft is not on the shelf, so it cannot be "slow".
+// The three "Sample:" products every new shop starts with (sku SAMPLE-1..3, see sampleData.service.js) are left out too:
+//   they are placeholders, and telling a new owner that "Sample: Sugar 1kg" is not selling would only confuse her.
+// Ties: same sold count, A to Z by name, so the list never jumps around between refreshes.
+// Real life: the shelf items gathering dust, worst first: "Denim jacket 0 sold, Leather belt 0 sold, Socks 1 sold".
+export async function readSlowSellers(db, period) {
+  const { start, days } = PERIOD_SQL[period];
+  const windowCte = `WITH w AS (SELECT ${start} AS s, (${days})::int AS d)`;
+  const { rows } = await db.query(
+    `${windowCte}
+     SELECT p.id, p.name, COALESCE(s.sold, 0)::int AS sold
+       FROM w
+      CROSS JOIN products p
+       LEFT JOIN LATERAL (
+             SELECT SUM(oi.quantity) AS sold
+               FROM order_items oi
+               JOIN orders o ON o.id = oi.order_id
+              WHERE o.status = ANY($1::text[])
+                AND ${localDate('o.created_at')} >= w.s
+                AND ${localDate('o.created_at')} <  w.s + w.d
+                AND (oi.product_name = p.name
+                     OR oi.variant_id IN (SELECT v.id FROM product_variants v WHERE v.product_id = p.id))
+            ) s ON true
+      WHERE p.deleted_at IS NULL
+        AND p.status = 'active'
+        AND COALESCE(p.sku, '') NOT LIKE 'SAMPLE-%'
+      ORDER BY sold ASC, p.name
+      LIMIT 5`,
+    [COUNTED_STATUSES]
+  );
+  return rows.map((r) => ({ id: r.id, name: r.name, sold: r.sold }));
+}
+
 // readCustomers(db): people who have paid at least once, how many are new this week, how many came back.
 // Real life: the owner's little black book of buyers.
 export async function readCustomers(db) {
@@ -191,6 +231,8 @@ export async function readWaitingReplies(db) {
 }
 
 // readNotSelling(db): live products with no counted sale in 30 days (matched by the saved name or the product's sizes).
+//   (Week 30 Day 5) The starter "Sample:" products (sku SAMPLE-n) are not counted, so a brand new shop is not told that
+//   its three placeholders are not selling. Same rule as readSlowSellers, so the two lists agree.
 // Real life: the shelf items gathering dust.
 export async function readNotSelling(db) {
   const { rows } = await db.query(
@@ -198,6 +240,7 @@ export async function readNotSelling(db) {
        FROM products p
       WHERE p.deleted_at IS NULL
         AND p.status = 'active'
+        AND COALESCE(p.sku, '') NOT LIKE 'SAMPLE-%'
         AND NOT EXISTS (
           SELECT 1
             FROM order_items oi

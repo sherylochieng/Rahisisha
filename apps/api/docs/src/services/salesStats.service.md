@@ -85,3 +85,6 @@ Never divides by zero. A shop with no sales gets 0.
 
 ## IF YOU ONLY READ THIS PART
 Only paid orders count. Days are Nairobi days. One service feeds both pages. Always pass `req.db`.
+
+## UPDATE (Week 30 Day 5, Selling slowly)
+New function readSlowSellers(db, period): up to five live products (active, not deleted) with the fewest items sold in the period, products with no sales first, then A to Z. Returns [{ id, name, sold }]. A sale is matched to a product by the name saved on the order or by one of the product's sizes (the same rule as readNotSelling). Only paid, packed, sent and delivered orders count. Drafts and deleted products are never listed. The id lets the web page link each row to the product. Nothing else in this file changed.
