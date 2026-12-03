@@ -102,3 +102,10 @@ The dropdown value is the category word (or `''` for All); the page number is dr
 `key` + `defaultValue` make the dropdown follow the address when a pill or the Back button changes the category.
 **If something looks wrong:** dropdown shows the old category after clicking a pill = the `key` was removed; Enter reloads the whole page = `onSubmit={searchNow}` or `preventDefault` is missing; the orange button looks square = the form lost `overflow-hidden`.
 **Reuse:** any list page with a category and a word search (an orders page, a salon services page). Copy the form and the two functions.
+
+
+---
+
+## UPDATE (Week 30 Day 5): nothing changed here for the sort box
+
+The toolbar (search and pills) is unchanged. The order box lives in [ProductsSortSelect.js](../../../../src/components/owner/ProductsSortSelect.js), at the far right of the category row, guide [ProductsSortSelect.md](ProductsSortSelect.md). The toolbar's own links keep the chosen order because they spread `params`, which now contains `sort`.
