@@ -187,3 +187,16 @@ Changes one row's typed fields by its `key` (never its position) and leaves the 
 - `builderFromSizes` returning `null` means "show the old typed table"; that is safe, not a bug.
 - Typed numbers survive taps (memory), row ids survive rebuilds.
 - Test it: `cd apps/web && node --test tests/optionsBuilder.test.mjs`.
+
+
+---
+
+## UPDATE (Week 30 Day 5, batch 2): one first question
+
+Added to [optionsBuilder.js](../../../src/lib/optionsBuilder.js), nothing removed:
+- `MERGED_CARDS`: the four kind boxes (Size or amount, Colour, Pattern, Something else) with short examples.
+- `ONE_KIND_CARD`: "Only one kind" (One size, one colour. Nothing to choose. Like a tote bag.).
+- `tapKindCard(sizes, kind)`: if choices are off, a tap switches them on with ONLY that kind (so "no size, different colours" works). If on, a tap turns that kind on or off; turning the last one off switches choices off. Returns `null` for old typed tables (the screen then keeps the old two boxes).
+- `normalizeValue` now lowercases the rest of a typed word ("bLUE" -> "Blue"); sizes like XL are still handled by the size modes.
+
+Real life: Amina sells plain tote bags in 3 colours. She taps only Colour and is asked for the 3 colours, never for sizes. Tests: [optionsBuilderMerged.test.md](../../tests/optionsBuilderMerged.test.md).

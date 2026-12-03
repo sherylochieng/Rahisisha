@@ -15,6 +15,14 @@
 //   - apps/web/tests/optionsBuilder.test.mjs ............. proves every rule below
 //   - apps/api/src/controllers/variants.controller.js .... the API that finally stores the rows (unchanged)
 //
+// UPDATED (Week 30 Day 5, Product form revamp): ONE FIRST QUESTION
+//   Question 1 ("One kind only" / "Different choices") and Question 2 (the four kinds) became ONE question with five
+//   boxes: Size or amount, Colour, Pattern, Something else (tap all that fit) and "Only one kind" (clears the others).
+//   NEW (all additive): MERGED_CARDS and ONE_KIND_CARD (the short words), tapKindCard() (what a tap on one of the four
+//   kind boxes does to the whole form state). normalizeValue() now also lowercases the rest of a typed colour, pattern or
+//   "other" word ("MAROON" -> "Maroon") so everything the owner types looks the same. Tests: tests/optionsBuilderMerged.test.mjs.
+//   Nothing else changed: applyBuilder, builderFromSizes, switchOptions, the rows and the API body work exactly as before.
+//
 // WHY THIS FILE EXISTS
 //   The owner's "Sizes, colours and stock" card used to be a blank table she had to name and type
 //   cell by cell. The new card lets her TAP what the product comes in (Size or amount, Colour,
@@ -305,7 +313,8 @@ export function normalizeAmount(raw) {
 export function normalizeValue(kind, mode, raw) {
   const t = String(raw).trim();
   if (kind === 'size') return mode === 'amount' ? (normalizeAmount(t) ?? t) : normalizeSize(t);
-  return t.charAt(0).toUpperCase() + t.slice(1);
+  // (Day 5) First letter capital, the rest lower case, so "MAROON" and "maroon" both become "Maroon".
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 }
 
 // -----------------------------------------------------------------------------
@@ -586,4 +595,40 @@ export function switchOptions(sizes, want) {
 // -----------------------------------------------------------------------------
 export function setRowField(sizes, key, patch) {
   return { ...sizes, rows: sizes.rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) };
+}
+
+// -----------------------------------------------------------------------------
+// (Day 5) MERGED_CARDS: the four kind boxes of the ONE first question, with short everyday examples: [kind, title, example].
+// ONE_KIND_CARD: the fifth box. Tapping it clears the four and means "nothing to choose".
+// The words live here, written once and tested once (the screen only draws them).
+// -----------------------------------------------------------------------------
+export const MERGED_CARDS = [
+  ['size', 'Size or amount', 'S, M, L or 1 kg, 5 L'],
+  ['colour', 'Colour', 'Red, blue, black'],
+  ['pattern', 'Pattern', 'Plain, striped'],
+  ['other', 'Something else', 'Scent, flavour'],
+];
+export const ONE_KIND_CARD = { title: 'Only one kind', example: 'One size, one colour. Nothing to choose. Like a tote bag.' };
+
+// -----------------------------------------------------------------------------
+// (Day 5) tapKindCard(sizes, kind): what a tap on one of the four kind boxes does. Returns the next `sizes`, or null
+// when this product must stay on the old typed table (the caller then uses its old switch).
+//   - Coming from "Only one kind" or from nothing answered: choices switch on with ONLY this kind ticked (its older
+//     ticked values and typed numbers come back from memory).
+//   - Choices already on: that kind is switched on or off. Switching off the LAST kind means "nothing to choose", so
+//     the product goes back to "Only one kind" (the rows are kept, so tapping a kind again brings them back).
+// -----------------------------------------------------------------------------
+export function tapKindCard(sizes, kind) {
+  const builder = builderFromSizes(sizes);
+  if (builder === null) return null;
+
+  if (!sizes.hasOptions) {
+    const only = { ...builder, use: { size: false, colour: false, pattern: false, other: false } };
+    only.use[kind] = true;
+    return applyBuilder(sizes, only);
+  }
+
+  const next = toggleKind(builder, kind);
+  if (!KINDS.some((k) => next.use[k])) return switchOptions(sizes, false);
+  return applyBuilder(sizes, next);
 }
