@@ -46,6 +46,10 @@
 //
 // HOW TO USE:
 // - Put private pages in apps/web/src/app/(authed)/<page>/page.js
+//
+// UPDATE (Week 30 Day 5, products page revamp, batch A): the wrapper round the Sidebar got "bg-brand-navy".
+//   The Sidebar is sticky now (one screen tall, stays in view), so this wrapper, which is as tall as the whole page, paints
+//   the navy behind it. Nothing else changed.
 // =============================================================================
 
 // requireSession: the bouncer. Returns { user, tenant } or redirects to /login
@@ -78,7 +82,10 @@ export default async function AuthedLayout({ children }) {
           height on to the Sidebar, so the blue runs all the way down, even on a long
           page. With md:block the Sidebar stopped after one screen height and looked
           like it was floating. Real life: a shelf that is as tall as the whole wall. */}
-      <div className="hidden md:flex">
+      {/* (Week 30 Day 5, batch A) bg-brand-navy lives HERE now. The Sidebar inside is sticky (it stays in view while you
+          scroll), so it is only one screen tall; this wrapper is as tall as the whole page and paints the navy behind it.
+          Real life: the wall is painted navy top to bottom, and the menu sign stays at eye level as you walk past. */}
+      <div className="hidden md:flex bg-brand-navy">
         <Sidebar shopName={tenant.name} />
       </div>
 

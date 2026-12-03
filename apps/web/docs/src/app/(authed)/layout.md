@@ -32,3 +32,6 @@ Nothing to call. Open a long page on a laptop and scroll: the blue reaches the b
 
 ## ADDED IN PRODUCTS PAGE STEP 2c (Week 30 Day 3)
 The layout now draws `<BackToTopButton />` once, after the page area, so every owner page with a long list gets a Top button (it appears only after scrolling far down). Guide: [BackToTopButton](../../components/shared/BackToTopButton.md). Nothing removed.
+
+## UPDATE (Week 30 Day 5, products page revamp, batch A)
+The `<div className="hidden md:flex">` that holds the Sidebar now also has `bg-brand-navy`. The Sidebar became sticky (one screen tall), so this wrapper, which is as tall as the whole page, paints the navy behind it and the colour still reaches the bottom of a long page. See the Sidebar guide. Nothing else changed.
