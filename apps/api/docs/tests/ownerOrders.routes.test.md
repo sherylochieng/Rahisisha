@@ -117,3 +117,12 @@ Test 14 builds a shop with six orders on purpose, so every number is known: one 
 ## IF YOU ONLY READ THIS PART
 
 29 tests prove the owner screen's API with two real shops. If 27, 28 or 29 fail, stop everything: one shop can see or change another's orders.
+
+## ADDED (Week 30 Day 4, follow-up: search by M-Pesa code)
+
+| Test | Real life: who is hurt if it fails |
+|---|---|
+| 9b. search finds an order by its exact M-Pesa code, in any letter case, but not by part of it | A customer quotes their code and the owner cannot find the order; or a half-typed code matches the wrong order. |
+| 27b. shop B cannot find shop A orders by M-Pesa code | Another shop could find your customer's payment by a code: a privacy and money-trust breach. Fix first. |
+
+If 27b fails, check that `payment_attempts` still has row-level security on and that the lookup runs through the signed-in shop's connection.

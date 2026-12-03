@@ -174,6 +174,15 @@ describe('the filtered list: GET /v1/orders', () => {
     expect(ids(await list(shop, `q=${encodeURIComponent(`#${ref.toUpperCase()}`)}`))).toContain(paid.orderId);
   });
 
+  // REAL LIFE: (follow-up) the customer quotes the M-Pesa code from their phone; the owner types it in any letter case, and only the exact code finds the order.
+  test('9b. search finds an order by its exact M-Pesa code, in any letter case, but not by part of it', async () => {
+    expect(paid.receipt).toBeTruthy();
+    expect(ids(await list(shop, `q=${paid.receipt}`))).toEqual([paid.orderId]);
+    expect(ids(await list(shop, `q=${paid.receipt.toLowerCase()}`))).toEqual([paid.orderId]);
+    expect(ids(await list(shop, `q=${encodeURIComponent(` ${paid.receipt} `)}`))).toEqual([paid.orderId]);
+    expect(ids(await list(shop, `q=${paid.receipt.slice(0, 7)}`))).toEqual([]);
+  });
+
   // REAL LIFE: typing "%" must find nothing special; it must not turn into "match everything".
   test('10. a % in the search does not match everything', async () => {
     const res = await list(shop, `q=${encodeURIComponent('%')}`);
@@ -382,6 +391,13 @@ describe('shop isolation: shop B can never see or change shop A', () => {
     expect(ids(await list(B, 'q=Secretiva'))).toEqual([]);
     expect(ids(await list(B, `q=${a.customerPhone}`))).toEqual([]);
     expect(ids(await list(B, `q=${a.orderId.replace(/-/g, '').slice(0, 8)}`))).toEqual([]);
+  });
+
+  // REAL LIFE: (follow-up) shop B typing a code that belongs to shop A must find nothing: a code is private to the shop that was paid.
+  test('27b. shop B cannot find shop A orders by M-Pesa code', async () => {
+    const a = await makeOrder(A.tenantId, { status: 'paid', name: 'Quentin Aphiwe' });
+    expect(ids(await list(A, `q=${a.receipt}`))).toContain(a.orderId);
+    expect(ids(await list(B, `q=${a.receipt}`))).toEqual([]);
   });
 
   // REAL LIFE: the overview numbers belong to one shop only.
