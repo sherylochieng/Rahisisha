@@ -92,3 +92,9 @@ The page now draws the approved mockup in the project theme: the shop link bar (
 **Moved or replaced (nothing lost):** `PAGE_SIZE` and the cursor check moved to productsView; the coloured status tag became the Visible to buyers switch; the inline row and stock lines became ProductRow and `rowView`.
 **Not built:** sorting (Newest / Low stock first / A-Z) needs an API change because the API pages by id.
 **If something looks wrong:** pills show no numbers = `/products/summary` failed; share buttons grey on a visible product = `ROOT_DOMAIN` or the shop word; a filter does nothing = the word is not one of the lists in productsView.
+
+## UPDATE (Week 30 Day 5, products page revamp, batch A)
+**What the page does now (nothing removed):** under the shop link bar it draws [ProductsOverviewCards](../components/owner/ProductsOverviewCards.md) (four cards from the same counts as the pills; only when the shop has products). The search, pills and aisle signs are in one **pinned** block (`sticky top-0 z-20`, page background colour, a thin line under it), so they stay in view while the products scroll. The search is the Explore shops look and now receives the categories for its dropdown (`categories={aisleButtons}`); `CategoryPills` gets `spacing="mb-0"`. Each product gets `number={index + 1}`.
+**Why each pinned class:** `sticky top-0` pins it; `z-20` keeps it above the cards; `bg-gray-50` matches the page so cards do not show through; `-mx-4 px-4 sm:-mx-8 sm:px-8` cancels and re-adds the page padding so the bar spans the full width; `border-b` marks its edge; `space-y-3` (was 6) keeps it short.
+**Not pinned on purpose:** the overview cards (too tall on a phone) and the "Needs your attention" box.
+**If something looks wrong:** the bar does not stick = a parent got `overflow: hidden/auto` (sticky stops working inside those); the products show through behind the bar = `bg-gray-50` was removed; clicking a pill lands too high = `scroll-mt-4` on the anchor.

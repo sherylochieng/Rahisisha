@@ -60,6 +60,14 @@
 //
 // HOW TO USE:
 // - Open /products while logged in. The (authed) layout runs the login check
+//
+// UPDATE (Week 30 Day 5, products page revamp, batch A): nothing was removed, these were added or adjusted.
+//   1. Four overview cards under the shop link bar (components/owner/ProductsOverviewCards.js, rules in lib/productsOverview.js).
+//   2. The search, pills and aisle signs are PINNED (sticky top-0) so they stay in view while the products scroll.
+//   3. The search is the Explore shops look and gets the categories for its dropdown (ProductsToolbar, categories prop).
+//   4. Each product card gets a number (index + 1 on this page) and may get a warning strip (lib/productAttention.js).
+//   Adjusted: the pinned wrapper space-y-6 became space-y-3 so the pinned bar stays short.
+//   Real life: you scroll through 20 products with the search always at the top, and the problem products wear coloured bands.
 // =============================================================================
 
 import Link from 'next/link';
@@ -83,6 +91,7 @@ import ShopLinkBar from '../../../components/owner/ShopLinkBar';
 import AttentionBox from '../../../components/owner/AttentionBox';
 import ProductsToolbar from '../../../components/owner/ProductsToolbar';
 import ProductRow from '../../../components/owner/ProductRow';
+import ProductsOverviewCards from '../../../components/owner/ProductsOverviewCards';
 
 // searchParams is a Promise in this version of Next.js
 export default async function ProductsPage({ searchParams }) {
@@ -133,20 +142,30 @@ export default async function ProductsPage({ searchParams }) {
       {/* (2b) THE SHOP LINK: copy it or send it on WhatsApp. Hidden when the address is unknown. */}
       <ShopLinkBar url={shopUrl} shopName={tenant.name} />
 
+      {/* (Week 30 Day 5, batch A) THE OVERVIEW CARDS: All products, Running low, Sold out, Not counted. Each is a link
+          to that list; the lit one links back to All. Only when the shop has products. They scroll away with the page
+          (they are tall); the search and pills below are the pinned part. */}
+      {counts.all > 0 && <ProductsOverviewCards counts={counts} params={params} />}
+
       {/* (2b) WHAT NEEDS YOU: sold out, low, never counted, hidden. Draws nothing when all is well. */}
       <AttentionBox counts={counts} />
 
       {/* (2c) THE LANDING SPOT. Clicking a pill, an aisle or an attention button lands here (the address ends
           in #products-filters), so the pills and the search stay visible with the products just below.
           scroll-mt-4 leaves a little air above it. Next page / Back to first page still go to the top. */}
-      <div id={FILTERS_ANCHOR} className="scroll-mt-4 space-y-6">
+      {/* (Week 30 Day 5, batch A) PINNED: sticky top-0 keeps the search, the pills and the aisle signs in view while the
+          products scroll underneath. z-20 keeps it above the product cards; bg-gray-50 matches the page so cards do not show
+          through; -mx and px cancel and re-add the page padding so the bar spans the full width; a thin line under it
+          marks the edge. space-y-3 (was 6) keeps the pinned bar short. */}
+      <div id={FILTERS_ANCHOR} className="sticky top-0 z-20 -mx-4 scroll-mt-4 space-y-3 border-b border-gray-200 bg-gray-50 px-4 py-3 sm:-mx-8 sm:px-8">
         {/* (2b) THE FILTERS AND SEARCH. Only when the shop has products at all. */}
-        {counts.all > 0 && <ProductsToolbar pills={pillsFor(counts, params)} params={params} />}
+        {counts.all > 0 && <ProductsToolbar pills={pillsFor(counts, params)} params={params} categories={aisleButtons} />}
 
         {/* (Batch 4a-3) THE AISLE SIGNS: All, Food and groceries, Shoes, No category */}
         <CategoryPills
           categories={aisleButtons}
           active={category}
+          spacing="mb-0"
           hrefFor={(c) => anchorHref(productsHref({ ...keep, category: c }))}
         />
       </div>
@@ -159,13 +178,14 @@ export default async function ProductsPage({ searchParams }) {
           {/* STEP 3b: the list. Each product is its own card (ProductRow) with a gap between cards,
               so one product is easy to tell from the next. */}
           <ul className="space-y-4">
-            {products.map((product) => (
+            {products.map((product, index) => (
               <ProductRow
                 key={product.id}
                 product={product}
                 shopUrl={shopUrl}
                 shopName={tenant.name}
                 slug={tenant.slug}
+                number={index + 1}
               />
             ))}
           </ul>
