@@ -24,9 +24,10 @@ import { prettyNumber, telHref, whatsappHref } from '../../lib/shopContacts';
 
 // (Delivery tracker) heading: optional own title, e.g. 'Contact Amina's Boutique to arrange delivery'. Without it the title is unchanged.
 // (Orders page) note: optional sentence under the heading, e.g. 'To follow up on your order, contact the shop below.'
-export default function ShopContactCard({ contacts, shopName = 'the shop', heading, note }) {
+// (Week 30 Day 4) message: optional ready-typed WhatsApp text, e.g. the order number, items and M-Pesa code. Without it the old hello line is used.
+export default function ShopContactCard({ contacts, shopName = 'the shop', heading, note, message }) {
   if (!contacts) return null;
-  const wa = whatsappHref(contacts.whatsappNumber, `Hello ${shopName}, I have just paid for my order.`);
+  const wa = whatsappHref(contacts.whatsappNumber, message || `Hello ${shopName}, I have just paid for my order.`);
   const tel = telHref(contacts.callNumber);
 
   return (

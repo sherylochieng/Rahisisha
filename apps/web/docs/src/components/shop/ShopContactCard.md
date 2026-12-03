@@ -107,3 +107,7 @@ Example: `<ShopContactCard contacts={c} shopName="Amina" heading="Contact Amina 
 ## ADDED (Orders page)
 
 New optional prop `note`: a sentence under the heading. Example: `<ShopContactCard contacts={c} shopName="Amina" heading="Questions about this order?" note="To follow up on your order, contact Amina using the buttons below." />`. Without it nothing changes.
+
+## ADDED (Week 30 Day 4, ready-typed message)
+
+New optional prop `message`. When given, the WhatsApp button opens with that text; when not, it opens with the old line "Hello {shop}, I have just paid for my order." The My orders card passes `shopperMessage(...)` so the message carries the order number, items, amount and M-Pesa code. See [myOrderInfo.md](../../lib/myOrderInfo.md).
