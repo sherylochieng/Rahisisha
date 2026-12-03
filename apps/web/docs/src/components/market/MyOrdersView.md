@@ -142,3 +142,14 @@ A card in the "Waiting for M-Pesa" state now shows the sentence "If you already 
 `Row` now asks `isUnconfirmed(row, new Date())`. When true (a waiting order at least 5 minutes old): the pill reads "Could not confirm" (orange, a new `LOOK.unconfirmed`), the card shows `UnconfirmedPaymentNote` (the calm message and the shop's contacts), and the button reads "Check my payment again". Younger waiting cards, and paid and failed cards, are unchanged.
 
 **Nothing important removed:** only additions.
+
+
+## ADDED (Week 30 Day 4, item names, order number, message and search)
+
+The card design is unchanged. Added only:
+- a line with the item names (`row.itemsText`), shown instead of the "1 item" count when the phone has the names (older orders keep the count);
+- [OrderNumberStrip](OrderNumberStrip.md): "Order A41F2C" with a Copy button, under the amount line;
+- on a paid card, the WhatsApp button opens with the ready-typed message (`message={shopperMessage({ row, name: loadCustomer().name })}`);
+- [MyOrdersSearch](MyOrdersSearch.md) above the orders, only when there are 5 or more. It filters the rows on the phone with `searchRows`; a search with no match shows "No orders match."
+
+No new hook was needed: the search text is one `useState` in this component and the filtering is a pure function in [myOrderInfo.md](../../lib/myOrderInfo.md).

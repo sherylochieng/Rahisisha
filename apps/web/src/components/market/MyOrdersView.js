@@ -63,6 +63,7 @@
 // =============================================================================
 
 import Link from 'next/link';
+import { useState } from 'react';
 
 import { useMyOrders } from '../../hooks/useMyOrders';
 import ShopContactCard from '../shop/ShopContactCard';
@@ -78,6 +79,11 @@ import WaitingPaymentCheck from './WaitingPaymentCheck';
 import UnconfirmedPaymentNote from './UnconfirmedPaymentNote';
 import { isUnconfirmed } from '../../lib/unconfirmedPayment';
 import { formatKes } from '../../lib/format';
+// (Week 30 Day 4) item names, the order number with Copy, the ready-typed WhatsApp message and the search
+import { searchRows, shopperMessage, showSearch } from '../../lib/myOrderInfo';
+import { loadCustomer } from '../../lib/cart';
+import OrderNumberStrip from './OrderNumberStrip';
+import MyOrdersSearch from './MyOrdersSearch';
 
 // How each state looks: the words and the colours (a small pill beside the shop name).
 const LOOK = {
@@ -108,9 +114,13 @@ function Row({ row, onAddDetails }) {
           <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${look.pill}`}>{look.label}</span>
         )}
       </div>
+      {/* (Week 30 Day 4) what was bought, in words, when the phone has the names. Older orders keep the count below. */}
+      {row.itemsText && <p className="mt-1 text-sm text-brand-navy">{row.itemsText}</p>}
       <p className="mt-1 text-sm text-slate-600">
-        {row.itemCount > 0 ? `${row.itemCount} ${row.itemCount === 1 ? 'item' : 'items'} · ` : ''}{kesWords(row.totalCents)} · {agoWords(row.whenIso)}
+        {!row.itemsText && row.itemCount > 0 ? `${row.itemCount} ${row.itemCount === 1 ? 'item' : 'items'} · ` : ''}{kesWords(row.totalCents)} · {agoWords(row.whenIso)}
       </p>
+      {/* (Week 30 Day 4) the order number with a Copy button: what the shopper quotes to the shop */}
+      <OrderNumberStrip orderId={row.orderId} />
 
       {row.state === 'waiting' && (
         <>
@@ -157,6 +167,8 @@ function Row({ row, onAddDetails }) {
             shopName={row.shopName || row.slug}
             heading="Questions about this order?"
             note={`To follow up on your order or ask about delivery, contact ${row.shopName || row.slug} using the buttons below.`}
+            // (Week 30 Day 4) the WhatsApp button opens with the order number, items, amount and M-Pesa code already typed
+            message={shopperMessage({ row, name: loadCustomer().name })}
           />
         </>
       )}
@@ -166,6 +178,8 @@ function Row({ row, onAddDetails }) {
 
 export default function MyOrdersView() {
   const { ready, rows, waitingCount, checking, refresh } = useMyOrders();
+  // (Week 30 Day 4) the search text; the rows are filtered on the phone, no network
+  const [search, setSearch] = useState('');
 
   if (!ready) return <p className="py-10 text-center text-sm text-slate-500">Looking for your orders…</p>;
 
@@ -191,8 +205,14 @@ export default function MyOrdersView() {
           <button type="button" onClick={refresh} disabled={checking} className="text-orange-700 hover:underline disabled:opacity-50">Check now</button>
         </p>
       )}
+      {/* (Week 30 Day 4) the search box, only when there are 5 or more orders */}
+      {showSearch(rows) && <MyOrdersSearch value={search} onChange={setSearch} />}
       {/* (Shared board) filters, sections, cards, tracker and the delivery pop-up; the single shop's orders tab uses the same board */}
-      <OrdersBoard rows={rows} Card={Row} />
+      {searchRows(rows, search).length === 0 ? (
+        <p className="py-8 text-center text-sm text-slate-600">No orders match. Try the shop, the item, the order number or the M-Pesa code.</p>
+      ) : (
+        <OrdersBoard rows={searchRows(rows, search)} Card={Row} />
+      )}
     </div>
   );
 }
