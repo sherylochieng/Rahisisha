@@ -105,6 +105,8 @@ import PaymentStatus from './PaymentStatus';
 import { cartCount, cartTotalCents } from '../../lib/cart';
 // (Week 30 Day 3, My orders) basketKeyOf is the one shared way to describe a basket; recordWaitingOrder keeps the order findable.
 import { announceWaitingChanged, basketKeyOf, recordWaitingOrder } from '../../lib/myOrders';
+// (Week 30 Day 4) the item names kept with the waiting order, so My orders can say what was bought
+import { itemsLabel } from '../../lib/myOrderInfo';
 import { shopNameFor } from '../../lib/baskets';
 
 // ── THE TAB'S MEMORY (sessionStorage) ────────────────────────────────────────
@@ -230,6 +232,7 @@ export default function CheckoutFlow({ slug }) {
         shopName: shopNameFor(store, slug),
         totalCents: cartTotalCents(items),
         itemCount: cartCount(items),
+        itemsText: itemsLabel(items),
         basketKey: basketKey(items),
       }, new Date());
       announceWaitingChanged();

@@ -121,3 +121,7 @@ onChangeDetails     = "use another number": tear the slip up, start a fresh one.
 **Nothing removed:** the existing comments, the sessionStorage record and the resume rules are untouched.
 
 **If something goes wrong:** a waiting order missing from My orders means the line was not written: check that `handleStarted` ran (the form said the request was sent) and that storage is not blocked.
+
+## ADDED (Week 30 Day 4, item names on the card)
+
+When the payment starts, `handleStarted` now also writes `itemsText: itemsLabel(items)` on the waiting order (for example `ankara top × 1`), so the My orders card can say what was bought. If anything fails the payment is unaffected. See [myOrderInfo.md](../../lib/myOrderInfo.md).
