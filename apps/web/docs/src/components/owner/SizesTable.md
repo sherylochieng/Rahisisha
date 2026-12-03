@@ -68,3 +68,28 @@ Two layouts from one grid via CSS means slightly dense class strings; chosen ove
 - Tapping "Different choices" shows no rows: correct, nothing is ticked yet (no blank row on purpose).
 
 **Piece by piece (added):** `chooseKind(want)` = the two big boxes of step 1; `builder` = the ticks for the tap screen, or `null` = use the old table; `switchTo` (from the hook) = false means "use the old switch".
+
+---
+
+## UPDATE (Week 30 Day 5, Product form revamp): first question starts unanswered (logic unchanged)
+
+**RELATED FILES (added):** [SizeNudge.js](../../../../src/components/owner/SizeNudge.js) · [stockNudge.js](../../../../src/lib/stockNudge.js) · [ProductForm.js](../../../../src/components/owner/ProductForm.js)
+
+The four questions, the tap screen (OptionsBuilder), the typed table and every rule in `lib/sizesTable.js` are **unchanged**. Added, all optional with safe defaults: `answered` (default true; while false neither big card is highlighted and nothing below shows), `onAnswer`, `answerError`, `nudgeOpen`, `onNudgeYes`. `chooseKind` now first calls `onAnswer()`, so tapping either box counts as answering Question 1. The orange guide box became one short peach line, and a small note under "Items in stock" says leaving it empty means no Sold out and no low-stock warnings.
+
+**When something goes wrong:** the stock card is empty after the two boxes: `answered` is false; tap a box. The sizes question never appears: see `stockNudge.md`. An older screen hides its stock card: it must not pass `answered={false}`; the default is true.
+
+
+---
+
+## UPDATE (Week 30 Day 5, batch 2): the one first question
+
+For products that use the tap screen (`builder !== null`), SizesTable now shows ONE question: "What do buyers choose from? Tap all that fit." with boxes Size or amount, Colour, Pattern, Something else, and an exclusive "Only one kind" box.
+- A kind tap calls `tapKind(kind)`, which calls `onAnswer()` then `tapKindCard` ([optionsBuilder.js](../../../../src/lib/optionsBuilder.js)).
+- "Only one kind" calls `chooseKind(false)` (clears the others).
+- The size reminder's "No, add sizes" calls `addSizes()` (taps the Size box).
+- Old products that need the typed table (`builder === null`) still see the old two big boxes.
+- `<OptionsBuilder merged />` hides its own picker.
+Nothing was removed; the old block is wrapped in `builder === null`.
+
+When something goes wrong: boxes all look unticked on a new product, this is correct until the owner answers (`answered`). Look at `on={answered && ...}`.

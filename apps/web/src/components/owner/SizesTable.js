@@ -97,7 +97,22 @@
 
 'use client';
 
+// =============================================================================
+// UPDATED (Week 30 Day 5, Product form revamp): THE LOGIC IS UNCHANGED, ONLY THE FIRST QUESTION AND THE LOOK
+//   RELATED FILES (added): lib/stockNudge.js (when to ask the sizes question), SizeNudge.js (the question box),
+//   ProductForm.js (passes the new props), optionParts.js (restyled step titles and choice cards).
+//   WHAT CHANGED (all additive, the four questions, the tap screen and the typed table work exactly as before):
+//   1. New prop `answered` (default true): while false, NEITHER big card is highlighted and nothing below them shows, so the
+//      owner must tap one before she can go on. `onAnswer` tells the form she has answered.
+//   2. New props `answerError`, `nudgeOpen`, `onNudgeYes`: the error under the two cards and the "Is this one really just
+//      one thing?" box (SizeNudge) shown for fashion products answered "One kind only".
+//   3. The orange guide box is now one short peach line (same meaning).
+//   4. A small note under "Items in stock": leaving it empty means no Sold out and no low-stock warnings.
+//   DANGER: `answered` must stay true by default or every existing caller would hide its stock card.
+// =============================================================================
 import { FieldError, inputClass } from '../shared/formParts';
+import SizeNudge from './SizeNudge';
+import { MERGED_CARDS, ONE_KIND_CARD, tapKindCard } from '../../lib/optionsBuilder';
 import OptionsBuilder from './OptionsBuilder';
 import { useOptionsBuilder } from '../../hooks/useOptionsBuilder';
 import { ChoiceCard, StatusChip, StepTitle } from './optionParts';
@@ -141,7 +156,19 @@ function Cell({ id, labelText, value, onChange, disabled, error, placeholder, in
   );
 }
 
-export default function SizesTable({ sizes, onChange, errors = { rows: {} }, productPrice = '', disabled = false }) {
+export default function SizesTable({
+  sizes,
+  onChange,
+  errors = { rows: {} },
+  productPrice = '',
+  disabled = false,
+  // (Day 5) First-question controls. Defaults keep every older caller working exactly as before.
+  answered = true,
+  onAnswer,
+  answerError = '',
+  nudgeOpen = false,
+  onNudgeYes,
+}) {
   const rowErrors = errors.rows ?? {};
   const name1 = sizes.option1Name.trim() || 'Choice';
   const name2 = sizes.option2Name.trim();     // '' = no second choice
@@ -167,6 +194,8 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, pro
   // - Turning choices OFF: only the flag changes, so the rows come back when she turns them on again.
   // - The old typed table (builder is null) keeps its original behaviour through toggle().
   function chooseKind(want) {
+    // (Day 5) Any tap on one of the two boxes counts as answering Question 1, even if it is the box already on.
+    if (onAnswer) onAnswer();
     if (want === sizes.hasOptions) return;
     if (!switchTo(want)) toggle();     // the hook says false for an old product: use the old switch
   }
@@ -189,18 +218,63 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, pro
   // (Batch 4c-4) The ticks for the tap screen, or null when this product must use the old typed table.
   const { builder, switchTo } = useOptionsBuilder(sizes, onChange);
 
+  // (Day 5) ONE FIRST QUESTION for products that use the tap screen. A tap on a kind box switches the choices on with
+  // that kind (or switches the kind on or off); "Only one kind" is the old "One kind only" box. All the rules are in
+  // lib/optionsBuilder.js (tapKindCard / switchOptions), tested in tests/optionsBuilderMerged.test.mjs.
+  function tapKind(kind) {
+    if (onAnswer) onAnswer();
+    const next = tapKindCard(sizes, kind);
+    if (next !== null) onChange(next);
+  }
+  // "No, add sizes" in the sizes question: tap the Size box.
+  function addSizes() {
+    const next = tapKindCard(sizes, 'size');
+    if (next !== null) { if (onAnswer) onAnswer(); onChange(next); } else chooseKind(true);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {/* (Batch 4c-4) THE ORANGE GUIDE BOX: tells her what this card is for, in one breath. */}
-      <div className="rounded-xl bg-brand-orange p-4 text-gray-900">
-        <p className="text-xl font-extrabold">Add your stock here</p>
-        <p className="mt-1 text-sm font-semibold leading-relaxed">
-          Tell us how many you have and we do the counting. Buyers see &quot;Only 2 left&quot; or &quot;Sold out&quot;,
-          and you always know what to restock.
+      {/* (Day 5) The orange box became one short peach line, same meaning, calmer look. */}
+      <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-orange-950">
+        <p>
+          <strong>Add stock:</strong> tell us how many you have and we do the counting. This decides whether buyers see{' '}
+          <strong>Add to cart</strong> or <strong>Choose size</strong>, and they see &quot;Only 2 left&quot; or &quot;Sold out&quot;.
         </p>
       </div>
 
-      {/* (Batch 4c-4) STEP 1: HOW DO YOU SELL THIS PRODUCT? Two big boxes replace the small on/off switch. */}
+      {/* (Day 5) THE ONE FIRST QUESTION (modern products). Tap everything that fits, or "Only one kind". */}
+      {builder !== null && (
+        <div className="flex flex-col gap-3">
+          <StepTitle n={1}>What do buyers choose from?</StepTitle>
+          <p className="text-sm text-gray-700">Tap all that fit.</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {MERGED_CARDS.map(([kind, title, example]) => (
+              <ChoiceCard
+                key={kind}
+                on={answered && on && builder.use[kind]}
+                disabled={disabled}
+                title={title}
+                example={example}
+                onClick={() => tapKind(kind)}
+              />
+            ))}
+            <div className="sm:col-span-2 lg:col-span-4">
+              <ChoiceCard
+                on={answered && !on}
+                disabled={disabled}
+                title={ONE_KIND_CARD.title}
+                example={ONE_KIND_CARD.example}
+                onClick={() => chooseKind(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* (Batch 4c-4) STEP 1: HOW DO YOU SELL THIS PRODUCT? Two big boxes replace the small on/off switch.
+          (Day 5) Now only for an OLD product that must use the typed table (builder === null). */}
+      {builder === null && (
       <div className="flex flex-col gap-3">
         <StepTitle n={1}>How do you sell this product?</StepTitle>
         <p className="text-sm text-gray-700"><strong>Tap ONE of the two boxes.</strong> Pick the one that sounds like this product.</p>
@@ -212,7 +286,7 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, pro
             <ChoiceCard
               key={title}
               tagged
-              on={on === want}
+              on={answered && on === want}
               disabled={disabled}
               title={title}
               text={text}
@@ -222,10 +296,15 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, pro
           ))}
         </div>
       </div>
+      )}
 
-      {on && builder !== null ? (
+      {/* (Day 5) The error and the sizes question sit right under the two big cards. */}
+      {answerError && <FieldError id="stock-answer-error" message={answerError} />}
+      {nudgeOpen && <SizeNudge onYes={onNudgeYes} onNo={addSizes} />}
+
+      {!answered ? null : on && builder !== null ? (
         // (Batch 4c-4) THE TAP SCREEN: steps 2 and on. All its rules are in lib/optionsBuilder.js.
-        <OptionsBuilder sizes={sizes} onChange={onChange} errors={errors} productPrice={productPrice} disabled={disabled} />
+        <OptionsBuilder sizes={sizes} onChange={onChange} errors={errors} productPrice={productPrice} disabled={disabled} merged />
       ) : on ? (
         // THE OLD TYPED TABLE: kept for older products whose column names cannot be shown as taps.
         <div className="flex flex-col gap-4">
@@ -407,6 +486,11 @@ export default function SizesTable({ sizes, onChange, errors = { rows: {} }, pro
           <p className="max-w-md text-sm leading-relaxed text-gray-600">
             Nothing to choose, so one number is enough. For example a tote bag, a bottle of oil or a
             bag of cereal. Leave it empty if you do not want to count this product.
+          </p>
+          {/* (Day 5) The honest cost of "I will count later". */}
+          <p className="basis-full text-sm text-gray-600">
+            Not counting yet? You can leave it empty and count later. Until then buyers will not see Sold out and you will
+            get no low-stock warnings.
           </p>
         </div>
       )}
