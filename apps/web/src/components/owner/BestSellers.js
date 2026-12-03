@@ -22,7 +22,9 @@
  *   sales are unpaid (they do not count) or fall outside the chosen period.
  */
 
-import { kes } from '../../lib/salesView';
+import Link from 'next/link';
+// (Week 30 Day 5) bestSellerHref = where a tap goes: the Products list searched for that product's name
+import { kes, bestSellerHref } from '../../lib/salesView';
 
 export default function BestSellers({ items = [], showMoney = false, emptyText = 'Nothing sold in this period yet.' }) {
   if (items.length === 0) {
@@ -32,15 +34,22 @@ export default function BestSellers({ items = [], showMoney = false, emptyText =
   return (
     <ol className="divide-y divide-gray-100">
       {items.map((item, index) => (
-        <li key={item.name} className="flex items-center gap-3 py-2 text-sm">
-          {/* The peach number circle, as on the Orders and Products pages. */}
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700">
-            {index + 1}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-brand-navy">{item.name}</span>
-          <span className="shrink-0 font-semibold text-brand-navy">
-            {item.sold} sold{showMoney ? ` · ${kes(item.salesCents)}` : ''}
-          </span>
+        <li key={item.name}>
+          {/* (Week 30 Day 5) The whole row is now a link to that product in the Products list, with a faint grey hover.
+              Before: <li className="flex items-center gap-3 py-2 text-sm"> with no link. */}
+          <Link
+            href={bestSellerHref(item.name)}
+            className="flex items-center gap-3 rounded-lg px-1.5 py-2 text-sm transition hover:bg-gray-50"
+          >
+            {/* The peach number circle, as on the Orders and Products pages. */}
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700">
+              {index + 1}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-brand-navy">{item.name}</span>
+            <span className="shrink-0 font-semibold text-brand-navy">
+              {item.sold} sold{showMoney ? ` · ${kes(item.salesCents)}` : ''}
+            </span>
+          </Link>
         </li>
       ))}
     </ol>

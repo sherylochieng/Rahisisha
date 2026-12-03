@@ -39,3 +39,6 @@ Always empty: the API sent no `bestSellers` (page defaults to `[]`). Money missi
 
 ## IF YOU ONLY READ THIS PART
 Draws a ranked list; the API decides the order.
+
+## UPDATE (Week 30 Day 5)
+Each row is now a link (bestSellerHref in salesView.js) to the Products list searched for that product's name, with a faint grey hover. Best sellers are counted by the name saved on the order, not by a product id, so a product renamed or deleted since the sale may show an empty search. The numbers, order and look are unchanged.
