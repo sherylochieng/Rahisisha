@@ -128,6 +128,8 @@ import { useCart } from './CartProvider';
 import NextToPay from './NextToPay';
 import { shopNameFor } from '../../lib/baskets';
 import { announcePaidOrdersChanged, markDeliverySaved, recordPaidOrder } from '../../lib/paidOrders';
+// (Week 30 Day 4) the item names kept with the paid order, so My orders can say what was bought
+import { itemsLabel } from '../../lib/myOrderInfo';
 // (Delivery pop-up) remember the last delivery place on this phone
 import { saveLastPlace } from '../../lib/deliveryPlace';
 // (Shop profile) after paying, how to reach the shop
@@ -343,6 +345,7 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
           shopName: shopNameFor(store, slug),
           totalCents: order.totalCents,
           itemCount: (order.items || []).reduce((n, l) => n + (l.quantity || 0), 0),
+          itemsText: itemsLabel(order.items),
           receipt: order.payment?.receipt || '',
           // (Shop profile) the shop's contacts, sent by the API only once this order is paid
           contacts: order.shopContacts || undefined,

@@ -220,3 +220,8 @@ In `WaitingView`, when `waitStage(waitedSec)` is `expired` (75 seconds), `stuck`
 **When something goes wrong:** the screen still shows the spinner past 75 seconds means `waitedSec` is not advancing (a stuck clock): see the waiting-clock effect.
 
 **Nothing important removed:** the earlier blocks were wrapped in conditions, not deleted.
+
+
+## ADDED (Week 30 Day 4, item names on the card)
+
+When the payment is confirmed, the paid receipt line now also gets `itemsText: itemsLabel(order.items)` from the shop's own answer (name and quantity of every line). See [myOrderInfo.md](../../lib/myOrderInfo.md).
