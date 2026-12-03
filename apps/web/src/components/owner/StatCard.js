@@ -34,7 +34,8 @@ const HINT_COLOURS = { up: 'text-green-700 font-semibold', down: 'text-red-700 f
 // TONES: the card background. 'attention' = soft orange (something needs you).
 const TONES = {
   plain: 'border-gray-100 bg-white',
-  attention: 'border-orange-200 bg-orange-50',
+  // (Week 30 Day 5) attention now has a thin orange outline (was border-orange-200) so the cards that need you stand out
+  attention: 'border-brand-orange bg-orange-50',
 };
 
 export default function StatCard({ label, value, note = '', hint = '', hintTone = 'flat', tone = 'plain', href = null }) {

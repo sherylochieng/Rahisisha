@@ -43,3 +43,9 @@ Card not clickable: `href` missing. Hint not coloured: `hintTone` is not `up`/`d
 
 ## IF YOU ONLY READ THIS PART
 One card, used everywhere. Give it words, it draws them.
+
+## UPDATE (Week 30 Day 5)
+The attention tone now has a thin orange outline (border-brand-orange) instead of the faint peach one, so cards that need you (Orders waiting, Messages) stand out. Nothing else changed.
+
+## UPDATE (Week 30 Day 5)
+The attention tone now has a thin orange outline (border-brand-orange) instead of the faint peach one, so cards that need you (Orders waiting, Messages) stand out. Nothing else changed.
