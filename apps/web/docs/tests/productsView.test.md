@@ -85,3 +85,16 @@ Test 20 was changed: it now expects the new marketplace sentences (shop switch i
 |---|---|
 | 20b. a product without a photo is told to add one | An owner switches a product on and forgets the photo; the page must say the photo is the reason it is not shown. |
 | 20c. the switched-off words name the photo and the shop switch | An owner is told up front what a product needs, so nothing is a surprise later. |
+
+
+---
+
+## UPDATE (Week 30 Day 5): sort tests
+
+Four tests added; two old expectations now include `sort: null`.
+| Test read as a sentence | Who is hurt | Fix first |
+|---|---|---|
+| sort: newest is the default and is not written in the address | the address is cluttered or the box shows the wrong choice | `sortFromWord`, `sortValue` |
+| sort: oldest is kept and written as ?sort=oldest | the choice is lost on reload | `parseProductsParams`, `productsHref` |
+| sort: a word that is not allowed is ignored | an edited address breaks the page | `sortFromWord` |
+| sort: pills and paging keep the chosen order | tapping a pill resets the order | `pillHref`, `listQuery` |

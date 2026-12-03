@@ -61,7 +61,7 @@ import { productsHref } from '../src/lib/productsHref.js';
 import { shopQuery } from '../src/lib/shopParams.js';
 
 const ID = '3f2b8a0e-1c4d-4e5f-8a9b-0c1d2e3f4a5b';
-const none = { show: null, marketplace: null, stock: null, q: null, category: null, cursor: null };
+const none = { show: null, marketplace: null, stock: null, q: null, category: null, cursor: null, sort: null };
 
 // REAL LIFE: the page opens with a clean address; nothing may be invented.
 test('1. an empty address gives no filters at all', () => {
@@ -72,7 +72,7 @@ test('1. an empty address gives no filters at all', () => {
 // REAL LIFE: every pill the owner taps must come back as the same word when the page reloads.
 test('2. every allowed word is kept', () => {
   const p = parseProductsParams({ show: 'hidden', marketplace: 'yes', stock: 'low', q: 'blouse', category: 'shoes', cursor: ID });
-  assert.deepEqual(p, { show: 'hidden', marketplace: 'yes', stock: 'low', q: 'blouse', category: 'shoes', cursor: ID });
+  assert.deepEqual(p, { show: 'hidden', marketplace: 'yes', stock: 'low', q: 'blouse', category: 'shoes', cursor: ID, sort: null });
 });
 
 // REAL LIFE: someone edits the address by hand or follows an old link; the page must not break.
@@ -278,4 +278,39 @@ test('24. anchorHref puts the filters anchor on the end of an address', () => {
 // REAL LIFE: the "All" pill has no query at all and must still land at the filters.
 test('25. anchorHref works on an address with no query', () => {
   assert.equal(anchorHref('/products'), '/products#products-filters');
+});
+
+// ---------------------------------------------------------------------------
+// (Day 5) THE ORDER OF THE LIST: Newest first / Oldest first
+// ---------------------------------------------------------------------------
+import { sortValue, sortFromWord, SORT_CHOICES } from '../src/lib/productsView.js';
+
+// REAL LIFE: the page opens with no order chosen; the owner must see "Newest first", with nothing in the address.
+test('sort: newest is the default and is not written in the address', () => {
+  assert.equal(parseProductsParams({}).sort, null);
+  assert.equal(parseProductsParams({ sort: 'newest' }).sort, null);
+  assert.equal(sortValue({ sort: null }), 'newest');
+  assert.equal(productsHref({ sort: sortFromWord('newest') }), '/products');
+});
+
+// REAL LIFE: the owner picks Oldest first; reload and bookmarks must keep it.
+test('sort: oldest is kept and written as ?sort=oldest', () => {
+  assert.equal(parseProductsParams({ sort: 'oldest' }).sort, 'oldest');
+  assert.equal(sortValue({ sort: 'oldest' }), 'oldest');
+  assert.equal(productsHref({ sort: 'oldest' }), '/products?sort=oldest');
+  assert.deepEqual(SORT_CHOICES.map((c) => c.value), ['newest', 'oldest']);
+});
+
+// REAL LIFE: an edited address (?sort=cheapest or two sort words) must not break the page.
+test('sort: a word that is not allowed is ignored', () => {
+  assert.equal(parseProductsParams({ sort: 'cheapest' }).sort, null);
+  assert.equal(parseProductsParams({ sort: ['oldest', 'newest'] }).sort, null);
+});
+
+// REAL LIFE: tapping a pill (Low stock) must not throw away the order the owner chose.
+test('sort: pills and paging keep the chosen order', () => {
+  const params = parseProductsParams({ sort: 'oldest' });
+  const low = pillsFor({ all: 5, low: 2 }, params).find((p) => p.key === 'low');
+  assert.ok(low.href.includes('sort=oldest'));
+  assert.ok(listQuery(params).includes('sort=oldest'));
 });
