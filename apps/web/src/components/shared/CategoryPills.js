@@ -40,6 +40,9 @@
 // HOW TO USE
 //   <CategoryPills slug={slug} categories={categories} active={category} />
 //
+//
+// UPDATE (Week 30 Day 5, batch A): a new optional prop `spacing` (default 'mb-5' = exactly as before). The owner's Products page
+//   passes 'mb-0' because it pins this row inside a sticky bar that has its own padding. The public shop page is unchanged.
 // ═══════════════════════════════════════════════════════════
 // EXPLAINED PIECE BY PIECE
 // ═══════════════════════════════════════════════════════════
@@ -76,12 +79,14 @@ function Pill({ href, isActive, children }) {
 // an address. The public shop does not pass it (it defaults to shopHref for `slug`);
 // the owner's Products page passes one that builds /products?category=... addresses.
 // Real life: the same aisle signs, pointing to the shop floor or to the stockroom.
-export default function CategoryPills({ slug, categories = [], active = null, hrefFor }) {
+// (Week 30 Day 5, batch A) `spacing` = the gap under the row. Default 'mb-5' = exactly as before (the shop page).
+//   The Products page passes 'mb-0' because it pins this row inside a sticky bar that has its own padding.
+export default function CategoryPills({ slug, categories = [], active = null, hrefFor, spacing = 'mb-5' }) {
   if (categories.length === 0) return null;
   const hrefOf = hrefFor || ((category) => shopHref(slug, { category }));
 
   return (
-    <nav aria-label="Shop by category" className="-mx-4 mb-5 overflow-x-auto px-4">
+    <nav aria-label="Shop by category" className={`-mx-4 ${spacing} overflow-x-auto px-4`}>
       <ul className="flex gap-2 whitespace-nowrap">
         <Pill href={hrefOf(null)} isActive={active === null}>
           All

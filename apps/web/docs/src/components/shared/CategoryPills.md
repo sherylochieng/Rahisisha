@@ -32,3 +32,6 @@ Show nothing when empty. Use shopHref for addresses. Mark the current button.
 ## ADDED IN BATCH 4a-3 (Week 30 Day 3): hrefFor
 
 A new optional prop `hrefFor(category|null)` decides where each button points. The public shop does not pass it (it still builds `/shop/<slug>?category=...`); the owner's Products page passes one that builds `/products?category=...`. One component, two places. Nothing removed.
+
+## UPDATE (Week 30 Day 5, batch A): `spacing` prop
+A new optional prop `spacing` (default `'mb-5'`, exactly as before) sets the space under the row. The owner's Products page passes `'mb-0'` because it pins the row inside a sticky bar that has its own padding. The public shop page passes nothing, so it looks the same. Nothing was removed.
