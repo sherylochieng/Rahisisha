@@ -84,3 +84,11 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 Two links, one active. Used by both bag pages so they always match.
+
+## ADDED (Week 30 Day 4, big rounded buttons)
+
+The two tabs were small underlined text links that were hard to notice. They are now two big rounded buttons in a two-column grid (`max-w-lg`), the same size and shape as the tabs on an individual shop page, in the marketplace colours:
+- the open tab: filled orange with white text (`bg-brand-orange text-white`);
+- the other tab: white with an orange outline and orange text (`bg-white text-orange-700`, light orange on hover).
+
+Only the look changed. The links, the `active` prop and `aria-current` work exactly as before. The mock-up also showed counts ("Baskets (1)"); they are not included, because showing them needs the basket and orders data loaded in this component. That can be added later with the existing hooks.

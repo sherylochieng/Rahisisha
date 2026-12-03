@@ -64,7 +64,8 @@ const TABS = [
 
 export default function BagTabs({ active }) {
   return (
-    <nav aria-label="Your bag" className="mb-3 flex gap-5 border-b border-slate-200">
+    // (Week 30 Day 4) was two small underlined text links that were easy to miss. Now two big rounded buttons: the open one filled orange, the other white with an orange outline (same size and shape as the tabs on a shop page).
+    <nav aria-label="Your bag" className="mb-4 grid max-w-lg grid-cols-2 gap-2">
       {TABS.map((t) => {
         const isActive = t.key === active;
         return (
@@ -72,7 +73,7 @@ export default function BagTabs({ active }) {
             key={t.key}
             href={t.href}
             aria-current={isActive ? 'page' : undefined}
-            className={`-mb-px border-b-2 pb-2 text-sm ${isActive ? 'border-brand-orange font-medium text-brand-navy' : 'border-transparent text-slate-500 hover:text-brand-navy'}`}
+            className={`flex h-11 items-center justify-center rounded-xl border-2 border-brand-orange text-base font-bold transition active:scale-95 ${isActive ? 'bg-brand-orange text-white' : 'bg-white text-orange-700 hover:bg-orange-50'}`}
           >
             {t.label}
           </Link>
