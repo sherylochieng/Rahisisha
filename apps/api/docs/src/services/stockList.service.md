@@ -72,3 +72,17 @@ Pharmacy: add an expiry column. Farm marketplace: kilos instead of items. Change
 
 ## 16. IF YOU ONLY READ THIS PART
 One query, then a pure function builds the list and the pill numbers. Test: `npm test -- stockList.service`.
+
+## UPDATE (Week 30 Day 5, Batch C1b: the Stock list, version 2)
+**What changed in `stockList.service.js`:** the list is now the whole shop, with sorting, categories and pages. The old lines above that say "products with no sizes are left out", "three pills" and "MAX_ITEMS = 200" describe version 1; this section replaces them.
+- **Not counted products are listed.** A product with no size rows gets `total: null` and `stockLabel: 'not_counted'` (null, not zero: "we do not know" is different from "none left"). Before, 14 of 17 products were hidden.
+- **Four pills:** `STOCK_FILTERS = ['all','low','out','uncounted']`. `counts` is now `{ all, low, out, notCounted }` and, like before, ignores the filter, the search and the category.
+- **Category choices:** `categories: [{ slug, name, count }]`, named categories A to Z and `{ slug: 'none', name: 'No category' }` last. Counts ignore filter, search and category.
+- **Filters in order:** pill, then category (`none`, a slug, or an unknown slug = empty), then search (name, SKU or category name, case-insensitive contains, `%` is plain text).
+- **Five sorts (`STOCK_SORTS`):** `lowest` (default: sold out, low, in stock by total, then not counted), `newest`, `oldest`, `name`, `added` (last stock added first, never-added last). Every sort ends with name then id.
+- **Pages:** `PAGE_SIZE = 20`. The answer is `{ counts, categories, items, page, pageSize, total, pages }`. A page past the end moves back to the last page; an empty list is page 1 of 1.
+- **Each item** now carries `sku`, `imageUrl`, `categorySlug`, `categoryName`, `createdAt`, `lastAddedAt` (the newest hand-added stock line), `status`, `variants`.
+- **The query** adds `LEFT JOIN categories`, a `LEFT JOIN` on sizes (so a product with none still returns one row) and a subquery for the last `import` line per product.
+**Real life:** the stock book now lists every item, with a tab for the ones nobody counted, and you can turn pages.
+**If something looks wrong:** a product missing = it is archived or deleted; Not counted is zero = someone used `total ?? 0` where `null` was meant; the last page is empty = the page clamp changed. Test: `npm test -- stockList.service` (14 tests).
+Nothing from version 1 was removed from the code's comments except the lines that became untrue; the old text above is kept for history.
