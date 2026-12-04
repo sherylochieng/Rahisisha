@@ -31,3 +31,23 @@
 
 ## IF YOU ONLY READ THIS PART
 All 11 test only pure functions; a failure always points to one function in stockView.js.
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The file now holds **18** tests (11 from Batch C1, 7 added). Tests 1 and 3 were adjusted because `parseStockParams` returns more fields and there are four pills now. New tests 12 to 18 cover: the sort list and default, parsing page, sort and category, `stockHref` leaving out defaults, the Not counted words, `inStockCount`, `stockNumberText` and `lastAddedText`, `initialOf` and `recentView`, and `checkCountQuantity`.
+How to use when one fails: read the name as a sentence; an owner seeing the wrong number or a link that loses her search is the real harm. Fix `stockView.js` first, then the page.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The file now holds **18** tests (11 from Batch C1, 7 added). Tests 1 and 3 were adjusted because `parseStockParams` returns more fields and there are four pills now. New tests 12 to 18 cover: the sort list and default, parsing page, sort and category, `stockHref` leaving out defaults, the Not counted words, `inStockCount`, `stockNumberText` and `lastAddedText`, `initialOf` and `recentView`, and `checkCountQuantity`.
+How to use when one fails: read the name as a sentence; an owner seeing the wrong number or a link that loses her search is the real harm. Fix `stockView.js` first, then the page.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The file now holds **19** tests (11 from Batch C1, 8 added). Tests 1 and 3 were adjusted because `parseStockParams` returns more fields and there are four pills now. New tests 12 to 18 cover: the sort list and default, parsing page, sort and category, `stockHref` leaving out defaults, the Not counted words, `inStockCount`, `stockNumberText` and `lastAddedText`, `initialOf` and `recentView`, and `checkCountQuantity`, and `recentSummary` (test 19: counts only today in Nairobi time, names the newest change).
+How to use when one fails: read the name as a sentence; an owner seeing the wrong number or a link that loses her search is the real harm. Fix `stockView.js` first, then the page.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The file now holds **19** tests (11 from Batch C1, 8 added). Tests 1 and 3 were adjusted because `parseStockParams` returns more fields and there are four pills now. New tests 12 to 18 cover: the sort list and default, parsing page, sort and category, `stockHref` leaving out defaults, the Not counted words, `inStockCount`, `stockNumberText` and `lastAddedText`, `initialOf` and `recentView`, and `checkCountQuantity`, and `recentSummary` (test 19: counts only today in Nairobi time, names the newest change).
+How to use when one fails: read the name as a sentence; an owner seeing the wrong number or a link that loses her search is the real harm. Fix `stockView.js` first, then the page.
+
