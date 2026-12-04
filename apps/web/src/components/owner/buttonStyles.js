@@ -105,6 +105,10 @@ export const BTN = {
   danger: `${SHAPE} border-red-200 bg-white text-red-600 hover:bg-red-50`,
   // The same size, greyed out and not clickable.
   off: `${SHAPE} ${OFF}`,
+  // (Week 30 Day 5, Batch C1b) Row buttons for the Stock list: ALL the same size (92 x 36 px, like the Orders buttons: rounded-xl), so a row of buttons lines up. compactDark (+ Add product) is content-wide and 40 px high.
+  compact: 'inline-flex h-9 w-[92px] items-center justify-center whitespace-nowrap rounded-xl border border-gray-300 bg-white text-[13px] font-medium text-gray-600 hover:bg-gray-50 active:scale-95',
+  compactPrimary: 'inline-flex h-9 w-[92px] items-center justify-center whitespace-nowrap rounded-xl border border-brand-orange bg-brand-orange text-[13px] font-medium text-white hover:opacity-90 active:scale-95',
+  compactDark: 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-brand-navy bg-brand-navy px-4 text-sm font-bold text-white hover:opacity-90 active:scale-95',
   // The smaller button inside the "Needs your attention" box: 130 x 32 px.
   small:
     'box-border inline-flex h-8 w-[130px] items-center justify-center whitespace-nowrap rounded-lg border border-brand-orange bg-white px-0 text-[13px] font-semibold text-brand-orange-dark hover:bg-brand-cream',

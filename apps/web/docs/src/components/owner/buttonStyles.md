@@ -82,3 +82,19 @@ Returns the look you asked for, or the greyed look when `enabled` is false. Real
 
 ## 17. IF YOU ONLY READ THIS PART
 One stencil for every button: 150 x 36, rounded 8 px. Use `BTN.kind` or `buttonClass(kind, allowed)`. Never add width classes beside it.
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added three row buttons, 32 px high and as wide as their words: `compact` (white), `compactPrimary` (orange), `compactDark` (navy). Use them with `buttonClass('compactPrimary')`. Used by [StockRow.md](StockRow.md) (Update stock, Count stock, History) and the page's + Add product button. `small` is fixed 130 px and is unchanged.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added three row buttons, 32 px high and as wide as their words: `compact` (white), `compactPrimary` (orange), `compactDark` (navy). Use them with `buttonClass('compactPrimary')`. Used by [StockRow.md](StockRow.md) (Update stock, Count stock, History) and the page's + Add product button. `small` is fixed 130 px and is unchanged.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added three row buttons: `compact` (white with a grey border) and `compactPrimary` (orange) are both exactly 92 x 36 px, rounded like the Orders buttons, so a row of buttons lines up; `compactDark` is the content-wide navy 40 px button used for + Add product. Use them with `buttonClass('compactPrimary')`. Used by [StockRow.md](StockRow.md). `small` (130 px) is unchanged.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added three row buttons: `compact` (white with a grey border) and `compactPrimary` (orange) are both exactly 92 x 36 px, rounded like the Orders buttons, so a row of buttons lines up; `compactDark` is the content-wide navy 40 px button used for + Add product. Use them with `buttonClass('compactPrimary')`. Used by [StockRow.md](StockRow.md). `small` (130 px) is unchanged.
+
