@@ -1,0 +1,47 @@
+**FILE: apps/web/src/components/owner/SortSelect.js** (Week 30 Day 5, Batch C1b)
+
+## RELATED FILES
+- [apps/web/src/components/owner/SortSelect.js](../../../../src/components/owner/SortSelect.js) (the code)
+- [StockToolbar.md](StockToolbar.md) (uses it)
+- [stockView.md](../../lib/stockView.md) (`STOCK_SORTS`)
+
+## WHY THIS FILE EXISTS
+Stock and (next) Products both need a sort box with the same look. This one takes its choices as props.
+
+## WHY IMPORTANT / DANGER
+One place for the look. Without the hidden label, screen readers would announce an unnamed box.
+
+## WHAT IT SOLVES
+Pick Newest first or Name A to Z on any list.
+
+## SYSTEM DESIGN
+Controlled component: parent owns `value`, this calls `onChange(value)`. No URL knowledge, so it is reusable.
+
+## RULES
+44 px high and rounded like the search box and the category box, so the toolbar lines up. Choices are `[{ value, label }]`; the box shows the choice whose value equals `value`; navy arrow, orange tint.
+
+## LINE BY LINE
+```js
+const ARROW = "url(\"data:image/svg+xml,...\")";
+```
+A navy chevron drawn as a background, because `appearance-none` removes the native arrow.
+```js
+<label className="sr-only" htmlFor={id}>{label}</label>
+```
+Invisible label for screen readers.
+```js
+onChange={(event) => onChange(event.target.value)}
+```
+Hands the parent just the chosen value, not the browser event.
+
+## HOW TO USE
+`<SortSelect id="stock-sort" label="Order of the list" value={sort} choices={STOCK_SORTS} onChange={setSort} />`
+
+## REUSE IN FUTURE PROJECTS
+Invoices (Newest, Biggest) or bookings (Soonest, Latest): pass your choices. Nothing else changes.
+
+## WHEN SOMETHING GOES WRONG
+Always shows the first choice: `value` matches none of the choices (a typo in a sort word).
+
+## IF YOU ONLY READ THIS PART
+A dumb, reusable sort box: value in, chosen value out.
