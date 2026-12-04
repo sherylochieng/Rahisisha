@@ -74,6 +74,8 @@
 //   replaceVariants   = "SAVE THE WHOLE TABLE": lock, rename options, update, add, remove.
 
 import { stockLabel, productStockLabel } from '../utils/stockLabel.js';
+// (Week 30 Day 5, Batch C1) recordMovement writes one line in the stock history for every stock change made here
+import { recordMovement } from './stockMovements.service.js';
 
 // A named kind of error, so the controller can tell "stale" from "not found".
 export class VariantsError extends Error {
@@ -164,6 +166,9 @@ export async function replaceVariants(db, tenantId, productId, input) {
     const existing = await readRows(db, productId);
     const existingIds = new Set(existing.map((r) => r.id));
     const keptIds = new Set(input.variants.filter((v) => v.id).map((v) => v.id));
+    // (Week 30 Day 5, Batch C1) What each row held when this save began, so we can write the CHANGE into the stock history.
+    // Real life: reading the number on the shelf tag before the owner crosses it out and writes a new one.
+    const oldStock = new Map(existing.map((r) => [r.id, r.stock]));
 
     // An id that is not this product's (or was already removed) is refused.
     for (const id of keptIds) {
@@ -203,16 +208,36 @@ export async function replaceVariants(db, tenantId, productId, input) {
             'Your stock changed since you opened this page. Please refresh and try again.'
           );
         }
+        // (Week 30 Day 5, Batch C1) The save went through, so the number really changed from oldStock to v.stock.
+        // Write the difference ("+4" or "-2") in the same transaction; an unchanged number writes nothing.
+        // The stale check above guarantees nothing sold in between, so the difference is exact.
+        // Real life: "+4, Changed in the product form" in the stock book.
+        await recordMovement(db, {
+          variantId: v.id,
+          type: 'adjustment',
+          quantity: v.stock - oldStock.get(v.id),
+          note: 'Changed in the product form',
+        });
       } else {
-        await db.query(
+        const created = await db.query(
           // created_at = clock_timestamp(): the REAL time of this very insert. NOW() would
           // give every row in this save the same time, and the owner's table would come
           // back in a random order. Real life: numbering the rows as you write them.
           `INSERT INTO product_variants
              (tenant_id, product_id, option1_value, option2_value, stock, price_cents, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())`,
+           VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())
+           RETURNING id`,
           [tenantId, productId, v.option1Value, v.option2Value, v.stock, v.priceCents]
         );
+        // (Week 30 Day 5, Batch C1) A new size that starts with stock: write its starting number as the first line of its
+        // history (a size that starts at 0 has nothing to record). Before this change the INSERT had no RETURNING.
+        // Real life: opening a new page in the stock book with "+5 to start".
+        await recordMovement(db, {
+          variantId: created.rows[0]?.id,
+          type: 'adjustment',
+          quantity: v.stock,
+          note: 'Starting stock when the size was added',
+        });
       }
     }
 

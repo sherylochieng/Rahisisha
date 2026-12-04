@@ -90,3 +90,6 @@ const data = await readVariantSet(req.db, productId);
   readVariantSet    = "SHOW ME THE WHOLE TABLE".
   replaceVariants   = "SAVE THE WHOLE TABLE": lock, rename options, update, add, remove.
 ```
+
+## UPDATE (Week 30 Day 5, Batch C1: stock history)
+Saving the sizes table now also writes the stock history (table inventory_movements) through recordMovement in stockMovements.service.js, in the same transaction as the save. A row whose number changed writes the difference as an adjustment ("Changed in the product form"); a new size that starts with stock writes its starting number ("Starting stock when the size was added"); an unchanged number or a size that starts at 0 writes nothing. The new-size INSERT now has RETURNING id for this. The stale check is unchanged, and it is what makes the difference exact. Nothing was removed.
