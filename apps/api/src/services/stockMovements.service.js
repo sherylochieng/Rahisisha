@@ -77,6 +77,7 @@ export const MOVEMENT_TYPES = ['sale', 'release', 'adjustment', 'return', 'impor
 
 // A named kind of error: code 'not_found' (no such size in this shop) or 'too_much' (would pass MAX_STOCK).
 // Real life: the storekeeper saying "that is not one of our items" or "we cannot hold that many".
+// (Batch C1b adds the code 'already_counted': the product already has a stock number, so use Update stock instead.)
 export class StockError extends Error {
   constructor(code, message) {
     super(message);
@@ -182,6 +183,72 @@ export async function readStockHistory(db, productId, limit = 50) {
       createdAt: r.created_at,
     })),
   };
+}
+
+// readRecentChanges(db, limit): the newest stock changes across ALL products, for the "Recent changes" strip.
+//   Returns [{ id, type, quantity, note, productId, productName, sizeLabel, createdAt }], newest first. Sales are included, so the
+//   strip answers "what happened today?" in full. Removed products are left out; removed sizes are kept (a sale is still a sale).
+// Real life: glancing at the last three lines of the stock book.
+export async function readRecentChanges(db, limit = 3) {
+  const { rows } = await db.query(
+    `SELECT m.id, m.type, m.quantity, m.note, m.created_at,
+            p.id AS product_id, p.name AS product_name, v.option1_value, v.option2_value
+       FROM inventory_movements m
+       JOIN product_variants v ON v.id = m.variant_id
+       JOIN products p ON p.id = v.product_id
+      WHERE p.deleted_at IS NULL
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT $1`,
+    [limit]
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    type: r.type,
+    quantity: r.quantity,
+    note: r.note,
+    productId: r.product_id,
+    productName: r.product_name,
+    sizeLabel: sizeLabel(r),
+    createdAt: r.created_at,
+  }));
+}
+
+// countStock(db, productId, quantity): the FIRST stock count of a product that has no stock number yet ("Not counted").
+//   Creates the product's one plain stock row with that number and writes a history line, in ONE transaction.
+//   quantity = a whole number from 0 to 100000 (0 means "I counted and there are none": it shows as Sold out).
+//   Returns { variantId, stock }. Throws StockError('not_found') or StockError('already_counted').
+// Real life: Amina has never counted the cooking oil; she types 12 and taps Count stock.
+export async function countStock(db, productId, quantity) {
+  await db.query('BEGIN');
+  try {
+    const product = await db.query('SELECT id FROM products WHERE id = $1 AND deleted_at IS NULL', [productId]);
+    if (product.rowCount === 0) throw new StockError('not_found', 'Product not found');
+
+    // Already counted? Then Update stock is the right tool (it keeps the history honest about what changed).
+    const existing = await db.query('SELECT 1 FROM product_variants WHERE product_id = $1 AND deleted_at IS NULL LIMIT 1', [productId]);
+    if (existing.rowCount > 0) throw new StockError('already_counted', 'This product already has a stock count. Use Update stock.');
+
+    let inserted;
+    try {
+      inserted = await db.query(
+        `INSERT INTO product_variants (tenant_id, product_id, option1_value, option2_value, stock)
+         VALUES (current_setting('app.current_tenant', TRUE)::UUID, $1, NULL, NULL, $2)
+         RETURNING id, stock`,
+        [productId, quantity]
+      );
+    } catch (err) {
+      // 23505 = the unique index on sizes: two counts raced and the other one won. Same answer as "already counted".
+      if (err.code === '23505') throw new StockError('already_counted', 'This product already has a stock count. Use Update stock.');
+      throw err;
+    }
+
+    await recordMovement(db, { variantId: inserted.rows[0].id, type: 'adjustment', quantity, note: 'First stock count' });
+    await db.query('COMMIT');
+    return { variantId: inserted.rows[0].id, stock: inserted.rows[0].stock };
+  } catch (err) {
+    await db.query('ROLLBACK');
+    throw err;
+  }
 }
 
 // Exported so the Stock list can show the same size words and the same low/out words as everywhere else.

@@ -90,3 +90,10 @@ Copy the table, this file and its tests; rename "variant". Rahisisha specific: s
 
 ## 16. IF YOU ONLY READ THIS PART
 One writer and one reader for the stock history. Every stock change writes its line in the same transaction. Test: `npm test -- stock.routes`.
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Two readers and writers added, nothing changed in the existing ones. `StockError` gets a new code, `already_counted`.
+- **`readRecentChanges(db, limit = 3)`:** the newest stock lines across ALL products (sales included), each with `productId`, `productName`, `sizeLabel`, `type`, `quantity`, `note`, `createdAt`. Removed products are left out; removed sizes stay (a sale is still a sale). One query, `ORDER BY created_at DESC, id DESC`, `LIMIT $1`. Real life: the last three lines of the stock book.
+- **`countStock(db, productId, quantity)`:** the first stock count of a product that has no stock number. In one transaction: check the product exists (else `not_found`), check it has no live size rows (else `already_counted`), `INSERT` one plain size row with the number, write an `adjustment` line "First stock count" (nothing is written for 0), `COMMIT`. If two counts race, the unique index on sizes fires (code 23505) and the loser also gets `already_counted`. Quantity 0 is allowed: "I counted and there are none" shows as Sold out. Real life: Amina counts the cooking oil for the first time.
+**If something looks wrong:** Count stock gives 409 on a product that shows Not counted = someone counted it a moment ago; history line missing = quantity was 0 (by design).
+Tests: `npm test -- stock.list.routes` (tests 2, 3, 7).
