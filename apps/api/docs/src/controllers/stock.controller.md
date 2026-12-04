@@ -45,3 +45,9 @@ Pharmacy (batches and expiry) or farm marketplace (kilos): copy the three endpoi
 
 ## 16. IF YOU ONLY READ THIS PART
 Three small endpoints: validate, call a service, shape the answer.
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+- **`ListQuery` grows:** `category` (`none` or a slug like `womens-fashion`; anything else is a 400), `sort` (`lowest`, `newest`, `oldest`, `name`, `added`; default `lowest`), `page` (a whole number from 1, default 1, from the address text via `z.coerce`), and `filter` accepts `uncounted` too. `getStock` now answers `{ counts, categories, items, page, pageSize, total, pages }`.
+- **`getRecent`:** GET /v1/stock/recent?limit=3. `RecentQuery` allows 1 to 20 (a bad limit is a 400). Answers `{ items }`.
+- **`postCount`:** POST /v1/stock/products/:productId/count { quantity }. `CountBody` allows 0 to 100,000 and refuses extra boxes. A malformed id is 404. `StockError` becomes 404 (`not_found`) or 409 (`already_counted`); anything else is rethrown.
+**If something looks wrong:** 400 on a normal page = the address has a word `ListQuery` does not know; 409 on Count stock = the product already has a count, use Update stock.

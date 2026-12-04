@@ -49,18 +49,28 @@
 //   getHistory     = one product's stock changes.
 
 import { z } from 'zod';
-import { readStockList, STOCK_FILTERS } from '../services/stockList.service.js';
-import { addStock, readStockHistory, StockError } from '../services/stockMovements.service.js';
+import { readStockList, STOCK_FILTERS, STOCK_SORTS } from '../services/stockList.service.js';
+import { addStock, countStock, readRecentChanges, readStockHistory, StockError } from '../services/stockMovements.service.js';
 import { validationError } from '../utils/validationError.js';
 
 // A uuid check that does not throw: used so a malformed id is a 404, not a database error.
 const isUuid = (value) => z.string().uuid().safeParse(value).success;
 
 // ListQuery: the two optional words in the address. q is cut at 100 characters (the Products search uses the same).
+//   Batch C1b adds: category ('none' or a category slug), sort (one of the five sort words) and page (a whole number from 1).
 const ListQuery = z.object({
   filter: z.enum(STOCK_FILTERS).default('all'),
   q: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(60).regex(/^(none|[a-z0-9]+(-[a-z0-9]+)*)$/, 'Invalid category').optional(),
+  sort: z.enum(STOCK_SORTS).default('lowest'),
+  page: z.coerce.number().int().min(1).max(100000).default(1),
 });
+
+// RecentQuery: how many recent changes to send (1 to 20, default 3).
+const RecentQuery = z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) });
+
+// CountBody: the first count of a product with no stock number. 0 is allowed (counted, none left). strict() refuses extra boxes.
+const CountBody = z.object({ quantity: z.number().int().min(0).max(100000) }).strict();
 
 // AddBody: what Add stock may send. strict() refuses extra boxes, so a typo is noticed.
 //   note: empty text becomes null (nothing to say).
@@ -72,7 +82,8 @@ const AddBody = z
   })
   .strict();
 
-// getStock: GET /v1/stock?filter=low&q=dress -> { data: { counts, items }, error: null }
+// getStock: GET /v1/stock?filter=low&q=dress&category=womens-fashion&sort=name&page=2
+//   -> { data: { counts, categories, items, page, pageSize, total, pages }, error: null }
 // Real life: opening the stock book.
 export async function getStock(req, res) {
   const parsed = ListQuery.safeParse(req.query);
@@ -115,4 +126,34 @@ export async function getHistory(req, res) {
     return res.status(404).json({ data: null, error: { code: 'not_found', message: 'Product not found' } });
   }
   res.json({ data: history, error: null });
+}
+
+// getRecent: GET /v1/stock/recent?limit=3 -> { data: { items }, error: null }
+// Real life: the "Recent changes" strip at the top of the Stock page.
+export async function getRecent(req, res) {
+  const parsed = RecentQuery.safeParse(req.query);
+  if (!parsed.success) return validationError(res, parsed.error);
+  const items = await readRecentChanges(req.db, parsed.data.limit);
+  res.json({ data: { items }, error: null });
+}
+
+// postCount: POST /v1/stock/products/:productId/count { quantity }
+// Real life: "I counted 12 cooking oils" on a product that never had a stock number.
+export async function postCount(req, res) {
+  if (!isUuid(req.params.productId)) {
+    return res.status(404).json({ data: null, error: { code: 'not_found', message: 'Product not found' } });
+  }
+  const parsed = CountBody.safeParse(req.body);
+  if (!parsed.success) return validationError(res, parsed.error);
+
+  try {
+    const result = await countStock(req.db, req.params.productId, parsed.data.quantity);
+    res.status(201).json({ data: result, error: null });
+  } catch (err) {
+    if (err instanceof StockError) {
+      const status = err.code === 'not_found' ? 404 : 409;
+      return res.status(status).json({ data: null, error: { code: err.code, message: err.message } });
+    }
+    throw err;
+  }
 }
