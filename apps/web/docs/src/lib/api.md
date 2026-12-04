@@ -31,3 +31,9 @@ Four owner methods appended to `api`, and one existing method widened:
 - `markMessageSent(id, step)`: PATCH /orders/:id/messages. Saves the "Messaged" tick for one of the six steps. Safe to repeat.
 - `updateOrderStatus(id, status, extra = {})`: the only changed line. `extra` is merged into the body, so `{ courierName, courierRef }` can travel with `sent`. Callers that pass two arguments behave exactly as before.
 Used by [OwnerOrdersScreen.md](../components/owner/orders/OwnerOrdersScreen.md), [OrderDetailPanel.md](../components/owner/orders/OrderDetailPanel.md), [OrderStatusActions.md](../components/owner/orders/OrderStatusActions.md) and the hooks [useOwnerOrdersList.md](../hooks/useOwnerOrdersList.md), [useOrdersOverview.md](../hooks/useOrdersOverview.md).
+
+## UPDATE (Week 30 Day 5, Batch C1: the Stock page)
+Two owner methods added to `api` (nothing existing changed):
+- `addStock(variantId, body)`: POST /stock/variants/:variantId/add with `{ quantity, note? }`. Adds to the current stock atomically and writes a history line. Answers `{ data: { stock, movement } }`; 404 not found, 400 bad number, 409 too much.
+- `getStockHistory(productId)`: GET /stock/products/:productId/history. Answers `{ data: { product, items } }`, newest first, up to 50 lines.
+Used by [useAddStock.md](../hooks/useAddStock.md) and [useStockHistory.md](../hooks/useStockHistory.md).

@@ -239,6 +239,23 @@ export const api = {
     });
   },
 
+  // (Week 30 Day 5, Batch C1) POST /stock/variants/:id/add: the owner received stock. body = { quantity, note? }.
+  // Answers { data: { stock, movement } }. The API adds it in one step and writes the history line.
+  // Real life: telling the storekeeper "10 more handbags just arrived".
+  addStock(variantId, body) {
+    return request(`/stock/variants/${encodeURIComponent(variantId)}/add`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  // (Week 30 Day 5, Batch C1) GET /stock/products/:id/history: a product's stock changes, newest first.
+  // Answers { data: { product, items } }. Read from the browser when the owner opens History on a row.
+  // Real life: opening the stock book at one product's page.
+  getStockHistory(productId) {
+    return request(`/stock/products/${encodeURIComponent(productId)}/history`);
+  },
+
   // (Feature 3) Save a product's whole photo list in one go (PUT replaces the list).
   // body = { photos: [address, address, ...] }, at most 3, the first is the cover.
   // The API checks every address belongs to this shop, keeps the cover (image_url) in step with
