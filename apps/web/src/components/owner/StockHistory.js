@@ -32,7 +32,7 @@ export default function StockHistory({ history, productName }) {
   const { phase, rows, message } = history;
 
   return (
-    <div className="flex flex-col gap-2 border-t border-gray-100 bg-gray-50 p-4">
+    <div className="flex flex-col gap-2 border-t-2 border-blue-600 bg-blue-50 p-4">
       <h3 className="font-display text-base font-bold text-brand-navy">History: {productName}</h3>
 
       {phase === 'loading' && <p className="text-sm text-gray-600">Loading the history...</p>}

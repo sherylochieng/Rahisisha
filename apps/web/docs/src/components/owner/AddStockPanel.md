@@ -44,3 +44,6 @@ Copy the file, the hook and buttonStyles.
 
 ## IF YOU ONLY READ THIS PART
 A small form that draws what the hook gives it and previews the new total.
+
+## UPDATE (Week 30 Day 5, Stock list v2)
+The panel now has a blue top border (2px) on a light blue background, so it is easy to notice when a row opens. Only the colours changed (before: orange line on cream). Nothing else in the panel changed.

@@ -34,7 +34,7 @@ export default function AddStockPanel({ add, productName }) {
   const canSave = add.chosen !== null && !add.saving && add.quantityText !== '';
 
   return (
-    <div className="flex flex-col gap-3 border-t border-orange-200 bg-brand-cream p-4">
+    <div className="flex flex-col gap-3 border-t-2 border-blue-600 bg-blue-50 p-4">
       <h3 className="font-display text-base font-bold text-brand-navy">Add stock: {productName}</h3>
 
       <div className="flex flex-wrap items-end gap-3">

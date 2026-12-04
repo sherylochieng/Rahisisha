@@ -41,3 +41,6 @@ Copy: file plus the hook plus a view function.
 
 ## IF YOU ONLY READ THIS PART
 Draws four states of a list; all words come from historyView.
+
+## UPDATE (Week 30 Day 5, Stock list v2)
+The history panel now has the same blue top border (2px) on a light blue background as the Update panel, so every panel that opens under a row looks the same. Only the colours changed.
