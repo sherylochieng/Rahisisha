@@ -41,3 +41,12 @@ export async function makeShopProduct(cookie, name, sizes) {
 // Real life: opening the stock book on that product's page.
 export const historyOf = (cookie, productId) =>
   request(app).get(`/v1/stock/products/${productId}/history`).set('Cookie', cookie);
+
+// makeBareProduct(cookie, name, extra): create a product with NO sizes at all, so it is "not counted".
+//   extra = optional { sku, categoryId } added to the create call. Returns the new product id.
+// Real life: the owner added "Cooking oil" and never typed a stock number (Batch C1b: 14 of her 17 products are like this).
+export async function makeBareProduct(cookie, name, extra = {}) {
+  const created = await request(app).post('/v1/products').set('Cookie', cookie).send({ name, priceCents: 32000, ...extra });
+  expect(created.status).toBe(201);
+  return created.body.data.id;
+}

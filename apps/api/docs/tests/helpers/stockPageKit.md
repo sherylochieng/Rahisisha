@@ -23,3 +23,6 @@ Build test data through the real API, not the database, so tests also prove the 
 
 ## IF YOU ONLY READ THIS PART
 Make a product with sizes in one line; read its history in another.
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+One helper added: **`makeBareProduct(cookie, name, extra)`** creates a product with no sizes at all (so it is "not counted"). `extra` may add `{ sku, categoryId }`. It returns the product id. Used by [stock.list.routes.test.md](../stock.list.routes.test.md) and the isolation tests. Real life: the owner added "Cooking oil" and never typed a stock number.
