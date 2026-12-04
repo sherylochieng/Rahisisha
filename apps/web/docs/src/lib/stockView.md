@@ -98,3 +98,45 @@ Specific to Rahisisha: the labels, Nairobi time, 100,000. General: everything el
 
 ## IF YOU ONLY READ THIS PART
 This file holds the rules, not the screens. Change a rule here once and the page, rows and hooks all follow. Test: `node --test tests/stockView.test.mjs`.
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+New and changed pieces (nothing removed):
+- `STOCK_PILLS` now has a fourth pill, Not counted (value `uncounted`, count key `notCounted`). `STOCK_SORTS` and `DEFAULT_SORT = 'lowest'` list the five sorts.
+- `parseStockParams(raw)` now returns `{ filter, q, category, sort, page }` and ignores bad values (a wrong sort becomes lowest, a page below 1 becomes 1). `stockHref({...})` builds the address and leaves out anything that is the default, so the plain page stays `/stock`.
+- `stockWords('not_counted')` gives `{ text: 'Not counted', tone: 'none' }` (grey, never red).
+- `inStockCount(counts)` = all minus sold out and not counted (running low still counts as in stock). `stockNumberText(total)` shows `-` when not counted. `lastAddedText(iso)` gives `Never` or a day like `3 Dec` (Nairobi). `initialOf(name)` is the letter for a photo-less tile. `recentView(item)` is `historyView` plus the product name.
+- `checkCountQuantity(text)`: blank is refused (Enter how many you have), 0 to 100,000 is accepted; used by `useCountStock`.
+- Tests: 18 now (see [stockView.test.md](../../tests/stockView.test.md)).
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+New and changed pieces (nothing removed):
+- `STOCK_PILLS` now has a fourth pill, Not counted (value `uncounted`, count key `notCounted`). `STOCK_SORTS` and `DEFAULT_SORT = 'lowest'` list the five sorts.
+- `parseStockParams(raw)` now returns `{ filter, q, category, sort, page }` and ignores bad values (a wrong sort becomes lowest, a page below 1 becomes 1). `stockHref({...})` builds the address and leaves out anything that is the default, so the plain page stays `/stock`.
+- `stockWords('not_counted')` gives `{ text: 'Not counted', tone: 'none' }` (grey, never red).
+- `inStockCount(counts)` = all minus sold out and not counted (running low still counts as in stock). `stockNumberText(total)` shows `-` when not counted. `lastAddedText(iso)` gives `Never` or a day like `3 Dec` (Nairobi). `initialOf(name)` is the letter for a photo-less tile. `recentView(item)` is `historyView` plus the product name.
+- `checkCountQuantity(text)`: blank is refused (Enter how many you have), 0 to 100,000 is accepted; used by `useCountStock`.
+- Tests: 18 now (see [stockView.test.md](../../tests/stockView.test.md)).
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+New and changed pieces (nothing removed):
+- `STOCK_PILLS` now has a fourth pill, Not counted (value `uncounted`, count key `notCounted`). `STOCK_SORTS` and `DEFAULT_SORT = 'lowest'` list the five sorts.
+- `parseStockParams(raw)` now returns `{ filter, q, category, sort, page }` and ignores bad values (a wrong sort becomes lowest, a page below 1 becomes 1). `stockHref({...})` builds the address and leaves out anything that is the default, so the plain page stays `/stock`.
+- `stockWords('not_counted')` gives `{ text: 'Not counted', tone: 'none' }` (grey, never red).
+- `inStockCount(counts)` = all minus sold out and not counted (running low still counts as in stock). `stockNumberText(total)` shows `-` when not counted. `lastAddedText(iso)` gives `Never` or a day like `3 Dec` (Nairobi). `initialOf(name)` is the letter for a photo-less tile. `recentView(item)` is `historyView` plus the product name.
+- `checkCountQuantity(text)`: blank is refused (Enter how many you have), 0 to 100,000 is accepted; used by `useCountStock`.
+- Tests: 19 now (see [stockView.test.md](../../tests/stockView.test.md)).
+- `recentSummary(items, now, limit)` gives the closed Recent changes bar its words: `todayCount`, `countText` (`4 today`, `None today`, `20+ today`) and `lastText` (`+6 JEZI, 19:11`). Today means the Nairobi calendar day.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+New and changed pieces (nothing removed):
+- `STOCK_PILLS` now has a fourth pill, Not counted (value `uncounted`, count key `notCounted`). `STOCK_SORTS` and `DEFAULT_SORT = 'lowest'` list the five sorts.
+- `parseStockParams(raw)` now returns `{ filter, q, category, sort, page }` and ignores bad values (a wrong sort becomes lowest, a page below 1 becomes 1). `stockHref({...})` builds the address and leaves out anything that is the default, so the plain page stays `/stock`.
+- `stockWords('not_counted')` gives `{ text: 'Not counted', tone: 'none' }` (grey, never red).
+- `inStockCount(counts)` = all minus sold out and not counted (running low still counts as in stock). `stockNumberText(total)` shows `-` when not counted. `lastAddedText(iso)` gives `Never` or a day like `3 Dec` (Nairobi). `initialOf(name)` is the letter for a photo-less tile. `recentView(item)` is `historyView` plus the product name.
+- `checkCountQuantity(text)`: blank is refused (Enter how many you have), 0 to 100,000 is accepted; used by `useCountStock`.
+- Tests: 19 now (see [stockView.test.md](../../tests/stockView.test.md)).
+- `recentSummary(items, now, limit)` gives the closed Recent changes bar its words: `todayCount`, `countText` (`4 today`, `None today`, `20+ today`) and `lastText` (`+6 JEZI, 19:11`). Today means the Nairobi calendar day.
+

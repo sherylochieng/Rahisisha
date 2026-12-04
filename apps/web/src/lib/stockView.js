@@ -1,5 +1,5 @@
 /**
- * FILE: apps/web/src/lib/stockView.js   (Week 30 Day 5, Batch C1: the Stock page)
+ * FILE: apps/web/src/lib/stockView.js   (Week 30 Day 5, Batch C1: the Stock page; list version 2 in Batch C1b)
  *
  * RELATED FILES
  *   - apps/web/docs/src/lib/stockView.md                             (this file's guide)
@@ -48,37 +48,71 @@ import { formatNairobiTime } from './format.js';
 
 // STOCK_PILLS: the three tabs, in order. value goes in the address and to the API; label is what the owner reads.
 // Real life: the three tabs on a stock book.
+//   (Batch C1b) a fourth pill, Not counted: products that never got a stock number.
 export const STOCK_PILLS = [
   { value: 'all', label: 'All' },
   { value: 'low', label: 'Running low' },
   { value: 'out', label: 'Sold out' },
+  { value: 'uncounted', label: 'Not counted' },
 ];
 
-// parseStockParams(raw): the address words (?filter=low&q=dress) -> a safe { filter, q }.
-//   A filter that is not one of the three becomes 'all' (an odd address never gives an error page). q is trimmed and cut at 100.
-// Real life: someone types ?filter=everything by hand and still sees the whole list.
+// STOCK_SORTS: the choices in the sort box (Batch C1b). value goes in the address and to the API; label is what the owner reads.
+// Real life: the order you want the stock book in.
+export const STOCK_SORTS = [
+  { value: 'lowest', label: 'Lowest stock first' },
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'name', label: 'Name A to Z' },
+  { value: 'added', label: 'Recently restocked' },
+];
+
+// DEFAULT_SORT: what the list uses when the address says nothing. It is left out of addresses to keep them short.
+export const DEFAULT_SORT = 'lowest';
+
+// A category word in the address: 'none' or a slug such as womens-fashion. Same shape the API accepts.
+const CATEGORY_WORD = /^(none|[a-z0-9]+(-[a-z0-9]+)*)$/;
+
+// parseStockParams(raw): the address words (?filter=low&q=dress&category=womens-fashion&sort=name&page=2) -> a safe
+//   { filter, q, category, sort, page }.
+//   A filter or sort that is not in the list becomes the default ('all', 'lowest'). q is trimmed and cut at 100. A category
+//   word that is not a slug becomes '' (all categories). A page that is not a whole number from 1 becomes 1.
+// Real life: someone types ?filter=everything&page=-4 by hand and still sees the first page of the whole list.
 export function parseStockParams(raw = {}) {
-  const word = Array.isArray(raw.filter) ? raw.filter[0] : raw.filter;
+  const first = (value) => (Array.isArray(value) ? value[0] : value);
+  const word = first(raw.filter);
   const filter = STOCK_PILLS.some((p) => p.value === word) ? word : 'all';
-  const text = Array.isArray(raw.q) ? raw.q[0] : raw.q;
+  const text = first(raw.q);
   const q = typeof text === 'string' ? text.trim().slice(0, 100) : '';
-  return { filter, q };
+  const cat = first(raw.category);
+  const category = typeof cat === 'string' && cat.length <= 60 && CATEGORY_WORD.test(cat) ? cat : '';
+  const sortWord = first(raw.sort);
+  const sort = STOCK_SORTS.some((c) => c.value === sortWord) ? sortWord : DEFAULT_SORT;
+  const pageNumber = Number(first(raw.page));
+  const page = Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 100000 ? pageNumber : 1;
+  return { filter, q, category, sort, page };
 }
 
-// stockHref({ filter, q }): the address of a pill or a search. 'all' with no search is the short /stock.
+// stockHref({ filter, q, category, sort, page }): the address of a pill, a search, a category, a sort or a page.
+//   Defaults are left out: 'all', the default sort and page 1 give the short /stock.
 // Real life: the Running low pill links to /stock?filter=low; searching "dress" inside it keeps both.
-export function stockHref({ filter = 'all', q = '' } = {}) {
+export function stockHref({ filter = 'all', q = '', category = '', sort = DEFAULT_SORT, page = 1 } = {}) {
   const params = new URLSearchParams();
   if (filter && filter !== 'all') params.set('filter', filter);
   if (q) params.set('q', q);
+  if (category) params.set('category', category);
+  if (sort && sort !== DEFAULT_SORT) params.set('sort', sort);
+  if (page && page > 1) params.set('page', String(page));
   const text = params.toString();
   return text ? `/stock?${text}` : '/stock';
 }
 
 // pillText(pill, counts): "Running low 3". A missing number is 0, never NaN.
 // Real life: the pill reads "Sold out 1".
+//   (Batch C1b) the API calls the fourth number notCounted, while the pill word is uncounted: COUNT_KEY joins them.
+const COUNT_KEY = { uncounted: 'notCounted' };
 export function pillText(pill, counts = {}) {
-  const n = Number.isFinite(counts?.[pill.value]) ? counts[pill.value] : 0;
+  const key = COUNT_KEY[pill.value] ?? pill.value;
+  const n = Number.isFinite(counts?.[key]) ? counts[key] : 0;
   return `${pill.label} ${n}`;
 }
 
@@ -86,6 +120,8 @@ export function pillText(pill, counts = {}) {
 //   in_stock = green, low = amber, sold_out = red. An unknown label reads as "In stock" (calm), never blank.
 // Real life: the tag on a shelf: "Running low".
 export function stockWords(label) {
+  // (Batch C1b) a product nobody counted: grey, never "Sold out" (buyers would stop seeing it).
+  if (label === 'not_counted') return { text: 'Not counted', tone: 'none' };
   if (label === 'sold_out') return { text: 'Sold out', tone: 'out' };
   if (label === 'low') return { text: 'Running low', tone: 'low' };
   return { text: 'In stock', tone: 'ok' };
@@ -151,3 +187,71 @@ export function historyView(item) {
     when: item.createdAt ? formatNairobiTime(item.createdAt) : '',
   };
 }
+
+// inStockCount(counts): how many products are plainly in stock = all minus low, sold out and not counted (never below 0).
+// Real life: the first summary card, "In stock 3".
+export function inStockCount(counts = {}) {
+  const n = (v) => (Number.isFinite(v) ? v : 0);
+  return Math.max(0, n(counts.all) - n(counts.low) - n(counts.out) - n(counts.notCounted));
+}
+
+// stockNumberText(total): the number column. A product that was never counted shows a dash, never 0.
+// Real life: "-" for the cooking oil, "12" for the handbags.
+export function stockNumberText(total) {
+  return Number.isFinite(total) ? String(total) : '-';
+}
+
+// lastAddedText(iso): "3 Dec" in Nairobi time, or "Never" when stock was never added by hand.
+// Real life: the Last added column.
+export function lastAddedText(iso) {
+  if (!iso) return 'Never';
+  return new Date(iso).toLocaleDateString('en-KE', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short' });
+}
+
+// initialOf(name): the letter for a product with no photo ("Handbag" -> "H"). Empty names give "?".
+// Real life: the grey tile at the start of a row.
+export function initialOf(name) {
+  const letter = String(name ?? '').trim().charAt(0);
+  return letter ? letter.toUpperCase() : '?';
+}
+
+// recentView(item): one API recent-change line -> what the strip shows: the history words plus the product name.
+//   { productName, quantityText, tone, title, detail, sizeLabel, when, id }.
+// Real life: "Handbag  +10 Added  From Gikomba  3 Dec, 17:20".
+export function recentView(item) {
+  return { ...historyView(item), productName: item.productName || 'A product' };
+}
+
+// checkCountQuantity(text): is this a good number for a FIRST stock count? Digits only, 0 to MAX_STOCK (0 = "I counted: none").
+//   Returns { ok: true, quantity } or { ok: false, message }. The API checks again.
+// Real life: "" -> "Enter how many you have"; "0" -> ok (it will read Sold out); "12" -> ok.
+export function checkCountQuantity(text) {
+  const digits = cleanTyped(text);
+  if (digits === '') return { ok: false, message: 'Enter how many you have' };
+  const quantity = Number(digits);
+  if (quantity > MAX_STOCK) return { ok: false, message: `The most you can count is ${MAX_STOCK.toLocaleString('en-KE')}` };
+  return { ok: true, quantity };
+}
+
+// nairobiDay(date): the calendar day of a moment in Nairobi, as text like "2026-12-04". Used to compare "is this today?".
+function nairobiDay(date) {
+  return new Date(date).toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' });
+}
+
+// recentSummary(items, now): what the closed Recent changes bar says. items are the API lines (newest first).
+//   { todayCount, countText, lastText }.
+//   countText: "4 today", "None today", or "20+ today" when every line fetched is from today (there may be more).
+//   lastText: "+6 JEZI, 19:11" for the newest change, or "" when there are none.
+// Real life: the bar reads "Recent changes  4 today  Last: +6 JEZI, 19:11"; tapping it opens the list.
+export function recentSummary(items = [], now = new Date(), limit = 20) {
+  const today = nairobiDay(now);
+  const todayCount = items.filter((i) => nairobiDay(i.createdAt) === today).length;
+  const countText = todayCount === 0 ? 'None today' : todayCount >= limit ? `${limit}+ today` : `${todayCount} today`;
+  let lastText = '';
+  if (items.length > 0) {
+    const v = recentView(items[0]);
+    lastText = `${v.quantityText} ${v.productName}, ${v.when.split(', ').pop()}`;
+  }
+  return { todayCount, countText, lastText };
+}
+
