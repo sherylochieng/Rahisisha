@@ -11,7 +11,7 @@
 // WHY THIS FILE EXISTS: stock and its history are private to a shop. This proves shop B can not see shop A's products or history,
 //   can not add stock to shop A's sizes, and that shop A is not harmed by shop B existing.
 // WHY IMPORTANT / DANGER: if any query skipped row level security, one shop could read or change another shop's stock.
-// WHERE USED: cd apps/api && npm test -- stock.cross-tenant      Expect: 4 passed.
+// WHERE USED: cd apps/api && npm test -- stock.cross-tenant      Expect: 7 passed (4 from Batch C1, 3 added in Batch C1b).
 // WHEN SOMETHING GOES WRONG: a name or number from shop A appears for shop B, or a POST by B changes A's stock = a query used a
 //   connection other than req.db, or a table lost its tenant_isolation policy. Fix that first; do not touch the test.
 // =============================================================================
@@ -20,7 +20,7 @@ import request from 'supertest';
 import dotenv from 'dotenv';
 import app from '../../src/app.js';
 import { signupTestShop } from '../helpers/categoryKit.js';
-import { makeShopProduct, historyOf } from '../helpers/stockPageKit.js';
+import { makeShopProduct, makeBareProduct, historyOf } from '../helpers/stockPageKit.js';
 
 dotenv.config();
 
@@ -69,5 +69,32 @@ describe('stock is private to each shop', () => {
       .send({ quantity: 4 });
     expect(add.status).toBe(201);
     expect(add.body.data.stock).toBe(10);
+  });
+
+  // REAL LIFE (Batch C1b): shop B must not be able to start a stock count on shop A's never-counted product.
+  test('5. shop B can not count shop A product (404) and A is still not counted', async () => {
+    const bare = await makeBareProduct(shopA.cookie, 'Secret uncounted oil');
+    const res = await request(app).post(`/v1/stock/products/${bare}/count`).set('Cookie', shopB.cookie).send({ quantity: 50 });
+    expect(res.status).toBe(404);
+    const mine = await request(app).get('/v1/stock?q=secret uncounted').set('Cookie', shopA.cookie);
+    expect(mine.body.data.items[0]).toMatchObject({ name: 'Secret uncounted oil', stockLabel: 'not_counted' });
+  });
+
+  // REAL LIFE (Batch C1b): shop B's Recent changes strip must never show shop A's lines or product names.
+  test('6. shop B recent changes never show shop A lines', async () => {
+    await request(app).post(`/v1/stock/variants/${aProduct.variants[0].id}/add`).set('Cookie', shopA.cookie).send({ quantity: 1, note: 'A only' });
+    const res = await request(app).get('/v1/stock/recent?limit=20').set('Cookie', shopB.cookie);
+    expect(res.status).toBe(200);
+    expect(JSON.stringify(res.body.data.items)).not.toContain('Secret kanga');
+    expect(JSON.stringify(res.body.data.items)).not.toContain('A only');
+  });
+
+  // REAL LIFE (Batch C1b): shop B's category numbers and counts must only count shop B's own products.
+  test('7. shop B pill numbers and category counts ignore shop A products', async () => {
+    const before = await request(app).get('/v1/stock').set('Cookie', shopB.cookie);
+    await makeBareProduct(shopA.cookie, 'Another A secret');
+    const after = await request(app).get('/v1/stock').set('Cookie', shopB.cookie);
+    expect(after.body.data.counts).toEqual(before.body.data.counts);
+    expect(after.body.data.total).toBe(before.body.data.total);
   });
 });

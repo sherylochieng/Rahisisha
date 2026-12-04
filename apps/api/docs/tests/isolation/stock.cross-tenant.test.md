@@ -23,3 +23,12 @@ For any private module: make two shops, create data in A, try to read and write 
 
 ## IF YOU ONLY READ THIS PART
 Shop B must never read or change shop A's stock or history.
+
+## UPDATE (Week 30 Day 5, Batch C1b): 7 tests now
+Three tests added (the first four are unchanged):
+| # | Test | Who is hurt if it fails |
+|---|------|--------------------------|
+| 5 | shop B can not count shop A's never-counted product (404), A stays Not counted | a stranger sets another shop's stock |
+| 6 | shop B's Recent changes never show shop A's lines or names | one shop sees another's activity |
+| 7 | shop B's pill numbers and totals ignore shop A's new products | shops see each other's counts |
+Run: `npm test -- stock.cross-tenant` (expect 7 passed). A failure here is urgent: it is a privacy leak between shops.
