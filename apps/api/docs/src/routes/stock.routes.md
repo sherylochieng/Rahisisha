@@ -28,3 +28,6 @@ One router file per module, a few lines each.
 
 ## IF YOU ONLY READ THIS PART
 Three lines wire the Stock addresses.
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Two lines added: `router.get('/recent', ...)` (the Recent changes strip) and `router.post('/products/:productId/count', ...)` (the first stock count). The existing three lines are unchanged. All five addresses sit behind requireAuth, withTenant and blockWritesWhenSuspended (set in app.js).

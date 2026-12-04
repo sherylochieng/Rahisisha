@@ -22,18 +22,24 @@
 // =============================================================================
 
 import { Router } from 'express';
-import { getStock, postAddStock, getHistory } from '../controllers/stock.controller.js';
+import { getStock, postAddStock, getHistory, getRecent, postCount } from '../controllers/stock.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
 const router = Router();
 
-// The Stock list and its three pill numbers.
+// The Stock list: its pills, category choices and one page of products (filter, q, category, sort, page).
 router.get('/', asyncHandler(getStock));
+
+// The newest stock changes across all products (the Recent changes strip).
+router.get('/recent', asyncHandler(getRecent));
 
 // Add received stock to one size.
 router.post('/variants/:variantId/add', asyncHandler(postAddStock));
 
 // One product's stock history.
 router.get('/products/:productId/history', asyncHandler(getHistory));
+
+// The first stock count of a product that has no stock number yet (Not counted).
+router.post('/products/:productId/count', asyncHandler(postCount));
 
 export default router;
