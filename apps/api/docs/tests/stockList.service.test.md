@@ -27,3 +27,23 @@ Copy the style: build rows by hand, call the pure function, compare with a hand-
 
 ## IF YOU ONLY READ THIS PART
 Six pure tests pin the Stock list rules. They never touch a database.
+
+## UPDATE (Week 30 Day 5, Batch C1b): 14 tests now
+The file was extended for the Stock list version 2. The table above describes the first six tests; tests 1 to 4 kept their meaning (with the new `notCounted` number and the new default sort), the old test 6 (cut at 200) became paging. Current list:
+| # | Test | Who is hurt if it fails |
+|---|------|--------------------------|
+| 1 | totals and labels come from the sizes | wrong "Running low" |
+| 2 | pills count all, low, out and not counted | pills disagree with the page |
+| 3 | pills filter the list, not the numbers | numbers jump when she taps a pill |
+| 4 | each size keeps its stock and label | cannot see which size is low |
+| 5 | each item carries sku, category, photo, dates | blank columns |
+| 6 | a product with no sizes is listed as not counted, total null | 14 products hidden again |
+| 7 | search matches name, SKU or category | she cannot find an item |
+| 8 | category choices count everything listed | picker shows wrong numbers |
+| 9 | category filter: slug, none, unknown | wrong products under a category |
+| 10 | default sort is lowest first, not counted last | restock list in the wrong order |
+| 11 | newest, oldest, name sorts | Newest first shows oldest |
+| 12 | added sort: latest restock first | "Last added" order wrong |
+| 13 | pages of 20 with page numbers | next page repeats or skips |
+| 14 | page past the end moves back; empty is page 1 of 1 | old link shows an error |
+Run: `npm test -- stockList.service` (expect 14 passed).
