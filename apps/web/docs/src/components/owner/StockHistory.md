@@ -1,0 +1,43 @@
+**FILE: apps/web/src/components/owner/StockHistory.js** (Week 30 Day 5, Batch C1)
+
+## RELATED FILES
+- [apps/web/src/components/owner/StockHistory.js](../../../../src/components/owner/StockHistory.js) (the code)
+- [useStockHistory.md](../../hooks/useStockHistory.md) (loads the lines)
+- [stockView.md](../../lib/stockView.md) (`historyView` makes each row)
+- [StockRow.md](StockRow.md) (shows this panel)
+- API: GET /v1/stock/products/:productId/history
+
+## WHY THIS FILE EXISTS
+Answers "why does it say 3?": every change newest first with what it was and when.
+
+## WHY IMPORTANT / DANGER
+Read only. It must not reorder or hide lines; a sign is always shown so a sale is never mistaken for an arrival.
+
+## WHAT IT SOLVES
+"+10 Added by you, From Gikomba, 3 Dec 17:20" above "-1 Sold, Paid order".
+
+## SYSTEM DESIGN
+Layer: component (presentational). `StockRow -> useStockHistory -> this file`. In: `history`, `productName`. Out: a list. Never: fetch, sort, format dates. Principles: thin shell, honest empty states.
+
+## LINE BY LINE
+- `const { phase, rows, message } = history;` the four states.
+- `loading`: "Loading the history...".
+- `failed`: red alert with the message and "close and open again".
+- `ready` and empty: "No changes recorded yet. From now on..." (history starts the day the feature went live).
+- `ready` with rows: a `<ul>`; each `<li>` has the signed number (green for up, red for down), title, size label in brackets, detail line, and time.
+
+## HOW TO USE
+`{history.open && <StockHistory history={history} productName={item.name} />}`
+
+## REUSE IN FUTURE PROJECTS
+1. Customer activity list on a CRM.
+2. School fee payments list for a student.
+Copy: file plus the hook plus a view function.
+
+## WHEN SOMETHING GOES WRONG
+- Empty on an old product: nothing was recorded before this feature.
+- Wrong colour: the `tone` from `historyView`.
+- Failed: network or product removed.
+
+## IF YOU ONLY READ THIS PART
+Draws four states of a list; all words come from historyView.
