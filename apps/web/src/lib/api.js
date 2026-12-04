@@ -256,6 +256,16 @@ export const api = {
     return request(`/stock/products/${encodeURIComponent(productId)}/history`);
   },
 
+  // (Week 30 Day 5, Batch C1b) POST /stock/products/:id/count: the FIRST stock count of a product that has none. body = { quantity }.
+  // Answers { data: { variantId, stock } }. A product that already has a count is refused (409): use addStock instead.
+  // Real life: "I counted 12 cooking oils" for an item she never counted.
+  countStock(productId, body) {
+    return request(`/stock/products/${encodeURIComponent(productId)}/count`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
   // (Feature 3) Save a product's whole photo list in one go (PUT replaces the list).
   // body = { photos: [address, address, ...] }, at most 3, the first is the cover.
   // The API checks every address belongs to this shop, keeps the cover (image_url) in step with

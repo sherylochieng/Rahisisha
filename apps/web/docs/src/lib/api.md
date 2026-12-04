@@ -37,3 +37,19 @@ Two owner methods added to `api` (nothing existing changed):
 - `addStock(variantId, body)`: POST /stock/variants/:variantId/add with `{ quantity, note? }`. Adds to the current stock atomically and writes a history line. Answers `{ data: { stock, movement } }`; 404 not found, 400 bad number, 409 too much.
 - `getStockHistory(productId)`: GET /stock/products/:productId/history. Answers `{ data: { product, items } }`, newest first, up to 50 lines.
 Used by [useAddStock.md](../hooks/useAddStock.md) and [useStockHistory.md](../hooks/useStockHistory.md).
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `{ quantity }`; answers `{ variantId, stock }`. It is the first count of a product with none. A product that already has a count is refused with 409 (use `addStock`). Used by [useCountStock.md](../hooks/useCountStock.md). Nothing existing changed.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `{ quantity }`; answers `{ variantId, stock }`. It is the first count of a product with none. A product that already has a count is refused with 409 (use `addStock`). Used by [useCountStock.md](../hooks/useCountStock.md). Nothing existing changed.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `{ quantity }`; answers `{ variantId, stock }`. It is the first count of a product with none. A product that already has a count is refused with 409 (use `addStock`). Used by [useCountStock.md](../hooks/useCountStock.md). Nothing existing changed.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b)
+Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `{ quantity }`; answers `{ variantId, stock }`. It is the first count of a product with none. A product that already has a count is refused with 409 (use `addStock`). Used by [useCountStock.md](../hooks/useCountStock.md). Nothing existing changed.
+
