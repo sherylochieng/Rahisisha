@@ -72,6 +72,8 @@ export const NAV_ITEMS = [
   { label: 'Inbox',     href: '/inbox',     ready: true  },
   { label: 'Payments',  href: '/payments',  ready: true  },
   { label: 'Products',  href: '/products',  ready: true },
+  // (Week 30 Day 5, Batch C1) the Stock page: what you have, add received stock, see its history
+  { label: 'Stock',     href: '/stock',     ready: true },
   { label: 'Orders',    href: '/orders',    ready: true },
   { label: 'Wallet',    href: '/wallet',    ready: true },
   // (Week 30 Day 3, Batch 4b) the owner's business card
@@ -149,4 +151,4 @@ export default function Sidebar({ shopName }) {
       </nav>
     </aside>
   );
-}
+}

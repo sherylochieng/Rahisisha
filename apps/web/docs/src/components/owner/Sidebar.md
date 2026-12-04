@@ -42,3 +42,6 @@ A new menu row, **Shop profile** (`/shop-profile`), sits between Wallet and Sett
 
 ## UPDATE (Week 30 Day 5)
 The first menu row is now called Overview (same address, /dashboard) and a new row, Sales (/sales), sits right under it. The phone menu reuses the same list, so it changed too. Nothing else changed.
+
+## UPDATE (Week 30 Day 5, Batch C1)
+A new menu row, **Stock** (`/stock`), sits right after Products. The phone menu reuses the same list, so it changed too. Nothing else changed. See [stock.page.md](../../app/stock.page.md).
