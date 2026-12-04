@@ -48,3 +48,48 @@ Copy: this file, two hooks, two panels, buttonStyles.
 
 ## IF YOU ONLY READ THIS PART
 A row with two buttons; the hooks do the work, refresh after save.
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The row is now a list row, not a card. Added RELATED FILES: [ProductThumb.md](ProductThumb.md), [CountStockPanel.md](CountStockPanel.md), [useCountStock.md](../../hooks/useCountStock.md), [stockView.md](../../lib/stockView.md) (`stockNumberText`, `lastAddedText`).
+- **Columns:** photo tile with name and SKU, Category, Stock number, Status, Last added, buttons. `STOCK_GRID` is exported so the page's column header uses the same grid.
+- **Whole row clickable:** `role="button"`, `tabIndex`, Enter and Space work; `aria-expanded` says if it is open. The buttons call `stopPropagation` so a tap on Update stock does not also toggle the row.
+- **One panel at a time:** `show('update' | 'count' | 'history')` closes the others first; tapping the open one closes it.
+- **Not counted rows** show Count stock (CountStockPanel) instead of Update stock.
+- **Removed on purpose:** the name no longer links to the Products list (the whole row is the target now); `sizesSummary` and `productsHref` are no longer used here (they remain in their files).
+- **When something goes wrong:** row will not open: a parent swallows clicks. Panel flashes shut: the click reached both the button and the row; check `stop`.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The row is now a list row, not a card. Added RELATED FILES: [ProductThumb.md](ProductThumb.md), [CountStockPanel.md](CountStockPanel.md), [useCountStock.md](../../hooks/useCountStock.md), [stockView.md](../../lib/stockView.md) (`stockNumberText`, `lastAddedText`).
+- **Look:** rows are NOT separate cards. They sit inside one table box (built in `page.js`), divided by thin lines, so the numbers read down the page at a glance. The status is a small coloured tag (Running low orange, In stock green, Sold out red, Not counted grey) and the main button says just **Update** (or **Count stock**).
+- **Columns:** Item (photo tile and name), Category, SKU, Stock, Status, Last added, Actions. On a phone the SKU moves under the name and the columns stack. `STOCK_GRID` is exported so the page's column header uses the same grid.
+- **Whole row clickable:** `role="button"`, `tabIndex`, Enter and Space work; `aria-expanded` says if it is open. The buttons call `stopPropagation` so a tap on Update stock does not also toggle the row.
+- **One panel at a time:** `show('update' | 'count' | 'history')` closes the others first; tapping the open one closes it.
+- **Not counted rows** show Count stock (CountStockPanel) instead of Update stock.
+- **Removed on purpose:** the name no longer links to the Products list (the whole row is the target now); `sizesSummary` and `productsHref` are no longer used here (they remain in their files).
+- **When something goes wrong:** row will not open: a parent swallows clicks. Panel flashes shut: the click reached both the button and the row; check `stop`.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The row is now a list row, not a card with two buttons. Added RELATED FILES: [ProductThumb.md](ProductThumb.md), [CountStockPanel.md](CountStockPanel.md), [useCountStock.md](../../hooks/useCountStock.md), [stockView.md](../../lib/stockView.md) (`stockNumberText`, `lastAddedText`), [productsHref](../../lib/productsHref.md).
+- **Look (the mockup you approved):** each product is its own rounded card with a small gap, like the Orders cards. Hover: navy border on light orange. Open: navy ring on light orange, and the panel under it has a blue top border on a light blue background so it is easy to see.
+- **Columns:** Item (photo, name in full, SKU small under it), Category (in full), Stock, Status (coloured tag), Added, Actions. The three row buttons are the same size.
+- **Two clicks inside a row:** the name opens the product on the Products page; the category (blue) filters the Stock list to it, through the `categoryHref` prop that page.js builds. Both call `stopPropagation` so they do not also open the row.
+- **Whole row clickable:** `role="button"`, `tabIndex`, Enter and Space; `aria-expanded` says if it is open. The buttons call `stopPropagation` too.
+- **One panel at a time:** `show('update' | 'count' | 'history')` closes the others first; tapping the open one closes it.
+- **Not counted rows** show Count stock (CountStockPanel) instead of Update.
+- **Removed on purpose:** `sizesSummary` is no longer used here (it remains in its file). The name used to link to the Products list too; it still does, now from the name only.
+- **When something goes wrong:** row will not open: a parent swallows clicks. Panel flashes shut: the click reached both the button and the row; check `stop`. Category tap does nothing: `categoryHref` was not passed.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The row is now a list row, not a card with two buttons. Added RELATED FILES: [ProductThumb.md](ProductThumb.md), [CountStockPanel.md](CountStockPanel.md), [useCountStock.md](../../hooks/useCountStock.md), [stockView.md](../../lib/stockView.md) (`stockNumberText`, `lastAddedText`), [productsHref](../../lib/productsHref.md).
+- **Look (the mockup you approved):** each product is its own rounded card with a small gap, like the Orders cards. Hover: navy border on light orange. Open: navy ring on light orange, and the panel under it has a blue top border on a light blue background so it is easy to see.
+- **Columns:** Item (photo, name in full, SKU small under it), Category (in full), Stock, Status (coloured tag), Added, Actions. The three row buttons are the same size.
+- **Two clicks inside a row:** the name opens the product on the Products page; the category (blue) filters the Stock list to it, through the `categoryHref` prop that page.js builds. Both call `stopPropagation` so they do not also open the row.
+- **Whole row clickable:** `role="button"`, `tabIndex`, Enter and Space; `aria-expanded` says if it is open. The buttons call `stopPropagation` too.
+- **One panel at a time:** `show('update' | 'count' | 'history')` closes the others first; tapping the open one closes it.
+- **Not counted rows** show Count stock (CountStockPanel) instead of Update.
+- **Removed on purpose:** `sizesSummary` is no longer used here (it remains in its file). The name used to link to the Products list too; it still does, now from the name only.
+- **When something goes wrong:** row will not open: a parent swallows clicks. Panel flashes shut: the click reached both the button and the row; check `stop`. Category tap does nothing: `categoryHref` was not passed.
+
