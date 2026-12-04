@@ -280,3 +280,6 @@ The photos routes are mounted at /v1/products/:productId/photos behind requireAu
 ## ADDED IN THE MARKETPLACE DATA API (Week 30 Day 3, step 3)
 
 Two imports and one line were added to app.js: `marketplaceRouter` and `createPublicRateLimit`, and `app.use('/v1/marketplace', createPublicRateLimit(), marketplaceRouter);` placed right after the categories route. It is public on purpose: no login and no shop lock, only the request limiter (120 per minute per address). The data is read through the read-only window in `services/marketplaceSession.js`. Guides: [marketplace.routes](routes/marketplace.routes.md), [publicRateLimit](middleware/publicRateLimit.md). Nothing was removed.
+
+## UPDATE (Week 30 Day 5, Batch C1)
+New route /v1/stock (stock.routes.js): the owner's Stock page (list, Add stock, product history). It is mounted behind requireAuth, withTenant and blockWritesWhenSuspended, right after /v1/sales. Nothing else changed.
