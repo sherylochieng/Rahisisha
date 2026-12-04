@@ -33,86 +33,135 @@
 //   parseStockParams = reads the pill and the search from the address.
 //   serverGet        = asks the API (with the login cookie).
 //   The page         = header, pills, search, then one StockRow per product.
-
+//
+// UPDATE (Week 30 Day 5, Batch C1b: Stock list v2). The page is now a full list:
+//  - Reads params with parseStockParams (filter, q, category, sort, page) and asks the API for /stock?... and /stock/recent in parallel.
+//  - (Final look, after the approved mockup) separate cards, column names on one line, Recent changes as one bar with a count, an Orders-style Search button.
+//  - Header with "+ Add product" (to /products/new), four summary cards, the Recent changes card at the TOP, pills
+//    (All, Running low, Sold out, Not counted), the toolbar (search with clear, category picker, sort), a column header, the rows, and page links.
+//  - New RELATED FILES: StatCard.js, RecentChanges.js, StockToolbar.js, Pagination.js, StockRow.js (STOCK_GRID), lib/pagination.js.
+//  - WHEN SOMETHING GOES WRONG: blank page -> one of the two API calls failed (check /v1/stock and /v1/stock/recent); wrong card numbers -> inStockCount in stockView.js.
+//
 import Link from 'next/link';
 
 import { serverGet } from '../../../lib/serverApi';
-import StockRow from '../../../components/owner/StockRow';
-import { STOCK_PILLS, parseStockParams, stockHref, pillText } from '../../../lib/stockView';
+import StockRow, { STOCK_GRID } from '../../../components/owner/StockRow';
+import StatCard from '../../../components/owner/StatCard';
+import RecentChanges from '../../../components/owner/RecentChanges';
+import StockToolbar from '../../../components/owner/StockToolbar';
+import Pagination from '../../../components/owner/Pagination';
+import { buttonClass } from '../../../components/owner/buttonStyles';
+import { STOCK_PILLS, parseStockParams, stockHref, pillText, inStockCount } from '../../../lib/stockView';
 
-// searchParams is a Promise in this version of Next.js (the address words, like ?filter=low).
 export default async function StockPage({ searchParams }) {
-  // STEP 1: which pill and which search? Odd words become safe ones (never an error page).
-  const { filter, q } = parseStockParams(await searchParams);
+  // The address decides what to show: filter, search, category, sort, page.
+  const params = parseStockParams(await searchParams);
+  const { filter, q, category, sort, page } = params;
 
-  // STEP 2: the numbers. The API does all the counting and the filtering.
+  // Ask the API for the list and for the latest changes at the same time.
   const query = new URLSearchParams();
   query.set('filter', filter);
   if (q) query.set('q', q);
-  const { counts, items } = await serverGet(`/stock?${query.toString()}`);
+  if (category) query.set('category', category);
+  query.set('sort', sort);
+  query.set('page', String(page));
+  const [list, recent] = await Promise.all([
+    serverGet(`/stock?${query.toString()}`),
+    serverGet('/stock/recent?limit=20'),
+  ]);
+  const { counts, categories, items } = list;
 
   return (
-    <div className="space-y-6">
-      {/* HEADER */}
-      <div>
-        <h1 className="font-display text-2xl font-bold text-brand-navy">Stock</h1>
-        <p className="mt-0.5 text-sm text-gray-500">What you have now. Tap Add stock when new items arrive.</p>
+    <div className="space-y-5">
+      {/* HEADER: title and the Add product button. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-brand-navy">Stock</h1>
+          <p className="mt-0.5 text-sm text-gray-500">What you have now. Open an item to add stock or see its history.</p>
+        </div>
+        <Link href="/products/new" className={buttonClass('compactDark')}>+ Add product</Link>
       </div>
 
-      {/* PILLS + SEARCH. The lit pill is orange. The search is a plain GET form, so it needs no JavaScript. */}
-      <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Filter the stock" className="flex gap-2 overflow-x-auto whitespace-nowrap">
-          {STOCK_PILLS.map((pill) => (
-            <Link
-              key={pill.value}
-              href={stockHref({ filter: pill.value, q })}
-              aria-current={pill.value === filter ? 'page' : undefined}
-              className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
-                pill.value === filter
-                  ? 'border-brand-orange bg-brand-orange text-white'
-                  : 'border-gray-300 bg-white text-brand-navy hover:bg-gray-50'
-              }`}
-            >
-              {pillText(pill, counts)}
-            </Link>
-          ))}
-        </nav>
-
-        <form action="/stock" role="search" className="flex min-w-[220px] flex-1 overflow-hidden rounded-[10px] border-[1.5px] border-brand-navy bg-white sm:max-w-sm">
-          {filter !== 'all' && <input type="hidden" name="filter" value={filter} />}
-          <input
-            name="q"
-            defaultValue={q}
-            maxLength={100}
-            placeholder="Search by name"
-            aria-label="Search the stock"
-            className="min-w-0 flex-1 px-3 py-2 text-sm text-brand-navy outline-none placeholder:text-slate-500"
-          />
-          <button type="submit" className="bg-brand-navy px-4 text-sm font-semibold text-white">Search</button>
-        </form>
+      {/* SUMMARY CARDS: tapping a card is the same as tapping its pill. */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard label="In stock" value={inStockCount(counts)} href={stockHref({ filter: 'all', q, category, sort })} />
+        <StatCard label="Running low" value={counts.low} tone={counts.low > 0 ? 'attention' : 'plain'} href={stockHref({ filter: 'low', q, category, sort })} />
+        <StatCard label="Sold out" value={counts.out} tone={counts.out > 0 ? 'attention' : 'plain'} href={stockHref({ filter: 'out', q, category, sort })} />
+        <StatCard label="Not counted" value={counts.notCounted} tone={counts.notCounted > 0 ? 'attention' : 'plain'} href={stockHref({ filter: 'uncounted', q, category, sort })} />
       </div>
 
-      {/* THE LIST. Each row is a client component with its own Add stock and History panels. */}
+      {/* RECENT CHANGES at the top. */}
+      <RecentChanges items={recent.items} />
+
+      {/* PILLS. The lit pill is orange. Changing a pill keeps the search, category and sort, and goes back to page 1. */}
+      <nav aria-label="Filter the stock" className="flex gap-2 overflow-x-auto whitespace-nowrap">
+        {STOCK_PILLS.map((pill) => (
+          <Link
+            key={pill.value}
+            href={stockHref({ filter: pill.value, q, category, sort })}
+            aria-current={pill.value === filter ? 'page' : undefined}
+            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
+              pill.value === filter
+                ? 'border-brand-orange bg-brand-orange text-white'
+                : 'border-gray-300 bg-white text-brand-navy hover:bg-gray-50'
+            }`}
+          >
+            {pillText(pill, counts)}
+          </Link>
+        ))}
+      </nav>
+
+      {/* SEARCH, CATEGORY, SORT. */}
+      <StockToolbar params={{ filter, q, category, sort }} categories={categories} />
+
+      {/* THE LIST. */}
       {items.length > 0 ? (
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <StockRow key={item.productId} item={item} />
-          ))}
-        </ul>
+        <>
+          {/* Column names, one line, only on wide screens. Same grid as the rows (13px = the card border plus its padding). */}
+          <div className={`${STOCK_GRID} hidden px-[13px] text-xs font-medium text-gray-500`}>
+            <span>Item</span>
+            <span>Category</span>
+            <span>Stock</span>
+            <span>Status</span>
+            <span>Added</span>
+            <span className="text-right">Actions</span>
+          </div>
+          {/* Each product is its own card with a small gap, like the Orders cards. */}
+          <ul className="space-y-2">
+            {items.map((item) => (
+              <StockRow
+                key={item.productId}
+                item={item}
+                categoryHref={stockHref({ filter, q, category: item.categorySlug || 'none', sort })}
+              />
+            ))}
+          </ul>
+          <Pagination
+            page={list.page}
+            pages={list.pages}
+            pageSize={list.pageSize}
+            total={list.total}
+            hrefFor={(p) => stockHref({ filter, q, category, sort, page: p })}
+          />
+        </>
       ) : (
         <div className="rounded-2xl border border-gray-100 bg-white p-6 text-center text-sm text-gray-600 shadow-sm">
           {counts.all === 0 ? (
             <>
-              <p>No products with stock numbers yet.</p>
-              <p className="mt-1">Add sizes or a stock number to a product and it appears here.</p>
-              <Link href="/products" className="mt-3 inline-block font-semibold text-brand-orange-dark hover:underline">Go to Products</Link>
+              <p>You have no products yet.</p>
+              <Link href="/products/new" className="mt-3 inline-block font-semibold text-brand-orange-dark hover:underline">Add your first product</Link>
             </>
-          ) : q ? (
-            <p>Nothing matches &quot;{q}&quot;.</p>
+          ) : q || category ? (
+            <>
+              <p>Nothing matches your search{q ? <> for &quot;{q}&quot;</> : null}.</p>
+              <Link href={stockHref({ filter })} className="mt-3 inline-block font-semibold text-brand-orange-dark hover:underline">Clear the search and category</Link>
+            </>
           ) : filter === 'low' ? (
             <p>Nothing is running low. Good news.</p>
-          ) : (
+          ) : filter === 'out' ? (
             <p>Nothing is sold out. Good news.</p>
+          ) : (
+            <p>Everything has been counted. Good news.</p>
           )}
         </div>
       )}

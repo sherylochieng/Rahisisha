@@ -45,3 +45,41 @@ Copy: page, loading, stockView, StockRow and its panels, hooks.
 
 ## IF YOU ONLY READ THIS PART
 Server page: parse address, ask API, draw pills, search and rows.
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The page is now the full list. Added RELATED FILES: [StockToolbar.md](../components/owner/StockToolbar.md), [RecentChanges.md](../components/owner/RecentChanges.md), [Pagination.md](../components/owner/Pagination.md), [StockRow.md](../components/owner/StockRow.md).
+- Reads `filter, q, category, sort, page` with `parseStockParams`, then asks the API for `/stock?...` and `/stock/recent?limit=3` at the same time (`Promise.all`).
+- Layout top to bottom: header with **+ Add product** (to /products/new); four summary cards (In stock, Running low, Sold out, Not counted; orange when above zero); **Recent changes**; pills (All, Running low, Sold out, Not counted); toolbar (search with x, category picker, sort); column names (wide screens); the rows; page links.
+- Pills and cards keep the search, category and sort and go back to page 1 (`stockHref` leaves page out).
+- Empty states: no products at all, nothing matches (with a Clear link), nothing running low, nothing sold out, everything counted.
+- **When something goes wrong:** blank page: one of the two API calls failed (open /v1/stock and /v1/stock/recent in the network tab). Wrong In stock number: `inStockCount` in stockView.js.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The page is now the full list. Added RELATED FILES: [StockToolbar.md](../components/owner/StockToolbar.md), [RecentChanges.md](../components/owner/RecentChanges.md), [Pagination.md](../components/owner/Pagination.md), [StockRow.md](../components/owner/StockRow.md).
+- Reads `filter, q, category, sort, page` with `parseStockParams`, then asks the API for `/stock?...` and `/stock/recent?limit=3` at the same time (`Promise.all`).
+- Layout top to bottom: header with **+ Add product** (to /products/new); four summary cards (In stock, Running low, Sold out, Not counted; orange when above zero); **Recent changes**; pills (All, Running low, Sold out, Not counted); toolbar (search with x, category picker, sort); one table box holding the column names (wide screens, with its own SKU column) and the rows divided by thin lines; page links.
+- Pills and cards keep the search, category and sort and go back to page 1 (`stockHref` leaves page out).
+- Empty states: no products at all, nothing matches (with a Clear link), nothing running low, nothing sold out, everything counted.
+- **When something goes wrong:** blank page: one of the two API calls failed (open /v1/stock and /v1/stock/recent in the network tab). Wrong In stock number: `inStockCount` in stockView.js.
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The page is now the full list. Added RELATED FILES: [StockToolbar.md](../components/owner/StockToolbar.md), [RecentChanges.md](../components/owner/RecentChanges.md), [Pagination.md](../components/owner/Pagination.md), [StockRow.md](../components/owner/StockRow.md).
+- Reads `filter, q, category, sort, page` with `parseStockParams`, then asks the API for `/stock?...` and `/stock/recent?limit=20` at the same time (`Promise.all`).
+- Top to bottom: header with **+ Add product** (to /products/new); four summary cards (In stock, Running low, Sold out, Not counted; orange when above zero); **Recent changes** (one bar with a count); pills; the toolbar (search with an orange Search button, category picker, sort); the column names on one line (wide screens); one card per product with a small gap; page links.
+- Each card gets `categoryHref` (the same list filtered to that category, other settings kept).
+- Pills and cards keep the search, category and sort and go back to page 1 (`stockHref` leaves page out).
+- Empty states: no products at all, nothing matches (with a Clear link), nothing running low, nothing sold out, everything counted.
+- **When something goes wrong:** blank page: one of the two API calls failed (check /v1/stock and /v1/stock/recent in the network tab). Wrong In stock number: `inStockCount`. Wrong "today" count: `recentSummary` (Nairobi day).
+
+
+## UPDATE (Week 30 Day 5, Batch C1b: Stock list v2)
+The page is now the full list. Added RELATED FILES: [StockToolbar.md](../components/owner/StockToolbar.md), [RecentChanges.md](../components/owner/RecentChanges.md), [Pagination.md](../components/owner/Pagination.md), [StockRow.md](../components/owner/StockRow.md).
+- Reads `filter, q, category, sort, page` with `parseStockParams`, then asks the API for `/stock?...` and `/stock/recent?limit=20` at the same time (`Promise.all`).
+- Top to bottom: header with **+ Add product** (to /products/new); four summary cards (In stock, Running low, Sold out, Not counted; orange when above zero); **Recent changes** (one bar with a count); pills; the toolbar (search with an orange Search button, category picker, sort); the column names on one line (wide screens); one card per product with a small gap; page links.
+- Each card gets `categoryHref` (the same list filtered to that category, other settings kept).
+- Pills and cards keep the search, category and sort and go back to page 1 (`stockHref` leaves page out).
+- Empty states: no products at all, nothing matches (with a Clear link), nothing running low, nothing sold out, everything counted.
+- **When something goes wrong:** blank page: one of the two API calls failed (check /v1/stock and /v1/stock/recent in the network tab). Wrong In stock number: `inStockCount`. Wrong "today" count: `recentSummary` (Nairobi day).
+
