@@ -452,6 +452,9 @@ CREATE TABLE IF NOT EXISTS inventory_movements (
   quantity     INTEGER     NOT NULL,      -- positive = stock added, negative = stock removed
   reference_id UUID,                      -- order_id, reservation_id, etc.
   note         TEXT,
+  -- (Week 30 Day 5, migration 042) why a hand change happened, and the total right after it.
+  reason       TEXT        CHECK (reason IS NULL OR reason IN ('damaged','lost','counted_again','returned_to_supplier','other','stock_count','first_count')),
+  stock_after  INTEGER     CHECK (stock_after IS NULL OR (stock_after >= 0 AND stock_after <= 100000)),
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -1131,4 +1134,4 @@ CREATE INDEX IF NOT EXISTS product_variants_product_idx
 --   - FORCE ROW LEVEL SECURITY
 --   - A tenant_isolation policy using current_setting('app.current_tenant')
 --   - A (tenant_id, ...) composite index for fast filtered queries
--- =============================================================
+-- =============================================================
