@@ -43,6 +43,14 @@
 //   - Adding stock also sets updated_at, so a product form opened before the stock arrived is refused (409 stale) instead of
 //     silently wiping the new stock. That is the same guard the form already has.
 // WHERE USED: stock.controller.js, variants.service.js.
+// UPDATE (Week 30 Day 5, Batch C1c: Reduce stock and Count stock):
+//   - New functions reduceStock (take stock out with a reason) and recountStock (set the total to what the shelf holds).
+//   - New exports REDUCE_REASONS and MOVEMENT_REASONS; recordMovement takes two optional extras, reason and stockAfter (migration 042).
+//   - addStock and the first count now also write stockAfter (and reason first_count); the history and recent lines carry reason and stockAfter.
+//   - RULES added: 6. Reduce never goes below zero (the UPDATE only matches when stock >= n). 7. A recount equal to the page's number writes no line.
+//     8. Hand changes use type 'adjustment' with a reason; the web page words them (Reduced: Damaged, Counted).
+//   - WHEN SOMETHING GOES WRONG: 500 "column reason does not exist" = migration 042 not run on that database; too_few (409) = the shelf
+//     number typed is more than the stock; a recount that does nothing = the count equals the page's number (no line is written on purpose).
 // TRADEOFFS: the history of stock that changed BEFORE this feature is not there (only sales were written). Starting from today
 //   is honest; old numbers cannot be rebuilt accurately.
 // HOW TO USE
@@ -73,6 +81,12 @@ import { stockLabel } from '../utils/stockLabel.js';
 export const MAX_STOCK = 100000;
 
 // The five words the inventory_movements table accepts (its CHECK). Real life: the "reason" column of a stock book.
+// (Week 30 Day 5, Batch C1c) The words the database allows in the reason column (migration 042).
+//   REDUCE_REASONS are the five the owner can pick on Reduce stock; stock_count and first_count are written by the app itself.
+// Real life: the Why? box on the Reduce stock tab: Damaged, Lost, Counted again, Returned to supplier, Other.
+export const REDUCE_REASONS = ['damaged', 'lost', 'counted_again', 'returned_to_supplier', 'other'];
+export const MOVEMENT_REASONS = [...REDUCE_REASONS, 'stock_count', 'first_count'];
+
 export const MOVEMENT_TYPES = ['sale', 'release', 'adjustment', 'return', 'import'];
 
 // A named kind of error: code 'not_found' (no such size in this shop) or 'too_much' (would pass MAX_STOCK).
@@ -90,7 +104,9 @@ export class StockError extends Error {
 //   a row for another shop. A zero quantity writes nothing (nothing changed, nothing to record).
 //   Call this INSIDE the transaction that changes the stock, so the number and its row happen together.
 // Real life: writing one line in the stock book: "+4, counted, Tuesday".
-export async function recordMovement(db, { variantId, type, quantity, referenceId = null, note = null }) {
+// (Week 30 Day 5, Batch C1c) two OPTIONAL extras: reason (why a hand change happened, one of MOVEMENT_REASONS) and stockAfter (the total right
+//   after this change). Old callers pass neither and get NULL, exactly as before.
+export async function recordMovement(db, { variantId, type, quantity, referenceId = null, note = null, reason = null, stockAfter = null }) {
   // A type the table does not know would fail deep in the database; fail early with a clear message instead.
   if (!MOVEMENT_TYPES.includes(type)) throw new Error(`Unknown stock movement type: ${type}`);
   // Nothing changed, so there is nothing to write.
@@ -99,10 +115,10 @@ export async function recordMovement(db, { variantId, type, quantity, referenceI
     // created_at = clock_timestamp(): the REAL time of this very insert. The default NOW() is the start of the transaction, so
     // two lines written in one product-form save would share a time and could come back in a random order.
     // Real life: numbering the lines in the stock book as you write them.
-    `INSERT INTO inventory_movements (tenant_id, variant_id, type, quantity, reference_id, note, created_at)
-     VALUES (current_setting('app.current_tenant', TRUE)::UUID, $1, $2, $3, $4, $5, clock_timestamp())
-     RETURNING id, type, quantity, note, created_at`,
-    [variantId, type, quantity, referenceId, note]
+    `INSERT INTO inventory_movements (tenant_id, variant_id, type, quantity, reference_id, note, reason, stock_after, created_at)
+     VALUES (current_setting('app.current_tenant', TRUE)::UUID, $1, $2, $3, $4, $5, $6, $7, clock_timestamp())
+     RETURNING id, type, quantity, note, reason, stock_after, created_at`,
+    [variantId, type, quantity, referenceId, note, reason, stockAfter]
   );
   return rows[0];
 }
@@ -134,7 +150,7 @@ export async function addStock(db, variantId, quantity, note = null) {
     }
 
     // The history row, in the same transaction as the number.
-    const movement = await recordMovement(db, { variantId, type: 'import', quantity, note });
+    const movement = await recordMovement(db, { variantId, type: 'import', quantity, note, stockAfter: updated.rows[0].stock });
     await db.query('COMMIT');
     return { stock: updated.rows[0].stock, movement };
   } catch (err) {
@@ -162,7 +178,7 @@ export async function readStockHistory(db, productId, limit = 50) {
   // Removed sizes are kept in history (a sale of a size you later removed is still a sale), so no deleted_at filter here.
   // ORDER BY created_at DESC, id DESC: newest first, and a fixed order when two rows share a time.
   const { rows } = await db.query(
-    `SELECT m.id, m.type, m.quantity, m.note, m.reference_id, m.created_at, v.option1_value, v.option2_value
+    `SELECT m.id, m.type, m.quantity, m.note, m.reason, m.stock_after, m.reference_id, m.created_at, v.option1_value, v.option2_value
        FROM inventory_movements m
        JOIN product_variants v ON v.id = m.variant_id
       WHERE v.product_id = $1
@@ -178,6 +194,8 @@ export async function readStockHistory(db, productId, limit = 50) {
       type: r.type,
       quantity: r.quantity,
       note: r.note,
+      reason: r.reason,
+      stockAfter: r.stock_after,
       orderId: r.type === 'sale' ? r.reference_id : null,
       sizeLabel: sizeLabel(r),
       createdAt: r.created_at,
@@ -191,7 +209,7 @@ export async function readStockHistory(db, productId, limit = 50) {
 // Real life: glancing at the last three lines of the stock book.
 export async function readRecentChanges(db, limit = 3) {
   const { rows } = await db.query(
-    `SELECT m.id, m.type, m.quantity, m.note, m.created_at,
+    `SELECT m.id, m.type, m.quantity, m.note, m.reason, m.stock_after, m.created_at,
             p.id AS product_id, p.name AS product_name, v.option1_value, v.option2_value
        FROM inventory_movements m
        JOIN product_variants v ON v.id = m.variant_id
@@ -206,6 +224,8 @@ export async function readRecentChanges(db, limit = 3) {
     type: r.type,
     quantity: r.quantity,
     note: r.note,
+    reason: r.reason,
+    stockAfter: r.stock_after,
     productId: r.product_id,
     productName: r.product_name,
     sizeLabel: sizeLabel(r),
@@ -242,7 +262,7 @@ export async function countStock(db, productId, quantity) {
       throw err;
     }
 
-    await recordMovement(db, { variantId: inserted.rows[0].id, type: 'adjustment', quantity, note: 'First stock count' });
+    await recordMovement(db, { variantId: inserted.rows[0].id, type: 'adjustment', quantity, note: 'First stock count', reason: 'first_count', stockAfter: quantity });
     await db.query('COMMIT');
     return { variantId: inserted.rows[0].id, stock: inserted.rows[0].stock };
   } catch (err) {
@@ -252,4 +272,80 @@ export async function countStock(db, productId, quantity) {
 }
 
 // Exported so the Stock list can show the same size words and the same low/out words as everywhere else.
+// -----------------------------------------------------------------------------
+// reduceStock(db, variantId, quantity, reason, note): take stock OUT by hand (Reduce stock tab).   (Week 30 Day 5, Batch C1c)
+//   quantity is a positive number of items to remove; reason is one of REDUCE_REASONS; note is optional free text.
+//   Returns { stock, movement } with the new total and the history line (a NEGATIVE adjustment carrying the reason).
+//   Errors (StockError): not_found (that size is gone) and too_few (you cannot take out more than you have).
+// How it works: ONE atomic UPDATE (stock = stock - n) that only matches when stock >= n, so two taps at once can never
+//   push the number below zero, then the history line in the SAME transaction (number and line happen together or not at all).
+// Real life: a handbag strap broke while packing: "Reduce 1, Damaged, strap broke while packing" -> stock 2 becomes 1, and the
+//   book says "-1 Damaged".
+// -----------------------------------------------------------------------------
+export async function reduceStock(db, variantId, quantity, reason, note = null) {
+  if (!REDUCE_REASONS.includes(reason)) throw new Error(`Unknown reduce reason: ${reason}`);
+  await db.query('BEGIN');
+  try {
+    const updated = await db.query(
+      `UPDATE product_variants
+          SET stock = stock - $2, updated_at = NOW()
+        WHERE id = $1 AND deleted_at IS NULL AND stock >= $2
+        RETURNING id, stock`,
+      [variantId, quantity]
+    );
+
+    if (updated.rowCount === 0) {
+      // Either the size is gone, or there is not enough to take out. Look once to tell the owner which.
+      const current = await db.query('SELECT stock FROM product_variants WHERE id = $1 AND deleted_at IS NULL', [variantId]);
+      await db.query('ROLLBACK');
+      if (current.rowCount === 0) throw new StockError('not_found', 'That size was not found');
+      throw new StockError('too_few', `You only have ${current.rows[0].stock}, so you cannot reduce by ${quantity}`);
+    }
+
+    const movement = await recordMovement(db, {
+      variantId, type: 'adjustment', quantity: -quantity, note, reason, stockAfter: updated.rows[0].stock,
+    });
+    await db.query('COMMIT');
+    return { stock: updated.rows[0].stock, movement };
+  } catch (err) {
+    if (!(err instanceof StockError)) await db.query('ROLLBACK');
+    throw err;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// recountStock(db, variantId, counted, note): set the total to what the owner COUNTED on the shelf (Count stock tab).
+//   counted is a whole number from 0 up (the controller checks the top). Returns { stock, before, difference, movement }.
+//   When the count equals the page's number nothing changes and movement is null (no empty line in the book).
+//   Errors (StockError): not_found.
+// How it works: the row is locked (SELECT ... FOR UPDATE) so a sale arriving at the same moment waits and the difference
+//   is worked out from the number that is really there; then stock is set and ONE line is written: a signed adjustment
+//   (counted - before) with reason stock_count and stock_after = counted.
+// Real life: the page says 12, the shelf shows 9: Count 9 -> stock becomes 9 and the book says "-3 Counted 9, had 12".
+// -----------------------------------------------------------------------------
+export async function recountStock(db, variantId, counted, note = null) {
+  await db.query('BEGIN');
+  try {
+    const found = await db.query('SELECT stock FROM product_variants WHERE id = $1 AND deleted_at IS NULL FOR UPDATE', [variantId]);
+    if (found.rowCount === 0) throw new StockError('not_found', 'That size was not found');
+
+    const before = found.rows[0].stock;
+    const difference = counted - before;
+    if (difference === 0) {
+      await db.query('COMMIT');
+      return { stock: before, before, difference: 0, movement: null };
+    }
+
+    await db.query('UPDATE product_variants SET stock = $2, updated_at = NOW() WHERE id = $1', [variantId, counted]);
+    const movement = await recordMovement(db, {
+      variantId, type: 'adjustment', quantity: difference, note, reason: 'stock_count', stockAfter: counted,
+    });
+    await db.query('COMMIT');
+    return { stock: counted, before, difference, movement };
+  } catch (err) {
+    await db.query('ROLLBACK');
+    throw err;
+  }
+}
+
 export { sizeLabel, stockLabel };

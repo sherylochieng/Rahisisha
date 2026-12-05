@@ -97,3 +97,14 @@ Two readers and writers added, nothing changed in the existing ones. `StockError
 - **`countStock(db, productId, quantity)`:** the first stock count of a product that has no stock number. In one transaction: check the product exists (else `not_found`), check it has no live size rows (else `already_counted`), `INSERT` one plain size row with the number, write an `adjustment` line "First stock count" (nothing is written for 0), `COMMIT`. If two counts race, the unique index on sizes fires (code 23505) and the loser also gets `already_counted`. Quantity 0 is allowed: "I counted and there are none" shows as Sold out. Real life: Amina counts the cooking oil for the first time.
 **If something looks wrong:** Count stock gives 409 on a product that shows Not counted = someone counted it a moment ago; history line missing = quantity was 0 (by design).
 Tests: `npm test -- stock.list.routes` (tests 2, 3, 7).
+
+## UPDATE (Week 30 Day 5, Batch C1c: Reduce stock and Count stock)
+Added RELATED FILES: [042_stock_reduce_and_count.md](../../../../../docs/sql/migrations/042_stock_reduce_and_count.md) (the two new columns), [stock.adjust.routes.test.md](../../tests/stock.adjust.routes.test.md), [stockReasons.test.md](../../tests/stockReasons.test.md).
+- **New exports:** `REDUCE_REASONS` (damaged, lost, counted_again, returned_to_supplier, other) and `MOVEMENT_REASONS` (those plus stock_count and first_count).
+- **recordMovement** takes two optional extras, `reason` and `stockAfter`; old callers pass neither and get NULL.
+- **reduceStock(db, variantId, quantity, reason, note)**: one atomic `UPDATE ... SET stock = stock - n WHERE stock >= n`, so two taps at once can never push the number below zero; then a NEGATIVE `adjustment` line with the reason and the total after, in the same transaction. Errors: `not_found`, `too_few` (message says how many you have).
+- **recountStock(db, variantId, counted, note)**: locks the row (`FOR UPDATE`), sets the stock to the counted number and writes ONE signed `adjustment` (counted minus before) with reason `stock_count` and `stock_after = counted`. A count equal to the page's number writes no line and returns `movement: null`.
+- **addStock and the first count** now also write `stock_after` (and the first count the reason `first_count`). The history and recent lines carry `reason` and `stockAfter`.
+- **Nothing removed.** Real life: Reduce 1 Damaged turns 5 into 4 and the book says `-1 Damaged`; Count 9 on a page that says 12 turns it into 9 and the book says `-3 Counted`.
+- **When something goes wrong:** 500 column reason does not exist = migration 042 not run on that database; too_few (409) = the number typed is more than the stock; a Count that seems to do nothing = it equals the page's number (no line on purpose).
+
