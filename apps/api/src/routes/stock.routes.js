@@ -22,7 +22,7 @@
 // =============================================================================
 
 import { Router } from 'express';
-import { getStock, postAddStock, getHistory, getRecent, postCount } from '../controllers/stock.controller.js';
+import { getStock, postAddStock, getHistory, getRecent, postCount, postReduceStock, postRecountStock } from '../controllers/stock.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
 const router = Router();
@@ -37,6 +37,10 @@ router.get('/recent', asyncHandler(getRecent));
 router.post('/variants/:variantId/add', asyncHandler(postAddStock));
 
 // One product's stock history.
+// (Week 30 Day 5, Batch C1c) Reduce stock (take out with a reason) and Count stock (set the total to what the shelf holds).
+router.post('/variants/:variantId/reduce', asyncHandler(postReduceStock));
+router.post('/variants/:variantId/recount', asyncHandler(postRecountStock));
+
 router.get('/products/:productId/history', asyncHandler(getHistory));
 
 // The first stock count of a product that has no stock number yet (Not counted).

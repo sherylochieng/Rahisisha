@@ -31,3 +31,7 @@ Three lines wire the Stock addresses.
 
 ## UPDATE (Week 30 Day 5, Batch C1b)
 Two lines added: `router.get('/recent', ...)` (the Recent changes strip) and `router.post('/products/:productId/count', ...)` (the first stock count). The existing three lines are unchanged. All five addresses sit behind requireAuth, withTenant and blockWritesWhenSuspended (set in app.js).
+
+## UPDATE (Week 30 Day 5, Batch C1c)
+Two new addresses behind the same requireAuth, withTenant and blockWritesWhenSuspended: `POST /v1/stock/variants/:variantId/reduce` and `POST /v1/stock/variants/:variantId/recount`. Nothing existing changed. (The first count of a product with no sizes stays `POST /v1/stock/products/:productId/count`.)
+
