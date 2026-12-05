@@ -29,6 +29,7 @@
 // PRACTICAL EXAMPLE: POST /v1/stock/variants/<id>/add { "quantity": 10, "note": "From Gikomba" } -> 201 { data: { stock: 12, movement } }.
 // DECISIONS: Add stock is a POST that adds, not a PUT that sets a total, because "10 arrived" is what the owner knows; setting
 //   a total is still done in the product form (and is written to the history as an adjustment).
+// UPDATE (Week 30 Day 5, Batch C1c): added postReduceStock and postRecountStock (Reduce stock and Count stock tabs); their bodies are checked with zod like Add stock.
 // WHERE USED: stock.routes.js only.
 // TRADEOFFS: no pagination on the list (cut at 200 products); history is the latest 50 lines.
 // HOW TO USE: see the three examples in the guide. In code: router.get('/', asyncHandler(getStock)).
@@ -50,7 +51,9 @@
 
 import { z } from 'zod';
 import { readStockList, STOCK_FILTERS, STOCK_SORTS } from '../services/stockList.service.js';
-import { addStock, countStock, readRecentChanges, readStockHistory, StockError } from '../services/stockMovements.service.js';
+import {
+  addStock, countStock, readRecentChanges, readStockHistory, reduceStock, recountStock, REDUCE_REASONS, StockError,
+} from '../services/stockMovements.service.js';
 import { validationError } from '../utils/validationError.js';
 
 // A uuid check that does not throw: used so a malformed id is a 404, not a database error.
@@ -85,6 +88,13 @@ const AddBody = z
 // getStock: GET /v1/stock?filter=low&q=dress&category=womens-fashion&sort=name&page=2
 //   -> { data: { counts, categories, items, page, pageSize, total, pages }, error: null }
 // Real life: opening the stock book.
+// (Week 30 Day 5, Batch C1c) The two new bodies. strict() refuses unknown fields; note is trimmed, at most 200, empty becomes null.
+//   Reduce: quantity 1 to 100,000 and a reason from the five on the Why? box.   Recount: the counted total, 0 to 100,000.
+const NoteField = z.string().trim().max(200).nullable().optional()
+  .transform((v) => (v === undefined || v === null || v === '' ? null : v));
+const ReduceBody = z.object({ quantity: z.number().int().min(1).max(100000), reason: z.enum(REDUCE_REASONS), note: NoteField }).strict();
+const RecountBody = z.object({ quantity: z.number().int().min(0).max(100000), note: NoteField }).strict();
+
 export async function getStock(req, res) {
   const parsed = ListQuery.safeParse(req.query);
   if (!parsed.success) return validationError(res, parsed.error);
@@ -148,6 +158,55 @@ export async function postCount(req, res) {
 
   try {
     const result = await countStock(req.db, req.params.productId, parsed.data.quantity);
+    res.status(201).json({ data: result, error: null });
+  } catch (err) {
+    if (err instanceof StockError) {
+      const status = err.code === 'not_found' ? 404 : 409;
+      return res.status(status).json({ data: null, error: { code: err.code, message: err.message } });
+    }
+    throw err;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// postReduceStock: POST /v1/stock/variants/:variantId/reduce   (Week 30 Day 5, Batch C1c)
+//   Body { quantity, reason, note? }. 201 { data: { stock, movement } }. 400 bad body, 404 unknown size, 409 too_few.
+// Real life: "Reduce 1, Damaged, strap broke while packing" from the Reduce stock tab.
+// -----------------------------------------------------------------------------
+export async function postReduceStock(req, res) {
+  if (!isUuid(req.params.variantId)) {
+    return res.status(404).json({ data: null, error: { code: 'not_found', message: 'That size was not found' } });
+  }
+  const parsed = ReduceBody.safeParse(req.body);
+  if (!parsed.success) return validationError(res, parsed.error);
+
+  try {
+    const result = await reduceStock(req.db, req.params.variantId, parsed.data.quantity, parsed.data.reason, parsed.data.note);
+    res.status(201).json({ data: result, error: null });
+  } catch (err) {
+    if (err instanceof StockError) {
+      const status = err.code === 'not_found' ? 404 : 409;
+      return res.status(status).json({ data: null, error: { code: err.code, message: err.message } });
+    }
+    throw err;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// postRecountStock: POST /v1/stock/variants/:variantId/recount   (Week 30 Day 5, Batch C1c)
+//   Body { quantity, note? } where quantity is what the owner counted. 201 { data: { stock, before, difference, movement } }.
+//   400 bad body, 404 unknown size. A count equal to the page's number answers 201 with movement null.
+// Real life: the shelf holds 9, the page says 12: "Count 9" sets the total to 9 and records -3.
+// -----------------------------------------------------------------------------
+export async function postRecountStock(req, res) {
+  if (!isUuid(req.params.variantId)) {
+    return res.status(404).json({ data: null, error: { code: 'not_found', message: 'That size was not found' } });
+  }
+  const parsed = RecountBody.safeParse(req.body);
+  if (!parsed.success) return validationError(res, parsed.error);
+
+  try {
+    const result = await recountStock(req.db, req.params.variantId, parsed.data.quantity, parsed.data.note);
     res.status(201).json({ data: result, error: null });
   } catch (err) {
     if (err instanceof StockError) {

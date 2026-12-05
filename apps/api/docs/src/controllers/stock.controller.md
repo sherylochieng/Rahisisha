@@ -51,3 +51,7 @@ Three small endpoints: validate, call a service, shape the answer.
 - **`getRecent`:** GET /v1/stock/recent?limit=3. `RecentQuery` allows 1 to 20 (a bad limit is a 400). Answers `{ items }`.
 - **`postCount`:** POST /v1/stock/products/:productId/count { quantity }. `CountBody` allows 0 to 100,000 and refuses extra boxes. A malformed id is 404. `StockError` becomes 404 (`not_found`) or 409 (`already_counted`); anything else is rethrown.
 **If something looks wrong:** 400 on a normal page = the address has a word `ListQuery` does not know; 409 on Count stock = the product already has a count, use Update stock.
+
+## UPDATE (Week 30 Day 5, Batch C1c)
+Added two handlers (nothing removed): **postReduceStock** (`POST /v1/stock/variants/:variantId/reduce`, body `{ quantity 1..100000, reason one of five, note? }`, answers 201 `{ stock, movement }`, 404 unknown size, 409 `too_few`) and **postRecountStock** (`POST /v1/stock/variants/:variantId/recount`, body `{ quantity 0..100000, note? }`, answers 201 `{ stock, before, difference, movement }`; movement is null when the count equals the page's number). Bodies are `strict()` zod objects like Add stock: unknown fields and wrong types answer 400 `validation`; a malformed id answers 404. Tested in [stock.adjust.routes.test.md](../../tests/stock.adjust.routes.test.md).
+
