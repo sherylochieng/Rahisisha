@@ -1,5 +1,6 @@
 /**
  * FILE: apps/web/src/lib/stockView.js   (Week 30 Day 5, Batch C1: the Stock page; list version 2 in Batch C1b)
+ * (Week 30 Day 5, Batch C1c web) ADDED: historyView() now also returns tag = movementTag(item) (from apps/web/src/lib/stockAdjust.js) and hides the old 'First stock count' note because the First count tag says it.
  *
  * RELATED FILES
  *   - apps/web/docs/src/lib/stockView.md                             (this file's guide)
@@ -45,6 +46,7 @@
 import { cleanTyped } from './quickStock.js';
 import { MAX_STOCK } from './sizesTable.js';
 import { formatNairobiTime } from './format.js';
+import { movementTag } from './stockAdjust.js'; // (Batch C1c) the coloured tag on every history line
 
 // STOCK_PILLS: the three tabs, in order. value goes in the address and to the API; label is what the owner reads.
 // Real life: the three tabs on a stock book.
@@ -182,7 +184,10 @@ export function historyView(item) {
     quantityText: quantity > 0 ? `+${quantity}` : String(quantity),
     tone: quantity >= 0 ? 'up' : 'down',
     title: HISTORY_TITLES[item.type] ?? 'Stock changed',
-    detail: item.note || (item.type === 'sale' ? 'Paid order' : ''),
+    // (Batch C1c) The coloured tag now says what kind of change it was ("Sold", "Reduced: Damaged", "Counted 9, had 12").
+    tag: movementTag(item),
+    // The note stays, except the old "First stock count" note, which the First count tag already says.
+    detail: item.note === 'First stock count' ? '' : item.note || (item.type === 'sale' ? 'Paid order' : ''),
     sizeLabel: item.sizeLabel || '',
     when: item.createdAt ? formatNairobiTime(item.createdAt) : '',
   };

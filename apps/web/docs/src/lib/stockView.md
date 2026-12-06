@@ -140,3 +140,12 @@ New and changed pieces (nothing removed):
 - Tests: 19 now (see [stockView.test.md](../../tests/stockView.test.md)).
 - `recentSummary(items, now, limit)` gives the closed Recent changes bar its words: `todayCount`, `countText` (`4 today`, `None today`, `20+ today`) and `lastText` (`+6 JEZI, 19:11`). Today means the Nairobi calendar day.
 
+---
+
+## UPDATE (Week 30 Day 5, Batch C1c web): the tag on every history line
+
+**New related files:** [stockAdjust.js](../../../src/lib/stockAdjust.js) (guide: [stockAdjust.md](./stockAdjust.md)), [stockAdjust.test.mjs](../../../tests/stockAdjust.test.mjs).
+
+`historyView(item)` now also returns `tag`, made by `movementTag(item)` from `stockAdjust.js`. Example: a Reduce line gives `{ text: 'Reduced: Damaged', tone: 'red' }`. `recentView` inherits it because it spreads `historyView`. One change of behaviour: the old note "First stock count" is no longer shown as `detail`, because the First count tag already says it. Nothing else was removed. A line with another note still shows that note.
+
+**When something goes wrong:** a line shows no tag -> the API item lacks `type`/`reason` (is migration 042 on that database?). A note is missing -> only "First stock count" is hidden on purpose; any other note should show.
