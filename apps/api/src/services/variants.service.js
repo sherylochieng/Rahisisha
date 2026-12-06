@@ -65,6 +65,11 @@
 //   const data = await readVariantSet(req.db, productId);
 //
 // =============================================================================
+//
+// UPDATE (Week 30 Day 7, Batch C2: cost price per size): product_variants gained cost_cents (what ONE of this size costs the shop). It is read
+// with the sizes (toVariant, readRows) and saved with them (replaceVariants). RULE: a save that does not mention cost KEEPS the stored cost
+// (oldCost), null clears it, a number sets it, so an older page can never erase costs. The cost goes only to the signed-in owner; the storefront
+// services never select it. Migration: sql/migrations/043_cost_price.sql. Tests: tests/variants.cost.test.js, tests/isolation/cost.cross-tenant.test.js.
 
 // PIECE BY PIECE
 //   VariantsError     = A LABELLED SLIP: "this went wrong, reason: stale".
@@ -94,6 +99,9 @@ function toVariant(row) {
     option2_value: row.option2_value,
     stock: row.stock,
     price_cents: row.price_cents,
+    // (Week 30 Day 7, C2) what ONE of this size costs the shop (whole cents), or null when not set. The shop's own number: it is
+    // only ever sent to the signed-in owner, never to buyers (the storefront services do not select it).
+    cost_cents: row.cost_cents,
     stock_label: stockLabel(row.stock),
     // The web sends this back on save, so we can tell if the row changed meanwhile.
     updated_at: row.updated_at,
@@ -127,7 +135,7 @@ export async function readProduct(db, productId, forUpdate = false) {
 // The live rows of a product, oldest first, so the owner's table keeps its order.
 async function readRows(db, productId) {
   const { rows } = await db.query(
-    `SELECT id, option1_value, option2_value, stock, price_cents, updated_at
+    `SELECT id, option1_value, option2_value, stock, price_cents, cost_cents, updated_at
        FROM product_variants
       WHERE product_id = $1 AND deleted_at IS NULL
       ORDER BY created_at, id`,
@@ -146,7 +154,8 @@ export async function readVariantSet(db, productId) {
 
 // replaceVariants: save the whole table in ONE transaction.
 //   input = { option1Name, option2Name, variants: [{ id?, updatedAt?, option1Value,
-//             option2Value, stock, priceCents }] }  (already checked by the controller)
+//             option2Value, stock, priceCents, costCents? }] }  (already checked by the controller)
+//   (Week 30 Day 7, C2) costCents: a whole number = set it, null = clear it, left out (undefined) = keep what is stored.
 export async function replaceVariants(db, tenantId, productId, input) {
   // BEGIN: everything below is saved together, or not at all.
   await db.query('BEGIN');
@@ -169,6 +178,9 @@ export async function replaceVariants(db, tenantId, productId, input) {
     // (Week 30 Day 5, Batch C1) What each row held when this save began, so we can write the CHANGE into the stock history.
     // Real life: reading the number on the shelf tag before the owner crosses it out and writes a new one.
     const oldStock = new Map(existing.map((r) => [r.id, r.stock]));
+    // (Week 30 Day 7, C2) What each row's cost was when this save began. A save that does not mention cost (an older page, or a
+    // form that has no cost box) must KEEP it, not wipe it. Real life: changing a size's stock must not erase the cost you typed yesterday.
+    const oldCost = new Map(existing.map((r) => [r.id, r.cost_cents]));
 
     // An id that is not this product's (or was already removed) is refused.
     for (const id of keptIds) {
@@ -197,10 +209,12 @@ export async function replaceVariants(db, tenantId, productId, input) {
         const result = await db.query(
           `UPDATE product_variants
               SET option1_value = $3, option2_value = $4, stock = $5,
-                  price_cents = $6, updated_at = NOW()
+                  price_cents = $6, cost_cents = $8, updated_at = NOW()
             WHERE id = $1 AND product_id = $2
               AND date_trunc('milliseconds', updated_at) = $7::timestamptz`,
-          [v.id, productId, v.option1Value, v.option2Value, v.stock, v.priceCents, v.updatedAt]
+          [v.id, productId, v.option1Value, v.option2Value, v.stock, v.priceCents, v.updatedAt,
+            // undefined = "not mentioned" -> keep the old cost; null = "clear it"; a number = the new cost.
+            v.costCents === undefined ? oldCost.get(v.id) ?? null : v.costCents]
         );
         if (result.rowCount === 0) {
           throw new VariantsError(
@@ -224,10 +238,10 @@ export async function replaceVariants(db, tenantId, productId, input) {
           // give every row in this save the same time, and the owner's table would come
           // back in a random order. Real life: numbering the rows as you write them.
           `INSERT INTO product_variants
-             (tenant_id, product_id, option1_value, option2_value, stock, price_cents, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())
+             (tenant_id, product_id, option1_value, option2_value, stock, price_cents, cost_cents, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, clock_timestamp())
            RETURNING id`,
-          [tenantId, productId, v.option1Value, v.option2Value, v.stock, v.priceCents]
+          [tenantId, productId, v.option1Value, v.option2Value, v.stock, v.priceCents, v.costCents ?? null]
         );
         // (Week 30 Day 5, Batch C1) A new size that starts with stock: write its starting number as the first line of its
         // history (a size that starts at 0 has nothing to record). Before this change the INSERT had no RETURNING.
