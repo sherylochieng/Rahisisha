@@ -1,7 +1,7 @@
 // =============================================================================
 // FILE: apps/web/tests/categoryPicker.test.mjs   (Week 30 Day 5, Batch C1b)
 // RELATED FILES: apps/web/src/lib/categoryPicker.js (what it tests), apps/web/docs/tests/categoryPicker.test.md (guide),
-//                apps/web/src/components/owner/CategoryPicker.js (the user)
+//                apps/web/src/components/shared/CategoryPicker.js (the user)
 // WHY THIS FILE EXISTS: which categories the box lists while she types, and what the closed box says, are plain functions.
 // WHERE USED: cd apps/web && node --test tests/categoryPicker.test.mjs   Expect: 4 passed.
 // WHEN SOMETHING GOES WRONG: read the REAL LIFE line above the failing test.
