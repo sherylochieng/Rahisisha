@@ -72,6 +72,7 @@ import {
   hasNamedSize,
   variantLabel,
   priceForLine,
+  costForLine,
   displayName,
   resolveOrderLines,
   totalCents,
@@ -305,5 +306,41 @@ describe('checkLinesStock (the per-size stock check)', () => {
   test('27. a line that is not tracked is never a problem', () => {
     const { lines: l } = resolveOrderLines([{ productId: 'p-soda', quantity: 40 }], PRODUCTS, SIZES);
     expect(checkLinesStock(l, new Map())).toEqual([]);
+  });
+});
+
+// =============================================================================
+// (Week 30 Day 7, Batch C2: cost price per size) ADDED: the cost copied onto each order line.
+// =============================================================================
+describe('costForLine and the cost on a line (Batch C2)', () => {
+  // REAL LIFE: the size costs the shop KES 1,800; the sale line must carry exactly that number.
+  test('28. costForLine returns the size cost when it is a whole number', () => {
+    expect(costForLine({ cost_cents: 180000 })).toBe(180000);
+    expect(costForLine({ cost_cents: 0 })).toBe(0);
+  });
+
+  // REAL LIFE: not set must stay "not set" (null). A made-up 0 would show a fake 100% profit.
+  test('29. costForLine returns null when there is no size, no cost, or an odd value', () => {
+    expect(costForLine(null)).toBeNull();
+    expect(costForLine({ cost_cents: null })).toBeNull();
+    expect(costForLine({})).toBeNull();
+    expect(costForLine({ cost_cents: '1800' })).toBeNull();
+    expect(costForLine({ cost_cents: 12.5 })).toBeNull();
+  });
+
+  // REAL LIFE: M costs 900 and XL costs 1,400: each order line carries its OWN size cost.
+  test('30. each line takes the cost of its own size, and a size without one gets null', () => {
+    const sizes = SIZES.map((s) => (s.id === 'v-m' ? { ...s, cost_cents: 90000 } : s.id === 'v-xl' ? { ...s, cost_cents: 140000 } : s));
+    const { lines: l } = resolveOrderLines(
+      [{ productId: 'p-dress', variantId: 'v-m', quantity: 1 }, { productId: 'p-dress', variantId: 'v-xl', quantity: 1 }, { productId: 'p-dress', variantId: 'v-s', quantity: 1 }],
+      PRODUCTS, sizes
+    );
+    expect(l.map((x) => x.costCents)).toEqual([90000, 140000, null]);
+  });
+
+  // REAL LIFE: a product with no size rows (stock not counted) has no cost to copy: null, never a crash.
+  test('31. a line that is not tracked has a null cost', () => {
+    const { lines: l } = resolveOrderLines([{ productId: 'p-soda', quantity: 2 }], PRODUCTS, SIZES);
+    expect(l[0].costCents).toBeNull();
   });
 });
