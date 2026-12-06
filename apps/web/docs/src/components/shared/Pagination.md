@@ -1,7 +1,7 @@
-**FILE: apps/web/src/components/owner/Pagination.js** (Week 30 Day 5, Batch C1b)
+**FILE: apps/web/src/components/shared/Pagination.js** (Week 30 Day 5, Batch C1b)
 
 ## RELATED FILES
-- [apps/web/src/components/owner/Pagination.js](../../../../src/components/owner/Pagination.js) (the code)
+- [apps/web/src/components/shared/Pagination.js](../../../../src/components/shared/Pagination.js) (the code)
 - [pagination.md](../../lib/pagination.md) (`pageWindow`, `showingText`)
 - [stock.page.md](../../app/stock.page.md) (uses it)
 
@@ -45,3 +45,9 @@ Filter lost when changing page: `hrefFor` did not carry the params. Wrong totals
 
 ## IF YOU ONLY READ THIS PART
 Words plus links; the parent decides the addresses.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): moved to shared
+
+This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.

@@ -1,8 +1,8 @@
 /**
- * FILE: apps/web/src/components/owner/Pagination.js   (Week 30 Day 5, Batch C1b)
+ * FILE: apps/web/src/components/shared/Pagination.js   (Week 30 Day 5, Batch C1b)
  *
  * RELATED FILES:
- *  - apps/web/docs/src/components/owner/Pagination.md : guide.
+ *  - apps/web/docs/src/components/shared/Pagination.md : guide.
  *  - apps/web/src/lib/pagination.js : pageWindow() and showingText() decide what to show.
  *  - apps/web/src/app/(authed)/stock/page.js : uses it under the list.
  *
