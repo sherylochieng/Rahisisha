@@ -49,3 +49,17 @@ Always None today: no movement has today's Nairobi date; open it to see older li
 
 ## IF YOU ONLY READ THIS PART
 A bar with a count; tap to see the changes.
+
+---
+
+## UPDATE (Week 30 Day 5, Batch C1c web): the coloured tag
+
+**New related files:** [TagPill.js](../../../../src/components/shared/TagPill.js) (guide [TagPill.md](../shared/TagPill.md)), [stockAdjust.js](../../../../src/lib/stockAdjust.js).
+
+Under the product name each line now shows the coloured `TagPill` and then the note (before it read "Title: note" in grey text). The same tags as History: Added by you, Sold, Reduced: Damaged, Counted 9 had 12, Returned by buyer, First count. The bar, the "N today" pill, the last-change text and the open/close behaviour are unchanged.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): the card recipe
+
+The bar now uses `THEME.card` from [theme.js](../../../../src/lib/theme.js) (same white card with a grey outline as every list card). Nothing else changed.

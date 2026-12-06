@@ -2,6 +2,7 @@
 
 /**
  * FILE: apps/web/src/components/owner/RecentChanges.js   (Week 30 Day 5, Batch C1b)
+ * (Week 30 Day 5, Batch C1c web) ADDED: each line now shows a small coloured TagPill (row.tag) under the product name. Related: apps/web/src/components/shared/TagPill.js, apps/web/src/lib/stockAdjust.js.
  *
  * RELATED FILES:
  *  - apps/web/docs/src/components/owner/RecentChanges.md : guide.
@@ -28,6 +29,9 @@ import { useState } from 'react';
 import { recentView, recentSummary } from '../../lib/stockView';
 
 // TONE: colour by direction. Real life: stock arriving is green, a sale is red.
+import TagPill from '../shared/TagPill'; // (Batch C1c) the small coloured tag on each line
+import { THEME } from '../../lib/theme'; // (6 Dec) the card recipe shared with every list
+
 const TONE = { up: 'text-green-700', down: 'text-red-700' };
 
 export default function RecentChanges({ items }) {
@@ -37,7 +41,7 @@ export default function RecentChanges({ items }) {
   const summary = recentSummary(items);
 
   return (
-    <section aria-label="Recent changes" className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+    <section aria-label="Recent changes" className={`overflow-hidden ${THEME.card}`}>
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
@@ -67,7 +71,10 @@ export default function RecentChanges({ items }) {
                   <span className="min-w-0 flex-1">
                     <span className="font-medium text-brand-navy">{row.productName}</span>
                     {row.sizeLabel && <span className="text-gray-500"> ({row.sizeLabel})</span>}
-                    <span className="block text-xs text-gray-500">{row.title}{row.detail ? `: ${row.detail}` : ''}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
+                      <TagPill tag={row.tag} />
+                      {row.detail && <span>{row.detail}</span>}
+                    </span>
                   </span>
                   <span className="shrink-0 text-xs text-gray-500">{row.when}</span>
                 </li>
