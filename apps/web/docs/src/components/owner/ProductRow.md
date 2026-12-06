@@ -128,3 +128,9 @@ Same card as before; only the border colour is now chosen. `overflow-hidden` als
 Draw the band only when there is something to say, and wire its button to the right hook.
 **If something looks wrong:** the strip stays after restocking = `router.refresh()` is not called after the save (check `useQuickStock` `onSaved`); the number is missing = the page did not pass `number`; every card has an orange outline = `attentionFor` returns a warning for healthy products (see its tests).
 **Real life:** Kitenge dress is card number 1 with an orange outline and a band "Running low: 2 in stock [Restock]"; Poster is card number 4 and looks exactly as before.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): rebuilt as Option A
+
+The card is now built from the shared parts: [ListCard](../shared/ListCard.md) (orange when a panel is open), [ProductThumb](../shared/ProductThumb.md), THEME and STATUS_TONES, and the five columns of [productsColumns](../../lib/productsColumns.md). Cells: name and SKU and category, price, stock tag, two switches (Visible, Marketplace), three buttons (Update stock or Count stock, Edit, More). Update stock / Count stock opens [ProductStockPanel](./ProductStockPanel.md), the same Add / Reduce / Count panel as the Stock page. More opens [ProductMorePanel](./ProductMorePanel.md) with Copy link, Share on WhatsApp, View as buyer, Delete and the two help lines (nothing was removed, it moved). The old quick-stock panel is no longer used here. The small number circle was dropped. On a phone the name cell and the buttons each get a full line (`w-full`, `sm:w-auto` from the sm breakpoint). Guarded by [productsMobileLayout test](../../../tests/productsMobileLayout.test.md).
+
+**When something goes wrong:** names squeezed one letter wide or buttons squashed on a phone means a `w-full` was removed from the name cell or the buttons box. Panel does not close after saving means ProductStockPanel's onClose was not passed.

@@ -90,42 +90,44 @@
 //   url / canShare        = THE BUYER ADDRESS, AND MAY WE SHARE IT.
 //   buttons               = SIX EQUAL BUTTONS.
 // =============================================================================
-
+//
+//
+// UPDATE (6 Dec, Products page on the shared UI kit, Option A): the card is rebuilt on the shared parts (ListCard, ProductThumb,
+//   THEME, STATUS_TONES) with the five columns of PRODUCTS_GRID. Three buttons now: Update stock / Count stock (opens
+//   ProductStockPanel, the same Add / Reduce / Count panel as the Stock page), Edit, and More (opens ProductMorePanel: Copy link,
+//   Share on WhatsApp, View as buyer, Delete and the two help lines). The old quick-stock panel (useQuickStock + StockPanel) is no
+//   longer used here, because stock changes must go through the reasoned Add / Reduce / Count routes. The small number circle was
+//   dropped (the grey title bar now explains the columns). Switches, hooks and the warning strip are unchanged.
+//   RELATED FILES added: ProductStockPanel.js, ProductMorePanel.js, apps/web/src/lib/productsColumns.js, shared/ListCard.js.
 
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { api } from '../../lib/api';
 import { formatKes } from '../../lib/format';
-import { photoUrl } from '../../lib/photoUrl';
 import { rowView, visibilityBody, marketplaceBody } from '../../lib/productsView';
 import { attentionFor } from '../../lib/productAttention';
-import { productShareUrl, productShareText, whatsappHref } from '../../lib/shareLinks';
+import { productShareUrl } from '../../lib/shareLinks';
+import { PRODUCTS_GRID } from '../../lib/productsColumns'; // (6 Dec) the grid shared with the grey title bar
+import { THEME, STATUS_TONES } from '../../lib/theme'; // (6 Dec) the shared Orders-style recipes
 import { useCopyLink } from '../../hooks/useCopyLink';
 import { useProductSwitch } from '../../hooks/useProductSwitch';
-import { useQuickStock } from '../../hooks/useQuickStock';
 import ToggleSwitch from '../shared/ToggleSwitch';
-import DeleteProductButton from './DeleteProductButton';
-import StockPanel from './StockPanel';
+import ListCard from '../shared/ListCard';
+import ProductThumb from '../shared/ProductThumb';
 import ProductAttentionStrip from './ProductAttentionStrip';
-import { buttonClass, BTN } from './buttonStyles';
+import ProductStockPanel from './ProductStockPanel';
+import ProductMorePanel from './ProductMorePanel';
+import { buttonClass } from './buttonStyles';
 
-// The little colour tags for the stock word (same colours as the rest of the app).
-const STOCK_TONES = {
-  ok: 'bg-green-100 text-green-700',
-  low: 'bg-brand-cream text-brand-orange-dark',
-  out: 'bg-gray-200 text-gray-700',
-  none: 'bg-gray-100 text-gray-600',
-};
-
-// ProductRow: one product in the owner's list: photo, words, two switches, six equal buttons,
-// and the quick stock panel.
+// ProductRow: one product in the owner's list: photo and name, price, stock tag, two switches, three buttons,
+// and the blue panel under the card when Update stock / Count stock / More is open.
 //   product   one item of GET /products
 //   shopUrl   the shop's public address (or null)   shopName  the shop's name   slug  the shop word
-// number (Week 30 Day 5): the card's place in the list on this page (1, 2, 3 ...). Optional: no number, no circle.
-export default function ProductRow({ product, shopUrl, shopName, slug, number = null }) {
+export default function ProductRow({ product, shopUrl, shopName, slug }) {
   const router = useRouter();
   // After any save, ask the server for the page again so the numbers and pills are true.
   const refresh = () => router.refresh();
@@ -141,8 +143,13 @@ export default function ProductRow({ product, shopUrl, shopName, slug, number = 
     save: (on) => api.updateProduct(product.id, marketplaceBody(on)),
     onSaved: refresh,
   });
-  const quick = useQuickStock({ productId: product.id, onSaved: refresh });
   const copy = useCopyLink();
+
+  // Which blue panel is open under the card: null (none), 'stock' (Update / Count stock) or 'more' (Share and more).
+  // Only one at a time, like the Stock page. An open panel turns the card orange (selected).
+  const [panel, setPanel] = useState(null);
+  const show = (which) => setPanel(panel === which ? null : which);
+  const close = () => setPanel(null);
 
   // The words and permissions, worked out from what the switches show NOW (so Share turns on
   // the moment the owner switches Visible on, before the server answers).
@@ -152,15 +159,8 @@ export default function ProductRow({ product, shopUrl, shopName, slug, number = 
     list_in_marketplace: marketplace.on,
   });
 
-  // (Week 30 Day 5) The one warning this card deserves, from the LIVE view (so it follows the switches), or null.
-  // Real life: Visible switched on -> the grey "Hidden from buyers" band vanishes at once.
+  // The one warning this card deserves (sold out, running low, not counted, hidden), or null.
   const attention = attentionFor(view);
-  // Outline colour by warning: red = sold out, orange = needs a stock action, otherwise the normal light outline.
-  const outline = attention && attention.tone === 'red'
-    ? 'border-red-300'
-    : attention && attention.tone === 'orange'
-      ? 'border-brand-orange'
-      : 'border-gray-100';
 
   // The buyer's address for this product, or null when the shop address is unknown.
   const url = productShareUrl({ shopUrl, slug, productId: product.id });
@@ -170,142 +170,102 @@ export default function ProductRow({ product, shopUrl, shopName, slug, number = 
   const mktLabelId = `mkt-${product.id}`;
 
   return (
-    <li className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${outline}`}>
-      {/* (Week 30 Day 5) THE WARNING STRIP: the band across the top. onAction: "Show it" flips the Visible switch,
-          "Restock" / "Count stock" open the stock panel (the same one the Update stock button opens). */}
+    <ListCard selected={panel !== null}>
+      {/* THE WARNING STRIP across the top. "Show it" flips the Visible switch; "Restock" / "Count stock" open the stock panel. */}
       {attention && (
         <ProductAttentionStrip
           attention={attention}
           busy={attention.action === 'visible' ? visible.busy : false}
-          open={quick.open}
-          onAction={attention.action === 'visible' ? visible.toggle : quick.toggle}
+          open={panel === 'stock'}
+          onAction={attention.action === 'visible' ? visible.toggle : () => show('stock')}
         />
       )}
 
-      <div className="flex flex-wrap items-start gap-4 p-4">
-        {/* Photo + words: tapping them opens the Edit page. */}
+      {/* THE ROW: five cells under the five titles on a computer (PRODUCTS_GRID); stacked lines on a phone. */}
+      <div className={`${PRODUCTS_GRID} flex flex-wrap items-center gap-2 p-3`}>
+        {/* Cell 1: photo, name, SKU and category. Tapping them opens the Edit page. w-full gives it a whole line on a phone
+            (same fix as the Stock row); sm:w-auto hands it back to the grid column on a computer. */}
         <Link
           href={`/products/${product.id}/edit`}
           aria-label={`Edit ${product.name}`}
-          className="flex min-w-[300px] flex-1 items-start gap-3 text-left"
+          className="flex w-full min-w-0 items-center gap-2 sm:w-auto"
         >
-          {/* (Week 30 Day 5) THE NUMBER: a small peach circle. aria-hidden because the card's own name already
-              says which product it is; the number is a visual helper ("look at number 4"). */}
-          {number !== null && (
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-800"
-              aria-hidden="true"
-            >
-              {number}
-            </span>
-          )}
-          {product.image_url ? (
-            // Plain <img>: the picture lives on Cloudinary.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={photoUrl(product.image_url, 'thumb')}
-              alt=""
-              loading="lazy"
-              className="h-12 w-12 shrink-0 rounded-lg border border-gray-200 object-cover"
-            />
-          ) : (
-            <span className="h-12 w-12 shrink-0 rounded-lg bg-gray-100" aria-hidden="true" />
-          )}
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="break-words text-sm font-semibold text-brand-navy">{product.name}</span>
-            <span className="text-xs text-gray-500">
-              {formatKes(product.price_cents)}
+          <ProductThumb name={product.name} imageUrl={product.image_url} />
+          <span className="min-w-0">
+            <span className={`block break-words ${THEME.cardName}`}>{product.name}</span>
+            <span className={`block ${THEME.cardMeta}`}>
+              {product.sku ? `SKU: ${product.sku}` : 'No SKU'}
               <span className="mx-1.5 text-gray-300">|</span>
-              SKU: {product.sku || '—'}
-            </span>
-            <span>
-              {product.category_name ? (
-                <span className="rounded bg-brand-cream px-2 py-0.5 text-xs text-brand-navy">{product.category_name}</span>
-              ) : (
-                <span className="text-xs text-gray-400">No category</span>
-              )}
-            </span>
-            <span className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
-              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STOCK_TONES[view.stock.tone]}`}>
-                {view.stock.word}
-              </span>
-              <span>{view.stock.detail}</span>
+              {product.category_name || 'No category'}
             </span>
           </span>
         </Link>
 
-        {/* The two switches, each with its words and one line of help. */}
-        <div className="flex flex-col items-end gap-3">
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex items-center gap-2">
-              <span id={visLabelId} className={`text-xs font-medium ${visible.on ? 'text-green-700' : 'text-gray-500'}`}>
-                {view.visibleWord}
-              </span>
-              <ToggleSwitch on={visible.on} busy={visible.busy} onToggle={visible.toggle} labelId={visLabelId} />
-            </div>
-            <span className="max-w-[230px] text-right text-xs text-gray-400">{view.visibleHelp}</span>
-            {visible.error && <span role="alert" className="max-w-[230px] text-right text-xs text-red-600">{visible.error}</span>}
+        {/* Cell 2: the price. */}
+        <p className="text-sm font-bold text-brand-navy">{formatKes(product.price_cents)}</p>
+
+        {/* Cell 3: the stock tag (the same colours as the Stock page) and a small detail line. */}
+        <div className="min-w-0">
+          <span className={`${THEME.statusTag} ${STATUS_TONES[view.stock.tone]}`}>{view.stock.word}</span>
+          <p className={`mt-0.5 ${THEME.cardMeta}`}>{view.stock.tone === 'none' ? 'Not counted yet' : view.stock.detail}</p>
+        </div>
+
+        {/* Cell 4: the two switches, one under the other, each with its own short word. */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <ToggleSwitch on={visible.on} busy={visible.busy} onToggle={visible.toggle} labelId={visLabelId} />
+            <span id={visLabelId} className={`text-xs font-medium ${visible.on ? 'text-green-700' : 'text-gray-500'}`}>
+              {visible.on ? 'Visible' : 'Hidden'}
+            </span>
           </div>
-          <div className="flex flex-col items-end gap-1">
-            <div className="flex items-center gap-2">
-              <span id={mktLabelId} className={`text-xs font-medium ${marketplace.on ? 'text-green-700' : 'text-gray-500'}`}>
-                {view.marketplaceWord}
-              </span>
-              <ToggleSwitch on={marketplace.on} busy={marketplace.busy} onToggle={marketplace.toggle} labelId={mktLabelId} />
-            </div>
-            <span className="max-w-[230px] text-right text-xs text-gray-400">{view.marketplaceHelp}</span>
-            {marketplace.error && <span role="alert" className="max-w-[230px] text-right text-xs text-red-600">{marketplace.error}</span>}
+          <div className="flex items-center gap-2">
+            <ToggleSwitch on={marketplace.on} busy={marketplace.busy} onToggle={marketplace.toggle} labelId={mktLabelId} />
+            <span id={mktLabelId} className={`text-xs font-medium ${marketplace.on ? 'text-green-700' : 'text-gray-500'}`}>
+              Marketplace
+            </span>
           </div>
+          {visible.error && <span role="alert" className="text-xs text-red-600">{visible.error}</span>}
+          {marketplace.error && <span role="alert" className="text-xs text-red-600">{marketplace.error}</span>}
+        </div>
+
+        {/* Cell 5: the three buttons. w-full gives them their own line on a phone; sm:justify-end puts them at the right on a
+            computer. The stock button is solid orange and turns light orange with an orange outline while its panel is open. */}
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
+          <button
+            type="button"
+            onClick={() => show('stock')}
+            aria-expanded={panel === 'stock'}
+            className={buttonClass(panel === 'stock' ? 'rowActive' : 'rowPrimary')}
+          >
+            {counted ? 'Update stock' : 'Count stock'}
+          </button>
+          <Link href={`/products/${product.id}/edit`} className={buttonClass('row')} aria-label={`Edit ${product.name}`}>
+            Edit
+          </Link>
+          <button
+            type="button"
+            onClick={() => show('more')}
+            aria-expanded={panel === 'more'}
+            className={buttonClass(panel === 'more' ? 'rowActive' : 'row')}
+          >
+            More
+          </button>
         </div>
       </div>
 
-      {/* The six buttons, all the same size (BTN in buttonStyles.js). */}
-      <div className="flex flex-wrap items-center gap-2 px-4 pb-4">
-        <button
-          type="button"
-          onClick={quick.toggle}
-          aria-expanded={quick.open}
-          className={BTN.dark}
-        >
-          {counted ? 'Update stock' : 'Count stock'}
-        </button>
-        <Link href={`/products/${product.id}/edit`} className={BTN.neutral} aria-label={`Edit ${product.name}`}>
-          Edit
-        </Link>
-        <button
-          type="button"
-          disabled={!canShare}
-          onClick={() => copy.copy(url)}
-          className={buttonClass('neutral', canShare)}
-        >
-          Copy link
-        </button>
-        {canShare ? (
-          <a
-            href={whatsappHref(productShareText({ name: product.name, shopName, url }))}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={BTN.primary}
-          >
-            Share on WhatsApp
-          </a>
-        ) : (
-          <span aria-disabled="true" className={BTN.off}>Share on WhatsApp</span>
-        )}
-        {canShare ? (
-          <a href={url} target="_blank" rel="noopener noreferrer" className={BTN.neutral}>
-            View as buyer
-          </a>
-        ) : (
-          <span aria-disabled="true" className={BTN.off}>View as buyer</span>
-        )}
-        <DeleteProductButton productId={product.id} productName={product.name} buttonClassName={BTN.danger} />
-      </div>
-
-      {!canShare && view.shareHelp && <p className="px-4 pb-3 text-xs text-gray-500">{view.shareHelp}</p>}
-      <p role="status" className="px-4 text-xs text-green-700 empty:hidden">{copy.message}</p>
-
-      {quick.open && <StockPanel product={product} quick={quick} counted={counted} />}
-    </li>
+      {/* THE BLUE PANELS under the card. Only one is open at a time. */}
+      {panel === 'stock' && <ProductStockPanel product={product} onSaved={refresh} onClose={close} />}
+      {panel === 'more' && (
+        <ProductMorePanel
+          product={product}
+          view={view}
+          url={url}
+          canShare={canShare}
+          shopName={shopName}
+          copy={copy}
+          onClose={close}
+        />
+      )}
+    </ListCard>
   );
 }
