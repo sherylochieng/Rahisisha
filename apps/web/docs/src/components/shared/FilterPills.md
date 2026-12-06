@@ -63,3 +63,7 @@ Each pill is a link to a page address that already keeps your search, category a
 
 ## IF YOU ONLY READ THIS PART
 `<FilterPills label items current />`. Pills are links, the lit one is light orange. Build each href so it keeps search, category and sort.
+
+## UPDATE (6 Dec, phone fix): hidden scrollbar
+
+Added `[scrollbar-width:none] [&::-webkit-scrollbar]:hidden` to the row so the thick grey scrollbar no longer shows under the pills on a phone. The row still scrolls sideways by swiping.

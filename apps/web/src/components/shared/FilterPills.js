@@ -52,8 +52,10 @@ import { THEME } from '../../lib/theme';
 // FilterPills: a row of round filter links. The lit one is light orange with an orange outline.
 // Real life: "All 24 | Running low 3 | Sold out 1 | Not counted 2".
 export default function FilterPills({ label, items, current }) {
+  // (6 Dec, phone fix) the two [scrollbar...] classes hide the thick grey bar that showed under the pills on a phone; the row
+  // still scrolls sideways with a finger swipe.
   return (
-    <nav aria-label={label} className="flex gap-2 overflow-x-auto whitespace-nowrap">
+    <nav aria-label={label} className="flex gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {items.map((item) => {
         const on = item.key === current;
         return (
