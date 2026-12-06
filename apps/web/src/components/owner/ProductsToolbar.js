@@ -80,121 +80,99 @@
 //   pills nav      = THE FILTER LINKS WITH NUMBERS.
 //   search form    = (Week 30 Day 5) THE EXPLORE-STYLE SEARCH: CATEGORY DROPDOWN + WORDS + MAGNIFIER.
 // =============================================================================
-
+//
+//
+// UPDATE (6 Dec, Products page on the shared UI kit): the toolbar now uses the shared SearchBox, CategoryPicker, SortSelect and
+//   FilterPills (the same four the Stock page uses). The Newest / Oldest box moved here from the page; the aisle pills under the
+//   toolbar are replaced by the category picker (same choices, searchable). Search still waits 350ms after typing, and every choice
+//   still goes into the address so links and the Back button keep working.
 
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { productsHref } from '../../lib/productsHref';
-import { MAX_SEARCH_LENGTH, anchorHref } from '../../lib/productsView';
+import { MAX_SEARCH_LENGTH, SORT_CHOICES, anchorHref, sortFromWord, sortValue } from '../../lib/productsView';
+import { STOCK_PILL_KEYS } from '../../lib/productsOverview'; // (6 Dec) only the stock states stay as pills; the tiles carry the rest
+import SearchBox from '../shared/SearchBox';
+import CategoryPicker from '../shared/CategoryPicker';
+import SortSelect from '../shared/SortSelect';
+import FilterPills from '../shared/FilterPills';
 
-// ProductsToolbar: the filter pills (with counts) and the search box.
+// ProductsToolbar: the search box, the category picker, the order box and the filter pills (with counts).
 //   pills   from pillsFor(): [{ key, label, count, href, active }]
 //   params  the current address choices from parseProductsParams()
-//   categories  (Week 30 Day 5) [{ slug, name }] for the dropdown in the search box; optional
+//   categories  [{ slug, name }] for the category picker; the picker is not drawn when the shop has none
 export default function ProductsToolbar({ pills, params, categories = [] }) {
   const router = useRouter();
-
-  // What the owner has typed so far (starts as the search already in the address).
   const [text, setText] = useState(params.q || '');
-  // The calm copy: it changes only after the owner pauses typing, so we do not ask the
-  // server after every letter. Real life: waiting until the customer finishes the sentence.
   const calm = useDebouncedValue(text, 350);
 
+  // go(change): put one change into the address, back to the first page, without jumping the scroll.
+  function go(change) {
+    router.replace(productsHref({ ...params, cursor: null, ...change }), { scroll: false });
+  }
+
+  // Search as the owner types (after a calm moment).
   useEffect(() => {
     const wanted = calm.trim();
-    // Same as what the address already says: nothing to do (this also stops a loop).
     if (wanted === (params.q || '')) return;
-    // A new search starts again from the first page, so cursor is dropped.
-    // { scroll: false } keeps the page exactly where it is, so the owner keeps seeing the search box and
-    // the results while typing. (Without it, every search jumped back to the top of the page.)
     router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false });
   }, [calm, params, router]);
 
-  // (Week 30 Day 5) Enter or the magnifier: search NOW with what is typed, without waiting for the pause.
-  // Real life: you finish typing "kitenge" and press Enter; the list follows at once. Same equality check as above,
-  // so pressing Enter on a word that is already searched does nothing.
-  function searchNow(event) {
-    event.preventDefault();
+  // Search right now (the orange button or Enter).
+  function searchNow() {
     const wanted = text.trim();
     if (wanted === (params.q || '')) return;
-    router.replace(productsHref({ ...params, cursor: null, q: wanted === '' ? null : wanted }), { scroll: false });
+    go({ q: wanted === '' ? null : wanted });
   }
 
-  // (Week 30 Day 5) The dropdown in the search box: the same filter as the category pills. '' means All.
-  // A new category starts again from page one (cursor dropped), and keeps the pill and the search word.
-  function pickCategory(event) {
-    const value = event.target.value;
-    router.replace(productsHref({ ...params, cursor: null, category: value === '' ? null : value }), { scroll: false });
-  }
+  // The pills become the shared FilterPills items: label with its count, and a link that lands on the filters.
+  // (6 Dec) Only All, Low stock, Sold out and Not counted are pills now; Visible, Hidden and Marketplace are the tiles above.
+  const items = pills.filter((pill) => STOCK_PILL_KEYS.includes(pill.key)).map((pill) => ({
+    key: pill.key,
+    label: `${pill.label} ${pill.count ?? ''}`.trim(),
+    href: anchorHref(pill.href),
+  }));
+  const current = (pills.find((pill) => pill.active && STOCK_PILL_KEYS.includes(pill.key)) || {}).key;
 
   return (
     <div className="flex flex-col gap-3">
-      {/* (Week 30 Day 5) THE SEARCH, Explore shops look. role="search" tells screen readers this is the search area.
-          overflow-hidden + rounded-[10px] + border-[1.5px] border-brand-navy draws ONE navy outline round all three parts. */}
-      <form onSubmit={searchNow} role="search" className="flex overflow-hidden rounded-[10px] border-[1.5px] border-brand-navy bg-white">
-        {/* All categories: the peach left part. Not drawn when the shop has no categories. key + defaultValue make the
-            dropdown follow the address when a pill or the browser Back button changes the category. */}
+      {/* Search on its own full line on a phone; Category and Order then share the next line (same as the Stock page). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full min-w-0 sm:w-auto sm:flex-1">
+          <SearchBox
+            value={text}
+            onChange={(next) => setText(next.slice(0, MAX_SEARCH_LENGTH))}
+            onSearch={searchNow}
+            onClear={() => {
+              setText('');
+              go({ q: null });
+            }}
+            placeholder="Search by name or code"
+            label="Search products"
+          />
+        </div>
         {categories.length > 0 && (
-          <>
-            <label className="sr-only" htmlFor="products-category">Category</label>
-            <select
-              id="products-category"
-              defaultValue={params.category || ''}
-              key={params.category || 'all'}
-              onChange={pickCategory}
-              className="max-w-[42%] shrink-0 border-r border-slate-300 bg-orange-100 px-3 py-2.5 text-sm text-brand-navy outline-none"
-            >
-              <option value="">All categories</option>
-              {categories.map((c) => (
-                <option key={c.slug} value={c.slug}>{c.name}</option>
-              ))}
-            </select>
-          </>
+          <CategoryPicker
+            categories={categories}
+            value={params.category || ''}
+            onPick={(slug) => go({ category: slug === '' ? null : slug })}
+          />
         )}
-
-        <label htmlFor="products-search" className="sr-only">Search products</label>
-        <input
-          id="products-search"
-          type="search"
-          value={text}
-          maxLength={MAX_SEARCH_LENGTH}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Search by name or code"
-          className="min-w-0 flex-1 px-3 py-2.5 text-sm text-brand-navy outline-none placeholder:text-slate-500"
+        <SortSelect
+          id="products-sort"
+          label="Order of the list"
+          value={sortValue(params)}
+          choices={SORT_CHOICES}
+          onChange={(word) => go({ sort: sortFromWord(word) })}
         />
+      </div>
 
-        {/* The orange magnifier button (same as the Explore shops page). */}
-        <button type="submit" aria-label="Search" className="flex shrink-0 items-center bg-brand-orange px-4 text-white hover:bg-brand-orange-dark">
-          <i className="ti ti-search text-lg" aria-hidden="true" />
-        </button>
-      </form>
-
-      {/* Pills are real links, so they work without extra code and can be bookmarked. */}
-      {/* (Week 30 Day 5) ONE line that scrolls sideways (was flex-wrap), so the pinned bar stays short on a phone.
-          shrink-0 on each pill stops them being squashed. */}
-      <nav aria-label="Filter products" className="flex gap-2 overflow-x-auto whitespace-nowrap">
-        {pills.map((pill) => (
-          <Link
-            key={pill.key}
-            // anchorHref adds #products-filters, so after the click the page lands where the pills and the
-            // search are still visible (not at the very top, not down at the list).
-            href={anchorHref(pill.href)}
-            aria-current={pill.active ? 'page' : undefined}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
-              pill.active
-                ? 'border-brand-orange bg-brand-orange text-white'
-                : 'border-gray-300 bg-white text-brand-navy hover:bg-gray-50'
-            }`}
-          >
-            {pill.label} <span className="font-bold">{pill.count ?? ''}</span>
-          </Link>
-        ))}
-      </nav>
+      {/* The filter pills are real links, so they work without extra code and can be bookmarked. */}
+      <FilterPills label="Filter products" items={items} current={current} />
     </div>
   );
 }

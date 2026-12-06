@@ -109,3 +109,11 @@ The dropdown value is the category word (or `''` for All); the page number is dr
 ## UPDATE (Week 30 Day 5): nothing changed here for the sort box
 
 The toolbar (search and pills) is unchanged. The order box lives in [ProductsSortSelect.js](../../../../src/components/owner/ProductsSortSelect.js), at the far right of the category row, guide [ProductsSortSelect.md](ProductsSortSelect.md). The toolbar's own links keep the chosen order because they spread `params`, which now contains `sort`.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): shared controls
+
+The toolbar now uses the shared [SearchBox](../shared/SearchBox.md), [CategoryPicker](../shared/CategoryPicker.md), [SortSelect](../shared/SortSelect.md) and [FilterPills](../shared/FilterPills.md), the same four as the Stock page. The Newest / Oldest box moved here from the page. The aisle pills that used to sit under the toolbar are replaced by the category picker (same choices, searchable). Search still waits 350ms after typing, and every choice still goes into the address, so links and the Back button keep working. On a phone the search box gets its own line and Category and Order share the next one.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): pills are the stock states
+
+The pill row now shows only All, Low stock, Sold out and Not counted (`STOCK_PILL_KEYS` from [productsOverview](../../lib/productsOverview.md)). Visible, Hidden and On the marketplace are the tiles above the list, so they are not repeated as pills.
