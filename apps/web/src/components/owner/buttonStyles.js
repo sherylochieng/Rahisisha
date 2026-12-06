@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/web/src/components/owner/buttonStyles.js   (Week 30 Day 3, Products page, step 2b)
+// (Week 30 Day 5, Batch C1c web) ADDED: added kinds row, rowPrimary (88 x 32, the Orders row size) and dangerSolid (solid red Reduce button).
 // =============================================================================
 //
 // RELATED FILES
@@ -108,6 +109,13 @@ export const BTN = {
   // (Week 30 Day 5, Batch C1b) Row buttons for the Stock list: ALL the same size (92 x 36 px, like the Orders buttons: rounded-xl), so a row of buttons lines up. compactDark (+ Add product) is content-wide and 40 px high.
   compact: 'inline-flex h-9 w-[92px] items-center justify-center whitespace-nowrap rounded-xl border border-gray-300 bg-white text-[13px] font-medium text-gray-600 hover:bg-gray-50 active:scale-95',
   compactPrimary: 'inline-flex h-9 w-[92px] items-center justify-center whitespace-nowrap rounded-xl border border-brand-orange bg-brand-orange text-[13px] font-medium text-white hover:opacity-90 active:scale-95',
+  // (Batch C1c) Row buttons on a card, the Orders size: 88 wide, 32 tall, 12px bold (THEME.rowButton in lib/theme.js).
+  row: 'inline-flex h-8 w-[88px] items-center justify-center whitespace-nowrap rounded-xl border border-gray-300 bg-white text-xs font-bold text-gray-600 hover:bg-gray-50 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/40',
+  rowPrimary: 'inline-flex h-8 w-[88px] items-center justify-center whitespace-nowrap rounded-xl border border-brand-orange bg-brand-orange text-xs font-bold text-white hover:opacity-90 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/40',
+  // (6 Dec) The button whose panel is open: light orange with an orange outline, like a lit pill (same size as the row buttons).
+  rowActive: 'inline-flex h-8 w-[88px] items-center justify-center whitespace-nowrap rounded-xl border border-brand-orange bg-orange-100 text-xs font-bold text-orange-800 hover:opacity-90 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange/40',
+  // (Batch C1c) The solid red action button (Reduce stock): red because it takes stock out.
+  dangerSolid: `${SHAPE} border-red-600 bg-red-600 text-white hover:bg-red-700`,
   compactDark: 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-brand-navy bg-brand-navy px-4 text-sm font-bold text-white hover:opacity-90 active:scale-95',
   // The smaller button inside the "Needs your attention" box: 130 x 32 px.
   small:

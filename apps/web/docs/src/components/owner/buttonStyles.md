@@ -98,3 +98,14 @@ Added three row buttons: `compact` (white with a grey border) and `compactPrimar
 ## UPDATE (Week 30 Day 5, Batch C1b)
 Added three row buttons: `compact` (white with a grey border) and `compactPrimary` (orange) are both exactly 92 x 36 px, rounded like the Orders buttons, so a row of buttons lines up; `compactDark` is the content-wide navy 40 px button used for + Add product. Use them with `buttonClass('compactPrimary')`. Used by [StockRow.md](StockRow.md). `small` (130 px) is unchanged.
 
+---
+
+## UPDATE (Week 30 Day 5, Batch C1c web): row buttons and a red action
+
+Three kinds were added (nothing removed): `row` and `rowPrimary` (88 wide, 32 tall, 12px bold; the Orders row button size, same as `THEME.rowButton` in [theme.js](../../../../src/lib/theme.js)) and `dangerSolid` (solid red, used for **Reduce stock** in [UpdateStockPanel.js](../../../../src/components/owner/UpdateStockPanel.js)). `compact` and `compactPrimary` stay for other pages. Use: `buttonClass('rowPrimary')`. A disabled `dangerSolid` becomes the normal grey "off" style.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): rowActive
+
+Added the kind `rowActive`: 88 x 32, 12px bold, light orange with an orange outline. It is the look of a row button whose panel is open, like a lit pill (`buttonClass(open ? 'rowActive' : 'rowPrimary')`).
