@@ -175,6 +175,12 @@
 //                         (rowPrice = THE PRICE TAG: "Buyers pay KES 180").
 // =============================================================================
 
+// =============================================================================
+// UPDATE (Week 30 Day 7, Batch C2): setRowField now marks costs as touched when a row's cost is typed (stock and price do not), so the save
+// sends costs only when the owner really edited one. Rows remembered by applyBuilder keep their cost because the whole row is remembered.
+// See costPrice.js and tests/costPrice.test.mjs.
+// =============================================================================
+
 import { newRow, MAX_NAME_LENGTH, DEFAULT_OPTION1 } from './sizesTable.js';
 import { kesToCents } from './kesToCents.js';
 import { centsToKes } from './centsToKes.js';
@@ -594,7 +600,10 @@ export function switchOptions(sizes, want) {
 // Found by the row's own key, never by its position.
 // -----------------------------------------------------------------------------
 export function setRowField(sizes, key, patch) {
-  return { ...sizes, rows: sizes.rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) };
+  // (Week 30 Day 7, Batch C2) Typing a COST marks costs as touched, so the save sends them (see costPrice.js).
+  // Typing only stock or price leaves the flag alone, so a stock count never rewrites costs.
+  const touched = Object.hasOwn(patch, 'cost') ? { costTouched: true } : {};
+  return { ...sizes, ...touched, rows: sizes.rows.map((r) => (r.key === key ? { ...r, ...patch } : r)) };
 }
 
 // -----------------------------------------------------------------------------

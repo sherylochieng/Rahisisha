@@ -200,3 +200,6 @@ Added to [optionsBuilder.js](../../../src/lib/optionsBuilder.js), nothing remove
 - `normalizeValue` now lowercases the rest of a typed word ("bLUE" -> "Blue"); sizes like XL are still handled by the size modes.
 
 Real life: Amina sells plain tote bags in 3 colours. She taps only Colour and is asked for the 3 colours, never for sizes. Tests: [optionsBuilderMerged.test.md](../../tests/optionsBuilderMerged.test.md).
+
+## UPDATE (Week 30 Day 7, Batch C2)
+`setRowField` now also sets `costTouched: true` when the patch contains `cost`, and leaves it alone for stock or price. That is how typing in a size row's "Different cost" box makes the save send costs. Rows remembered by `applyBuilder` keep their cost because the whole row is remembered. See [costPrice.md](costPrice.md).
