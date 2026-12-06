@@ -4,7 +4,7 @@
  * RELATED FILES
  *   - apps/web/docs/src/lib/pagination.md                       (this file's guide)
  *   - apps/web/tests/pagination.test.mjs                         (its tests)
- *   - apps/web/src/components/owner/Pagination.js                (draws the page links from these rules)
+ *   - apps/web/src/components/shared/Pagination.js                (draws the page links from these rules)
  *   - apps/web/src/app/(authed)/stock/page.js                    (first user; the Products page will use it next)
  *   - API: GET /v1/stock answers page, pageSize, total and pages (apps/api/src/services/stockList.service.js)
  *

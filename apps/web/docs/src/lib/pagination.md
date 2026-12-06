@@ -3,7 +3,7 @@
 ## RELATED FILES
 - [apps/web/src/lib/pagination.js](../../../src/lib/pagination.js) (the code)
 - [pagination.test.md](../../tests/pagination.test.md) (tests)
-- [Pagination.md](../components/owner/Pagination.md) (the bar that uses it)
+- [Pagination.md](../components/shared/Pagination.md) (the bar that uses it)
 
 ## WHY THIS FILE EXISTS
 Which page numbers to draw and the Showing words are plain rules. Kept here so they are tested without a browser.
