@@ -3,7 +3,7 @@
 ## RELATED FILES
 - [apps/web/src/lib/categoryPicker.js](../../../src/lib/categoryPicker.js) (the code)
 - [categoryPicker.test.md](../../tests/categoryPicker.test.md) (tests)
-- [CategoryPicker.md](../components/owner/CategoryPicker.md) (the dropdown)
+- [CategoryPicker.md](../components/shared/CategoryPicker.md) (the dropdown)
 
 ## WHY THIS FILE EXISTS
 What the category list shows when you type, and what the closed box says, are plain rules.

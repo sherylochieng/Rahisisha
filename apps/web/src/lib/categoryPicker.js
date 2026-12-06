@@ -4,7 +4,7 @@
  * RELATED FILES
  *   - apps/web/docs/src/lib/categoryPicker.md                    (this file's guide)
  *   - apps/web/tests/categoryPicker.test.mjs                      (its tests)
- *   - apps/web/src/components/owner/CategoryPicker.js             (the dropdown that uses these rules)
+ *   - apps/web/src/components/shared/CategoryPicker.js             (the dropdown that uses these rules)
  *   - apps/web/src/components/owner/StockToolbar.js               (places it next to the search box)
  *   - API: GET /v1/stock answers categories [{ slug, name, count }] (apps/api/src/services/stockList.service.js)
  *
