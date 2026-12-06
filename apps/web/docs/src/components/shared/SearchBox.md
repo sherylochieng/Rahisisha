@@ -1,8 +1,8 @@
-**FILE: apps/web/src/components/owner/SearchBox.js** (Week 30 Day 5, Batch C1b)
+**FILE: apps/web/src/components/shared/SearchBox.js** (Week 30 Day 5, Batch C1b)
 
 ## RELATED FILES
-- [apps/web/src/components/owner/SearchBox.js](../../../../src/components/owner/SearchBox.js) (the code)
-- [StockToolbar.md](StockToolbar.md) (uses it)
+- [apps/web/src/components/shared/SearchBox.js](../../../../src/components/shared/SearchBox.js) (the code)
+- [StockToolbar.md](../owner/StockToolbar.md) (uses it)
 
 ## WHY THIS FILE EXISTS
 The Stock search must look and work like the Orders search: a box with a visible orange **Search** button, an x to clear, and it searches when you tap the button OR press Enter. Before, it searched only by itself after a pause, so it felt like nothing happened.
@@ -14,7 +14,7 @@ Some people never press Enter; they look for a button. If the x only emptied the
 Type shirt, tap Search, see 2 products; tap x, see all products again.
 
 ## SYSTEM DESIGN
-A real `<form>`, controlled by the parent: submit calls `onSearch()`, the x calls `onClear()`. It never touches the address; [StockToolbar.md](StockToolbar.md) does.
+A real `<form>`, controlled by the parent: submit calls `onSearch()`, the x calls `onClear()`. It never touches the address; [StockToolbar.md](../owner/StockToolbar.md) does.
 
 ## RULES
 44 px high; navy border; an orange block on the right (magnifier and the word Search); x only when there is text; 100 characters at most (the API's limit). Copies the shape of `OrdersFilterBar`.
@@ -48,3 +48,9 @@ Button does nothing: the parent's `onSearch` does not change the address. x does
 
 ## IF YOU ONLY READ THIS PART
 A form with an input, an x and an orange Search button.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): moved to shared
+
+This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.

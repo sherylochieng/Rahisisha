@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * FILE: apps/web/src/components/owner/SearchBox.js   (Week 30 Day 5, Batch C1b)
+ * FILE: apps/web/src/components/shared/SearchBox.js   (Week 30 Day 5, Batch C1b)
  *
  * RELATED FILES:
- *  - apps/web/docs/src/components/owner/SearchBox.md : guide.
+ *  - apps/web/docs/src/components/shared/SearchBox.md : guide.
  *  - apps/web/src/components/owner/StockToolbar.js : uses it and does the search.
  *  - apps/web/src/components/owner/orders/OrdersFilterBar.js : the Orders search this one copies (navy border, orange button).
  *
