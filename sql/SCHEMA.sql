@@ -241,6 +241,7 @@ CREATE TABLE IF NOT EXISTS product_variants (
   option2_value TEXT,                     -- migration 034 (was "colour"): "Floral"
   measurements  TEXT,                     -- "Bust 36, Waist 28"
   price_cents   INTEGER,                  -- NULL = use product base price
+  cost_cents    INTEGER,                  -- migration 043: what ONE of this size costs the shop. NULL = not set yet
   stock         INTEGER     NOT NULL DEFAULT 0 CHECK (stock >= 0),
   sku           TEXT,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -252,7 +253,8 @@ CREATE TABLE IF NOT EXISTS product_variants (
     AND (option2_value IS NULL OR option1_value IS NOT NULL)
   ),
   CONSTRAINT variants_stock_max_chk CHECK (stock <= 100000),
-  CONSTRAINT variants_price_chk CHECK (price_cents IS NULL OR price_cents >= 0)
+  CONSTRAINT variants_price_chk CHECK (price_cents IS NULL OR price_cents >= 0),
+  CONSTRAINT variants_cost_chk  CHECK (cost_cents IS NULL OR cost_cents >= 0)
 );
 
 -- One row per choice: capitals do not matter, and an empty value counts as one value.
@@ -534,6 +536,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   product_name    TEXT        NOT NULL,   -- snapshot at purchase time
   variant_label   TEXT,                   -- "Blue / Size M" — snapshot
   unit_price_cents INTEGER    NOT NULL CHECK (unit_price_cents >= 0),
+  cost_cents      INTEGER     CONSTRAINT order_items_cost_chk CHECK (cost_cents IS NULL OR cost_cents >= 0), -- migration 043: the size's cost when it was sold (snapshot). NULL = it was not set
   quantity        INTEGER     NOT NULL CHECK (quantity > 0),
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
