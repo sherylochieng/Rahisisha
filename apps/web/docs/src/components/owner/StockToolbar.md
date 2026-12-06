@@ -56,3 +56,7 @@ Three controls, one address change, always page 1.
 ## UPDATE (6 Dec, shared UI kit v1): imports
 
 SearchBox, CategoryPicker and SortSelect now live in `components/shared/` ([SearchBox](../shared/SearchBox.md), [CategoryPicker](../shared/CategoryPicker.md), [SortSelect](../shared/SortSelect.md)). The toolbar only changed its three import lines; its behaviour is the same.
+
+## UPDATE (6 Dec, phone fix): phone layout
+
+The search box sits inside a wrapper with `w-full` so it gets a whole line on a phone (it used to hide under the category picker); `sm:w-auto sm:flex-1` keeps the desktop row. The category picker and the sort box then share the next line, half each. Guarded by [stockMobileLayout test](../../../tests/stockMobileLayout.test.md).

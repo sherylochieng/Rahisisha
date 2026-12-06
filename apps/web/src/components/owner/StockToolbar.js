@@ -50,6 +50,10 @@ export default function StockToolbar({ params, categories }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
+      {/* (6 Dec, phone fix) The search box gets its own full line on a phone (w-full); before it shared a line with the
+          category picker and was squeezed under it. From sm up, sm:flex-1 lets it fill the row as before. Category and Sort
+          then share the next line, half each. */}
+      <div className="flex w-full min-w-0 sm:w-auto sm:flex-1">
       <SearchBox
         value={text}
         onChange={setText}
@@ -61,6 +65,7 @@ export default function StockToolbar({ params, categories }) {
         placeholder="Search by name, SKU or category"
         label="Search the stock"
       />
+      </div>
       <CategoryPicker categories={categories} value={params.category} onPick={(category) => go({ category })} />
       <SortSelect id="stock-sort" label="Order of the list" value={params.sort} choices={STOCK_SORTS} onChange={(sort) => go({ sort })} />
     </div>
