@@ -88,3 +88,7 @@ Loads `pillsFor` and compares each card's number with its pill's number. This is
 
 ## IF YOU ONLY READ THIS PART
 12 tests, no network. They prove four cards, the right numbers, the right lit card, tap-to-filter, tap-again-to-clear, search kept, and dash-not-zero when the summary fails.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): tests follow the new tiles
+
+The tests now expect the four catalogue tiles (keys all, visible, hidden, marketplace; values 6, 4, 2, 3 for the fixture), the Hidden tile for the "real zero" and "lit tile links back to All" cases, and a new test that the stock states stay in the pill row (`STOCK_PILL_KEYS`). The rules each test proves are unchanged; only the tile it uses changed.
