@@ -65,3 +65,27 @@ The order status answer carries `shopContacts`: the shop's numbers and delivery 
 - Both belong to the shopper who holds the order id, so the receipt page can show them. Nothing else in the answer changed.
 - The two new public doors (save a delivery number, look up several orders) are in [orderTracking.controller.js](orderTracking.controller.md), not here, because this file is already large.
 - When something goes wrong: the receipt answers 500 on a new database -> migration 040 was not run. Proved by `tests/orderTracking.routes.test.js` tests 7 and 8.
+
+## UPDATE (Week 30 Day 7, Batch C2: cost price per size)
+**What changed:** the sizes SELECT now also reads `cost_cents`, and the `order_items` INSERT writes `cost_cents` (parameters are now $1 to $8).
+
+**LINE BY LINE (only the new pieces):**
+```js
+SELECT ..., cost_cents FROM product_variants ...
+```
+Reads each size's cost inside the same transaction as the sale, so the number copied is the one that existed at that moment.
+```js
+line.costCents ?? null
+```
+Saves the snapshot; null when the shop never set a cost. The buyer's answer does not include it.
+
+**Owner-created orders** (`orders.controller.js`) have no size, so their cost stays null (documented decision).
+
+### When something goes wrong (cost price)
+| Symptom | Likely cause | Where to look | Fix |
+|---|---|---|---|
+| Cost vanishes after saving sizes from an older page | The page sent `costCents: null` instead of leaving it out | the PUT body in the browser network tab | Leave `costCents` out to keep; send `null` only to clear |
+| Cost shows as 0 on old sales | `costForLine` returned 0 instead of null | `tests/orderLines.test.js` tests 28 to 31 | A missing cost must stay `null`, never 0 |
+| Buyer can see the cost | A storefront query selected `cost_cents` | `tests/variants.cost.test.js` privacy test | Remove the column from that SELECT |
+
+**If you only read this part:** checkout copies the cost onto the sale line; buyers never see it. Test: `tests/checkout.cost.test.js`.

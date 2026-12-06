@@ -2,6 +2,9 @@
 // FILE: apps/api/src/controllers/checkout.controller.js   (Week 30, customer checkout)
 // =============================================================================
 //
+// UPDATE (Week 30 Day 7, Batch C2): the sizes SELECT also reads cost_cents and the order_items INSERT writes cost_cents (the cost snapshot of each
+// line, null when not set). The buyer answer does NOT include it. Migration: sql/migrations/043_cost_price.sql. Tests: tests/checkout.cost.test.js.
+//
 // WHY THIS FILE EXISTS
 //   Until now only the shop OWNER (logged in) could create an order and start an
 //   M-Pesa payment. A customer on the public shop page has no login. This file
@@ -396,7 +399,7 @@ export async function createCheckout(req, res) {
     // price and which name each line has. Real life: the assistant looks at the tag on the
     // exact dress in the exact size, not at what the customer remembers.
     const { rows: variants } = await db.query(
-      `SELECT id, product_id, option1_value, option2_value, price_cents, stock
+      `SELECT id, product_id, option1_value, option2_value, price_cents, cost_cents, stock
          FROM product_variants
         WHERE product_id = ANY($1) AND deleted_at IS NULL
         ORDER BY created_at, id`,
@@ -456,10 +459,11 @@ export async function createCheckout(req, res) {
     for (const line of lines) {
       await db.query(
         `INSERT INTO order_items
-                (tenant_id, order_id, variant_id, product_name, variant_label, unit_price_cents, quantity)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+                (tenant_id, order_id, variant_id, product_name, variant_label, unit_price_cents, cost_cents, quantity)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        // (Week 30 Day 7, C2) cost_cents = the size's cost AT THIS MOMENT (null when not set): the profit snapshot.
         [req.tenantId, order.id, line.variantId, line.name, line.variantLabel || null,
-         line.unitPriceCents, line.quantity]
+         line.unitPriceCents, line.costCents ?? null, line.quantity]
       );
       receiptLines.push({ name: displayName(line), quantity: line.quantity, unitPriceCents: line.unitPriceCents });
     }
