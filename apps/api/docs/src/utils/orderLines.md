@@ -80,3 +80,27 @@ Any "cart to order" step: restaurant orders with portions, ticket types, hotel r
 | `resolveOrderLines` | The shop assistant reading the shopper's list, fixing it up, and calling out every item she cannot find. |
 | `totalCents` | The till adding up the lines. |
 | `lineProblemDetails` / `Message` | The assistant telling the shopper exactly which item to fix. |
+
+## UPDATE (Week 30 Day 7, Batch C2: cost price per size)
+**What changed:** new exported `costForLine(variant)` and a `costCents` field on every merged line.
+
+**LINE BY LINE (only the new pieces):**
+```js
+export function costForLine(variant) { ... }
+```
+Returns the size's cost if it is a whole number (0 or more), otherwise `null`. A missing, text or negative cost is "not set", never 0, because 0 would claim the item cost nothing and inflate profit.
+```js
+costCents: costForLine(variant)
+```
+Copies the cost onto the line at the moment of the sale. Checkout then saves it in `order_items.cost_cents`, so later cost changes never rewrite old profit.
+
+**Real life:** you sold a dress when it cost KES 900. Next month the cost rises to 1,100. That old sale still shows 900.
+
+### When something goes wrong (cost price)
+| Symptom | Likely cause | Where to look | Fix |
+|---|---|---|---|
+| Cost vanishes after saving sizes from an older page | The page sent `costCents: null` instead of leaving it out | the PUT body in the browser network tab | Leave `costCents` out to keep; send `null` only to clear |
+| Cost shows as 0 on old sales | `costForLine` returned 0 instead of null | `tests/orderLines.test.js` tests 28 to 31 | A missing cost must stay `null`, never 0 |
+| Buyer can see the cost | A storefront query selected `cost_cents` | `tests/variants.cost.test.js` privacy test | Remove the column from that SELECT |
+
+**If you only read this part:** `costForLine` = number or null, never 0 by default. Tests 28 to 31 in `tests/orderLines.test.js`.

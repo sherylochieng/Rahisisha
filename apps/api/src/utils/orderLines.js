@@ -2,6 +2,9 @@
 // FILE: apps/api/src/utils/orderLines.js   (Week 30 Day 3, Batch 2: safe stock at payment)
 // =============================================================================
 //
+// UPDATE (Week 30 Day 7, Batch C2): costForLine(variant) and the costCents field on every line: the size cost copied at the moment of the sale
+// (null when not set; never 0). checkout.controller.js saves it in order_items.cost_cents. Tests: tests/orderLines.test.js (28 to 31).
+//
 // RELATED FILES
 //   explained in : apps/api/docs/src/utils/orderLines.md
 //   used by      : apps/api/src/controllers/checkout.controller.js (turns the basket into lines)
@@ -158,6 +161,14 @@ export function priceForLine(product, variant) {
     : product.price_cents;
 }
 
+// costForLine(variant) -> whole cents, or null when the shop has not set a cost for that size.
+//   (Week 30 Day 7, C2) Saved on the order line at the moment of the sale, so profit reports keep using the cost the shop had THEN
+//   even if the cost is changed later. Real life: a dress cost KES 700 in May and KES 800 in June; May's orders still say 700.
+//   Number.isInteger guards against a string or decimal sneaking in; no size row (stock not tracked) has no cost.
+export function costForLine(variant) {
+  return variant && Number.isInteger(variant.cost_cents) ? variant.cost_cents : null;
+}
+
 // displayName(line) -> "Ankara dress, M" or "Ankara dress". Used in messages and receipts.
 export function displayName(line) {
   return line.variantLabel ? `${line.name}, ${line.variantLabel}` : line.name;
@@ -166,7 +177,7 @@ export function displayName(line) {
 // resolveOrderLines(items, productsById, variants)
 //   items        : [{ productId, variantId?, quantity }] exactly as the shopper sent
 //   productsById : { [productId]: { id, name, price_cents } } read from the database
-//   variants     : [{ id, product_id, option1_value, option2_value, price_cents, stock }]
+//   variants     : [{ id, product_id, option1_value, option2_value, price_cents, cost_cents?, stock }]
 //                  the live (not removed) size rows of those products
 // Returns { lines, problems }. Never throws.
 export function resolveOrderLines(items, productsById, variants) {
@@ -229,6 +240,8 @@ export function resolveOrderLines(items, productsById, variants) {
         quantity: item.quantity,
         // RULE 6: the server decides the price, never the shopper.
         unitPriceCents: priceForLine(product, variant),
+        // (Week 30 Day 7, C2) the cost snapshot, or null when it is not set.
+        costCents: costForLine(variant),
       });
     }
   }
