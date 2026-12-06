@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * FILE: apps/web/src/components/owner/CategoryPicker.js   (Week 30 Day 5, Batch C1b)
+ * FILE: apps/web/src/components/shared/CategoryPicker.js   (Week 30 Day 5, Batch C1b)
  *
  * RELATED FILES:
- *  - apps/web/docs/src/components/owner/CategoryPicker.md : guide.
+ *  - apps/web/docs/src/components/shared/CategoryPicker.md : guide.
  *  - apps/web/src/lib/categoryPicker.js : categoryOptions() and categoryLabel() hold the rules.
  *  - apps/web/src/components/owner/StockToolbar.js : uses it.
  *  - apps/web/src/components/owner/CategorySelect.js : the older picker used in the product form.

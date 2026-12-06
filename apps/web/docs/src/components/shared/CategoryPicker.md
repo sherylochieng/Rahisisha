@@ -1,9 +1,9 @@
-**FILE: apps/web/src/components/owner/CategoryPicker.js** (Week 30 Day 5, Batch C1b)
+**FILE: apps/web/src/components/shared/CategoryPicker.js** (Week 30 Day 5, Batch C1b)
 
 ## RELATED FILES
-- [apps/web/src/components/owner/CategoryPicker.js](../../../../src/components/owner/CategoryPicker.js) (the code)
+- [apps/web/src/components/shared/CategoryPicker.js](../../../../src/components/shared/CategoryPicker.js) (the code)
 - [categoryPicker.md](../../lib/categoryPicker.md) (the rules)
-- [StockToolbar.md](StockToolbar.md) (uses it)
+- [StockToolbar.md](../owner/StockToolbar.md) (uses it)
 - [categoryPicker.test.md](../../../tests/categoryPicker.test.md) (tests of the rules)
 
 ## WHY THIS FILE EXISTS
@@ -50,3 +50,9 @@ Only 'No category matches': the typed text matches nothing, or `categories` is e
 
 ## IF YOU ONLY READ THIS PART
 A type-to-filter dropdown; the rules live in lib, tested.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): moved to shared
+
+This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.
