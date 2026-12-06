@@ -28,6 +28,9 @@
  *
  * UPDATE (Week 30 Day 5, Batch C1b: Stock list v2). This file changed from a card with two buttons into one list ROW:
  *  - First a photo tile (ProductThumb), then name + SKU, Category, Stock number, Status, Last added, and the buttons.
+ *  - (6 Dec, shared kit v1) The card is now a ListCard (orange when open, as in Orders); the status word is a THEME.statusTag with STATUS_TONES; the open button turns light orange with an orange outline (rowActive); the grid moved to lib/stockColumns.js. Related: apps/web/src/components/shared/ListCard.js, apps/web/src/lib/theme.js, apps/web/src/lib/stockColumns.js.
+ *  - (Batch C1c) The button now reads Update stock and opens UpdateStockPanel (tabs: Add stock, Reduce stock, Count stock); buttons are the Orders row size (88 x 32, 12px bold).
+ *    Related files added: apps/web/src/hooks/useUpdateStock.js, apps/web/src/components/owner/UpdateStockPanel.js, apps/web/src/lib/stockAdjust.js.
  *  - The WHOLE row is clickable (and works with Enter and Space) to open it in place. Tabs: Update stock, History.
  *  - A product with no count ("Not counted") shows Count stock instead of Update stock, with CountStockPanel.
  *  - Only one panel is open at a time; the buttons stop the row click so tapping Update does not also toggle the row.
@@ -41,25 +44,26 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAddStock } from '../../hooks/useAddStock';
+import { useUpdateStock } from '../../hooks/useUpdateStock'; // (Batch C1c) replaces useAddStock here: Add, Reduce and Count tabs
 import { useCountStock } from '../../hooks/useCountStock';
 import { useStockHistory } from '../../hooks/useStockHistory';
 import { stockWords, stockNumberText, lastAddedText } from '../../lib/stockView';
 import { productsHref } from '../../lib/productsHref';
+import { THEME, STATUS_TONES } from '../../lib/theme'; // (6 Dec) the shared Orders-style recipes
+import { STOCK_GRID } from '../../lib/stockColumns'; // (6 Dec) the grid now lives in lib so the title bar and the rows share it
 import { buttonClass } from './buttonStyles';
-import ProductThumb from './ProductThumb';
-import AddStockPanel from './AddStockPanel';
+import ListCard from '../shared/ListCard';
+import ProductThumb from '../shared/ProductThumb';
+import UpdateStockPanel from './UpdateStockPanel'; // (Batch C1c) replaces AddStockPanel here
 import CountStockPanel from './CountStockPanel';
 import StockHistory from './StockHistory';
 
 // TONE: colour of the status word and number. 'none' (Not counted) is quiet grey, never red.
 const TONE = { ok: 'text-green-700', low: 'text-amber-700', out: 'text-red-700', none: 'text-gray-500' };
 
-// PILL: the status tag, a small coloured label like the mockup (Running low orange, In stock green, Sold out red, Not counted grey).
-const PILL = { ok: 'bg-green-100 text-green-800', low: 'bg-orange-100 text-orange-800', out: 'bg-red-100 text-red-800', none: 'bg-gray-100 text-gray-600' };
-
-// GRID: the columns of one row on a wide screen. The header row in page.js uses the same string, so they line up.
-export const STOCK_GRID = 'md:grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_48px_100px_64px_192px] md:items-center md:gap-3';
+// (6 Dec) PILL (the status word colours) moved to STATUS_TONES in lib/theme.js so every page shares it.
+// (6 Dec) The grid moved to apps/web/src/lib/stockColumns.js; it is re-exported here so older imports keep working.
+export { STOCK_GRID };
 
 export default function StockRow({ item, categoryHref }) {
   const router = useRouter();
@@ -67,7 +71,7 @@ export default function StockRow({ item, categoryHref }) {
   const counted = item.counted;
 
   // The three panels' state. add and count are only used when they apply.
-  const add = useAddStock({ variants: item.variants, onAdded: () => router.refresh() });
+  const update = useUpdateStock({ variants: item.variants, onSaved: () => router.refresh() });
   const count = useCountStock({ productId: item.productId, onCounted: () => router.refresh() });
   const history = useStockHistory({ productId: item.productId });
 
@@ -76,7 +80,7 @@ export default function StockRow({ item, categoryHref }) {
 
   // closeAll: shut every panel (used when the row closes, so nothing stays half open).
   function closeAll() {
-    if (add.open) add.toggle();
+    if (update.open) update.toggle();
     if (count.open) count.toggle();
     if (history.open) history.toggle();
   }
@@ -89,13 +93,13 @@ export default function StockRow({ item, categoryHref }) {
 
   // show: open exactly one panel (update, count or history), closing the others. Clicking the open one closes it.
   function show(which) {
-    const isOpen = { update: add.open, count: count.open, history: history.open }[which];
-    if (add.open) add.toggle();
+    const isOpen = { update: update.open, count: count.open, history: history.open }[which];
+    if (update.open) update.toggle();
     if (count.open) count.toggle();
     if (history.open) history.toggle();
     if (!isOpen) {
       setRowOpen(true);
-      if (which === 'update') add.toggle();
+      if (which === 'update') update.toggle();
       if (which === 'count') count.toggle();
       if (which === 'history') history.toggle();
     }
@@ -117,11 +121,8 @@ export default function StockRow({ item, categoryHref }) {
   }
 
   return (
-    <li
-      className={`overflow-hidden rounded-2xl border transition ${
-        rowOpen ? 'border-brand-navy bg-orange-50 ring-1 ring-brand-navy' : 'border-gray-200 bg-white hover:border-brand-navy hover:bg-orange-50'
-      }`}
-    >
+    // (6 Dec) ListCard: white with a grey outline; light orange with an orange outline when open (same as an Orders card).
+    <ListCard selected={rowOpen}>
       <div
         role="button"
         tabIndex={0}
@@ -131,17 +132,17 @@ export default function StockRow({ item, categoryHref }) {
         className={`${STOCK_GRID} flex cursor-pointer flex-wrap items-center gap-2 p-3`}
       >
         {/* Item: photo, the name in full (tap it to open the product), the SKU small under it. */}
-        <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
           <ProductThumb name={item.name} imageUrl={item.imageUrl} />
           <div className="min-w-0">
             <Link
               href={productsHref({ q: item.name })}
               onClick={(event) => event.stopPropagation()}
-              className="block break-words text-sm font-semibold leading-tight text-brand-navy hover:text-orange-700 hover:underline"
+              className={`block break-words ${THEME.cardName} hover:text-orange-700 hover:underline`}
             >
               {item.name}
             </Link>
-            <p className="text-[11px] text-gray-500">{item.sku || 'No SKU'}</p>
+            <p className={THEME.cardMeta}>{item.sku || 'No SKU'}</p>
           </div>
         </div>
 
@@ -162,42 +163,42 @@ export default function StockRow({ item, categoryHref }) {
 
         {/* Stock number and status. */}
         <p className={`text-base font-bold ${TONE[words.tone]}`}>{stockNumberText(item.total)}</p>
-        <p><span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${PILL[words.tone]}`}>{words.text}</span></p>
+        <p><span className={`${THEME.statusTag} ${STATUS_TONES[words.tone]}`}>{words.text}</span></p>
 
         {/* Last added. */}
-        <p className="whitespace-nowrap text-xs text-gray-500"><span className="md:hidden">Added: </span>{lastAddedText(item.lastAddedAt)}</p>
+        <p className={`whitespace-nowrap ${THEME.cardMeta}`}><span className="sm:hidden">Added: </span>{lastAddedText(item.lastAddedAt)}</p>
 
         {/* Buttons. */}
         <div className="flex shrink-0 items-center justify-end gap-2">
           {counted ? (
-            <button type="button" onClick={stop(() => show('update'))} aria-expanded={add.open} className={buttonClass('compactPrimary')}>
-              Update
+            <button type="button" onClick={stop(() => show('update'))} aria-expanded={update.open} className={buttonClass(update.open ? 'rowActive' : 'rowPrimary')}>
+              Update stock
             </button>
           ) : (
-            <button type="button" onClick={stop(() => show('count'))} aria-expanded={count.open} className={buttonClass('compactPrimary')}>
+            <button type="button" onClick={stop(() => show('count'))} aria-expanded={count.open} className={buttonClass(count.open ? 'rowActive' : 'rowPrimary')}>
               Count stock
             </button>
           )}
-          <button type="button" onClick={stop(() => show('history'))} aria-expanded={history.open} className={buttonClass('compact')}>
+          <button type="button" onClick={stop(() => show('history'))} aria-expanded={history.open} className={buttonClass(history.open ? 'rowActive' : 'row')}>
             History
           </button>
                   </div>
       </div>
 
-      {rowOpen && counted && !add.open && !history.open && (
-        <p className="border-t-2 border-blue-600 bg-blue-50 px-4 py-3 text-sm text-gray-700">
-          Tap Update to add what arrived, or History to see every change.
+      {rowOpen && counted && !update.open && !history.open && (
+        <p className={`${THEME.panel} px-4 py-3 text-sm text-gray-700`}>
+          Tap Update stock to add, reduce or count, or History to see every change.
         </p>
       )}
       {rowOpen && !counted && !count.open && !history.open && (
-        <p className="border-t-2 border-blue-600 bg-blue-50 px-4 py-3 text-sm text-gray-700">
+        <p className={`${THEME.panel} px-4 py-3 text-sm text-gray-700`}>
           This item is not counted yet. Tap Count stock to enter how many you have.
         </p>
       )}
 
-      {add.open && <AddStockPanel add={add} productName={item.name} />}
+      {update.open && <UpdateStockPanel update={update} productName={item.name} />}
       {count.open && <CountStockPanel count={count} productName={item.name} />}
       {history.open && <StockHistory history={history} productName={item.name} />}
-    </li>
+    </ListCard>
   );
 }
