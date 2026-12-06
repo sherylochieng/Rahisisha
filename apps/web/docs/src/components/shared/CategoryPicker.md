@@ -56,3 +56,7 @@ A type-to-filter dropdown; the rules live in lib, tested.
 ## UPDATE (6 Dec, shared UI kit v1): moved to shared
 
 This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.
+
+## UPDATE (6 Dec, phone fix): phone width
+
+The root is now `min-w-0 flex-1 sm:w-[150px] sm:flex-none` and the button is `w-full`: half a line on a phone, the same 150px from sm up. Reason: fixed 150px plus 170px do not fit side by side on a 360px phone.

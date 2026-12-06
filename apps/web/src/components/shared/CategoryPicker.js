@@ -61,14 +61,16 @@ export default function CategoryPicker({ categories, value, onPick }) {
     }
   }
 
+  // (6 Dec, phone fix) flex-1 + min-w-0 lets this picker share a phone line with the Sort box, half each; from sm up it is
+  // the fixed 150px it always was (sm:w-[150px] sm:flex-none). The button inside fills the picker (w-full).
   return (
-    <div ref={box} className="relative shrink-0">
+    <div ref={box} className="relative min-w-0 flex-1 sm:w-[150px] sm:flex-none">
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="flex h-11 w-[150px] items-center justify-between gap-2 rounded-xl border border-gray-300 bg-white px-3 text-sm font-medium text-brand-navy hover:bg-gray-50"
+        className="flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-gray-300 bg-white px-3 text-sm font-medium text-brand-navy hover:bg-gray-50"
       >
         <span className="truncate">{categoryLabel(categories, value)}</span>
         <span aria-hidden="true" className="text-xs">&#9662;</span>
