@@ -1,5 +1,7 @@
 // =============================================================================
 // FILE: apps/web/src/app/(authed)/stock/page.js   (Week 30 Day 5, Batch C1: the Stock page)
+// (Week 30 Day 5, Batch C1c web) ADDED: title and filter pills now use THEME (apps/web/src/lib/theme.js); the page sentence says 'update its stock'.
+// (6 Dec, shared UI kit v1) ADDED: the page is built from shared components: PageHeader, StatTile, FilterPills, ColumnHeaderBar (apps/web/src/components/shared/) and the grid in apps/web/src/lib/stockColumns.js. StatCard is no longer used here.
 // =============================================================================
 //
 // RELATED FILES
@@ -45,11 +47,15 @@
 import Link from 'next/link';
 
 import { serverGet } from '../../../lib/serverApi';
-import StockRow, { STOCK_GRID } from '../../../components/owner/StockRow';
-import StatCard from '../../../components/owner/StatCard';
+import StockRow from '../../../components/owner/StockRow';
+import { STOCK_GRID, STOCK_COLUMNS } from '../../../lib/stockColumns';
+import StatTile from '../../../components/shared/StatTile'; // (6 Dec) replaces StatCard on this page: orange numbers, lit when it is the filter
+import FilterPills from '../../../components/shared/FilterPills';
+import ColumnHeaderBar from '../../../components/shared/ColumnHeaderBar';
+import PageHeader from '../../../components/shared/PageHeader';
 import RecentChanges from '../../../components/owner/RecentChanges';
 import StockToolbar from '../../../components/owner/StockToolbar';
-import Pagination from '../../../components/owner/Pagination';
+import Pagination from '../../../components/shared/Pagination';
 import { buttonClass } from '../../../components/owner/buttonStyles';
 import { STOCK_PILLS, parseStockParams, stockHref, pillText, inStockCount } from '../../../lib/stockView';
 
@@ -73,43 +79,32 @@ export default async function StockPage({ searchParams }) {
 
   return (
     <div className="space-y-5">
-      {/* HEADER: title and the Add product button. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-brand-navy">Stock</h1>
-          <p className="mt-0.5 text-sm text-gray-500">What you have now. Open an item to add stock or see its history.</p>
-        </div>
+      {/* HEADER: title and the Add product button. (6 Dec) PageHeader is the shared title row. */}
+      <PageHeader title="Stock" subtitle="What you have now. Open an item to update its stock or see its history.">
         <Link href="/products/new" className={buttonClass('compactDark')}>+ Add product</Link>
-      </div>
+      </PageHeader>
 
       {/* SUMMARY CARDS: tapping a card is the same as tapping its pill. */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="In stock" value={inStockCount(counts)} href={stockHref({ filter: 'all', q, category, sort })} />
-        <StatCard label="Running low" value={counts.low} tone={counts.low > 0 ? 'attention' : 'plain'} href={stockHref({ filter: 'low', q, category, sort })} />
-        <StatCard label="Sold out" value={counts.out} tone={counts.out > 0 ? 'attention' : 'plain'} href={stockHref({ filter: 'out', q, category, sort })} />
-        <StatCard label="Not counted" value={counts.notCounted} tone={counts.notCounted > 0 ? 'attention' : 'plain'} href={stockHref({ filter: 'uncounted', q, category, sort })} />
+        <StatTile label="In stock" value={inStockCount(counts)} active={filter === 'all'} href={stockHref({ filter: 'all', q, category, sort })} />
+        <StatTile label="Running low" value={counts.low} active={filter === 'low'} href={stockHref({ filter: 'low', q, category, sort })} />
+        <StatTile label="Sold out" value={counts.out} active={filter === 'out'} href={stockHref({ filter: 'out', q, category, sort })} />
+        <StatTile label="Not counted" value={counts.notCounted} active={filter === 'uncounted'} href={stockHref({ filter: 'uncounted', q, category, sort })} />
       </div>
 
       {/* RECENT CHANGES at the top. */}
       <RecentChanges items={recent.items} />
 
-      {/* PILLS. The lit pill is orange. Changing a pill keeps the search, category and sort, and goes back to page 1. */}
-      <nav aria-label="Filter the stock" className="flex gap-2 overflow-x-auto whitespace-nowrap">
-        {STOCK_PILLS.map((pill) => (
-          <Link
-            key={pill.value}
-            href={stockHref({ filter: pill.value, q, category, sort })}
-            aria-current={pill.value === filter ? 'page' : undefined}
-            className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium ${
-              pill.value === filter
-                ? 'border-brand-orange bg-brand-orange text-white'
-                : 'border-gray-300 bg-white text-brand-navy hover:bg-gray-50'
-            }`}
-          >
-            {pillText(pill, counts)}
-          </Link>
-        ))}
-      </nav>
+      {/* PILLS. The lit pill is light orange with an orange outline (as in Orders). Changing a pill keeps the search, category and sort, and goes back to page 1. */}
+      <FilterPills
+        label="Filter the stock"
+        current={filter}
+        items={STOCK_PILLS.map((pill) => ({
+          key: pill.value,
+          label: pillText(pill, counts),
+          href: stockHref({ filter: pill.value, q, category, sort }),
+        }))}
+      />
 
       {/* SEARCH, CATEGORY, SORT. */}
       <StockToolbar params={{ filter, q, category, sort }} categories={categories} />
@@ -117,15 +112,8 @@ export default async function StockPage({ searchParams }) {
       {/* THE LIST. */}
       {items.length > 0 ? (
         <>
-          {/* Column names, one line, only on wide screens. Same grid as the rows (13px = the card border plus its padding). */}
-          <div className={`${STOCK_GRID} hidden px-[13px] text-xs font-medium text-gray-500`}>
-            <span>Item</span>
-            <span>Category</span>
-            <span>Stock</span>
-            <span>Status</span>
-            <span>Added</span>
-            <span className="text-right">Actions</span>
-          </div>
+          {/* Column titles in a small grey bar (6 Dec): always readable from small laptops up, same grid as the rows. */}
+          <ColumnHeaderBar columns={STOCK_COLUMNS} gridClass={STOCK_GRID} />
           {/* Each product is its own card with a small gap, like the Orders cards. */}
           <ul className="space-y-2">
             {items.map((item) => (
