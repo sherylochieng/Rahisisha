@@ -1,0 +1,70 @@
+# **apps/web/src/components/shared/StatTile.js**: the Orders-style number tile
+
+*(Week 30 Day 5, shared UI kit v1 + Batch C1c web)*
+
+**RELATED FILES**
+- [apps/web/src/components/shared/StatTile.js](../../../../src/components/shared/StatTile.js): the code this guide explains.
+
+## WHY THIS FILE EXISTS
+the Orders page shows number tiles with a small grey name and a big orange number; the tile you tap turns light orange. This is that tile for any page.
+
+## WHY IMPORTANT
+numbers at a glance are the point of a dashboard; one tile keeps them the same size and colour everywhere.
+
+## DANGER
+StatCard (the older tile) is still used by Overview and Sales on purpose. Do not delete it until those pages move across, each with its own mockup.
+
+## WHAT IT SOLVES
+"The number tiles do not look like Orders." Now: 12px grey name, 24px bold orange number, orange outline when it is the lit filter.
+
+## SYSTEM DESIGN
+layer = component (shared, presentational). Flow: page -> [StatTile] -> THEME.statTile/statNumber. In: label, value, active, href. Out: a link (or a div when there is no href). No state.
+
+## SYSTEM DESIGN PRINCIPLE
+DRY; presentational component; accessible link (aria-current when lit).
+
+## RULES
+value may be a number or text; a missing value shows a dash. active = lit. With href the whole tile is a link.
+
+## DECISIONS
+a new file instead of editing StatCard, because StatCard serves other pages that you did not ask to change today.
+
+## WHERE USED
+the Stock page.
+
+## TRADEOFFS
+two tile components exist for a while; the old one is removed when the last page moves.
+
+## HOW TO USE
+<StatTile label="Running low" value={3} active={filter === "low"} href="/stock?filter=low" />
+
+## REUSE IN FUTURE PROJECTS
+1) A school fee tracker: use it for the fees list the same way, changing only the words you pass in. 2) A salon booking app: same on the Bookings page. Rahisisha-specific: the brand colours (set in tailwind.config.js and theme.js). General: all of the structure. Copy checklist: this file, theme.js, tailwind.config.js brand colours.
+
+## WHEN SOMETHING GOES WRONG
+the number is not orange -> the page still uses StatCard. A tile does not light up -> the page passes active={false}.
+
+## EXPLAINED PIECE BY PIECE
+build the tile content, choose the lit or resting look, return a Link or a div.
+
+## LINE BY LINE
+```js
+const shown = value === null || value === undefined ? '-' : value;
+```
+A missing number shows a dash, never the word "undefined". A real 0 still shows as 0.
+```jsx
+<p className={THEME.statLabel}>{label}</p>
+<p className={`mt-1 ${THEME.statNumber}`}>{shown}</p>
+```
+The small grey name (12px) over the big orange number (24px bold). Real life: "Running low" over "3".
+```js
+const box = `${THEME.statTile} ${active ? THEME.statTileOn : THEME.statTileOff}`;
+```
+The tile shape plus the lit (orange outline, light orange fill) or resting (grey outline) look.
+```jsx
+return href ? <Link ... aria-current={active ? 'page' : undefined} className={box}>{inside}</Link> : <div className={box}>{inside}</div>;
+```
+With an address the whole tile is a link and tells screen readers when it is the lit one; without, it is a plain box.
+
+## IF YOU ONLY READ THIS PART
+`<StatTile label value active href />`: grey name, orange number, lit when it is the filter. StatCard stays for Overview and Sales until their own batch.
