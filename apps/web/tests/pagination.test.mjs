@@ -1,7 +1,7 @@
 // =============================================================================
 // FILE: apps/web/tests/pagination.test.mjs   (Week 30 Day 5, Batch C1b)
 // RELATED FILES: apps/web/src/lib/pagination.js (what it tests), apps/web/docs/tests/pagination.test.md (guide),
-//                apps/web/src/components/owner/Pagination.js (the user)
+//                apps/web/src/components/shared/Pagination.js (the user)
 // WHY THIS FILE EXISTS: the page strip and the "Showing" words are plain functions; these tests pin them without a browser.
 // WHERE USED: cd apps/web && node --test tests/pagination.test.mjs   Expect: 5 passed.
 // WHEN SOMETHING GOES WRONG: read the REAL LIFE line above the failing test.
