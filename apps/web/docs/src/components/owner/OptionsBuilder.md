@@ -120,3 +120,6 @@ New prop `merged` (default false). When true the first picker is hidden, because
 ## UPDATE (Week 30 Day 5, smaller sizes)
 
 The page looked too large, so sizes were reduced in this file only (colours, logic and layout unchanged): titles `text-lg` to `text-base`, extra-bold to bold, 2px borders to 1px, card padding `p-5` to `p-4`, and buttons `min-h` 44/48 down to 38/40 (bottom bar buttons are `text-sm`). If something looks too small again, raise it back in this one file; nothing else depends on these numbers.
+
+## UPDATE (Week 30 Day 7, Batch C2)
+Every size row (`RowCard`) now has a "Different cost (KES)" box after "Different price". Empty means the product's Cost price box is used, and that value shows as the grey hint. The row grid gained one 160px column. Typing goes through `setRow`, which marks costs as touched. See [costPrice.md](../../lib/costPrice.md) and [CostPriceBox.md](CostPriceBox.md).

@@ -123,6 +123,11 @@
 //    they come from optionParts.js and lib/optionsBuilder.js so each is written once.)
 // =============================================================================
 
+// =============================================================================
+// UPDATE (Week 30 Day 7, Batch C2): every RowCard has a "Different cost (KES)" box next to "Different price". Empty = the product's Cost price
+// box is used (its value shows as the grey hint). Typing goes through setRow -> setRowField, which marks costs as touched. See costPrice.js.
+// =============================================================================
+
 import { FieldError, inputClass } from '../shared/formParts';
 import { MAX_ROWS, rowStatus, sizesTotal } from '../../lib/sizesTable';
 import {
@@ -245,7 +250,7 @@ function KindBox({ n, kind, builder, disabled, onBuilder }) {
 // -----------------------------------------------------------------------------
 // RowCard: one choice she can sell (for example "L  Blue  Floral"): how many, price, what buyers see.
 // -----------------------------------------------------------------------------
-function RowCard({ row, parts, errors, productPrice, disabled, onRow, onRemove }) {
+function RowCard({ row, parts, errors, productPrice, productCost = '', disabled, onRow, onRemove }) {
   const price = rowPrice(row, productPrice);
   const title = parts[0];
   const rest = parts.slice(1);
@@ -273,7 +278,7 @@ function RowCard({ row, parts, errors, productPrice, disabled, onRow, onRemove }
       </div>
       {choiceError ? <p className="text-xs text-red-600">{choiceError}</p> : null}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-[110px_160px_150px_1fr]">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-[110px_160px_160px_150px_1fr]">
         <div>
           <label htmlFor={`${base}-stock`} className="mb-1 block text-xs font-semibold text-gray-700">How many</label>
           <input
@@ -305,6 +310,23 @@ function RowCard({ row, parts, errors, productPrice, disabled, onRow, onRemove }
             className={`${inputClass(errors.price)} min-h-[44px]`}
           />
           <FieldError id={`${base}-price-error`} message={errors.price} />
+        </div>
+        {/* (Week 30 Day 7, Batch C2) DIFFERENT COST: empty = the product's Cost price box is used for this choice. */}
+        <div>
+          <label htmlFor={`${base}-cost`} className="mb-1 block text-xs font-semibold text-gray-700">Different cost (KES)</label>
+          <input
+            id={`${base}-cost`}
+            value={row.cost}
+            onChange={(e) => onRow({ cost: e.target.value })}
+            disabled={disabled}
+            inputMode="decimal"
+            placeholder={productCost || 'Same'}
+            aria-label={`Different cost for ${label}`}
+            aria-invalid={errors.cost ? 'true' : 'false'}
+            aria-describedby={errors.cost ? `${base}-cost-error` : undefined}
+            className={`${inputClass(errors.cost)} min-h-[44px]`}
+          />
+          <FieldError id={`${base}-cost-error`} message={errors.cost} />
         </div>
         <div>
           <span className="mb-1 block text-xs font-semibold text-gray-700">Buyers pay</span>
@@ -449,6 +471,7 @@ export default function OptionsBuilder({ sizes, onChange, errors = { rows: {} },
                   parts={rowParts(sizes, row)}
                   errors={rowErrors[row.key] ?? {}}
                   productPrice={productPrice}
+                  productCost={sizes.productCost}
                   disabled={disabled}
                   onRow={(patch) => setRow(row.key, patch)}
                   onRemove={() => removeRow(row.key)}
