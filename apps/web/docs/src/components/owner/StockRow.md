@@ -114,3 +114,7 @@ The counted row's orange button now reads **Update stock** and opens `UpdateStoc
 - Name and SKU use `THEME.cardName` and `THEME.cardMeta` (SKU is now 12px like the Orders meta line, it was 11px).
 - The button whose panel is open turns **light orange with an orange outline** (`buttonClass('rowActive')`); closed, Update stock and Count stock are solid orange and History is white.
 - `STOCK_GRID` moved to `lib/stockColumns.js` so the title bar and the rows share it. It is still re-exported from `StockRow.js`, so old imports keep working. The grid now starts at 640px (it was 768px).
+
+## UPDATE (6 Dec, phone fix): phone layout
+
+On a phone the photo and name box now has `w-full` (its own line) and the buttons box has `w-full` (their own line); `sm:w-auto` hands both back to the grid column from the sm breakpoint. Before, the name box shared a line with the category, number and tag and was squeezed so the name printed one letter per line. Nothing else changed. Guarded by [stockMobileLayout test](../../../tests/stockMobileLayout.test.md). If names look squeezed again, check these two class lists first.

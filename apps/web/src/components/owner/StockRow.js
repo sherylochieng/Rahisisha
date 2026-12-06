@@ -132,7 +132,10 @@ export default function StockRow({ item, categoryHref }) {
         className={`${STOCK_GRID} flex cursor-pointer flex-wrap items-center gap-2 p-3`}
       >
         {/* Item: photo, the name in full (tap it to open the product), the SKU small under it. */}
-        <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+        {/* (6 Dec, phone fix) w-full gives the photo and name a whole line on a phone. Before, this box shared the line with the
+            category, number and tag, and Tailwind squeezed it to a few pixels so "Dress" printed one letter per line. From sm up,
+            sm:w-auto hands the box back to the grid column. */}
+        <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
           <ProductThumb name={item.name} imageUrl={item.imageUrl} />
           <div className="min-w-0">
             <Link
@@ -169,7 +172,9 @@ export default function StockRow({ item, categoryHref }) {
         <p className={`whitespace-nowrap ${THEME.cardMeta}`}><span className="sm:hidden">Added: </span>{lastAddedText(item.lastAddedAt)}</p>
 
         {/* Buttons. */}
-        <div className="flex shrink-0 items-center justify-end gap-2">
+        {/* (6 Dec, phone fix) On a phone the buttons take their own full line under the details, left aligned; from sm up they sit
+            at the right end of the ACTIONS column as before. */}
+        <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
           {counted ? (
             <button type="button" onClick={stop(() => show('update'))} aria-expanded={update.open} className={buttonClass(update.open ? 'rowActive' : 'rowPrimary')}>
               Update stock
