@@ -87,3 +87,27 @@ curl.exe -X PUT http://localhost:3000/v1/products/<id>/variants `
   getVariants / putVariants     = THE TWO DOORS.
   sendServiceError              = TURN A LABELLED SLIP INTO AN HTTP ANSWER.
 ```
+
+## UPDATE (Week 30 Day 7, Batch C2: cost price per size)
+**What changed:** each size row in `PUT /v1/products/:id/variants` may carry `costCents`.
+
+**LINE BY LINE (only the new pieces):**
+```js
+costCents: z.number().int().min(0).max(2147483647).nullable().optional()
+```
+Whole cents only, never negative, fits the database INTEGER; `nullable` lets the owner clear it; `optional` lets an older page leave it out. Bad values (-5, 12.5, "abc") get a 400 before touching the database.
+```js
+costCents: v.costCents   // NOT v.costCents ?? null
+```
+Passed through untouched on purpose: `?? null` would turn "left out" into "clear" and silently erase costs.
+
+**Real life:** you type KES 900 cost on a dress size; the page sends `costCents: 90000`.
+
+### When something goes wrong (cost price)
+| Symptom | Likely cause | Where to look | Fix |
+|---|---|---|---|
+| Cost vanishes after saving sizes from an older page | The page sent `costCents: null` instead of leaving it out | the PUT body in the browser network tab | Leave `costCents` out to keep; send `null` only to clear |
+| Cost shows as 0 on old sales | `costForLine` returned 0 instead of null | `tests/orderLines.test.js` tests 28 to 31 | A missing cost must stay `null`, never 0 |
+| Buyer can see the cost | A storefront query selected `cost_cents` | `tests/variants.cost.test.js` privacy test | Remove the column from that SELECT |
+
+**If you only read this part:** validate in the controller, pass `undefined` through, let the service decide. Test: `tests/variants.cost.test.js`.

@@ -62,6 +62,9 @@
 //     -d '{"option1Name":"Size","variants":[{"option1Value":"M","stock":5}]}'
 //
 // =============================================================================
+//
+// UPDATE (Week 30 Day 7, Batch C2): each row may carry costCents (whole cents >= 0, or null to clear; left out = keep the stored cost). It is passed
+// to the service as is (NOT turned into null) so "left out" and "clear" stay different. Tests: tests/variants.cost.test.js.
 
 // PIECE BY PIECE
 //   word / valueText / Row / Body = THE CHECKLIST for the form (Zod).
@@ -100,6 +103,9 @@ const Row = z
     option2Value: valueText,
     stock: z.number().int().min(0).max(100000),
     priceCents: z.number().int().min(0).max(2147483647).nullable().optional(),
+    // (Week 30 Day 7, C2) what ONE of this size costs the shop, whole cents. Same limits as the price. Left out = keep the stored cost,
+    // null = clear it. Real life: typing 1,200 in the Cost price box sends 120000.
+    costCents: z.number().int().min(0).max(2147483647).nullable().optional(),
   })
   .strict();
 
@@ -207,6 +213,8 @@ export async function putVariants(req, res) {
         option2Value: v.option2Value,
         stock: v.stock,
         priceCents: v.priceCents ?? null,
+        // NOT ?? null: undefined (left out) must stay undefined so the service keeps the stored cost.
+        costCents: v.costCents,
       })),
     });
     res.json({ data, error: null });
