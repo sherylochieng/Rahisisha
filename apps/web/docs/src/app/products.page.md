@@ -105,3 +105,7 @@ The page now draws the approved mockup in the project theme: the shop link bar (
 ## UPDATE (Week 30 Day 5): sort
 
 `keep` now includes `sort`, so Next page, Back to first page and the aisle signs keep the chosen order. The category row is now a flex row: the aisle signs on the left, and [ProductsSortSelect](../components/owner/ProductsSortSelect.md) at the far right (only when the shop has products). The page asks the API with `listQuery(params)`, which adds `?sort=oldest` when chosen.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): shared kit layout
+
+The page is now: [PageHeader](../components/shared/PageHeader.md) with Add product, the shop link bar, four [StatTile](../components/shared/StatTile.md) filters, the pinned search and pills, the grey [ColumnHeaderBar](../components/shared/ColumnHeaderBar.md) and one ProductRow card per product. Removed from the page (files kept in the repo, unused here): the Needs your attention box (the tiles and pills carry the counts and each card has its own red or orange strip), the aisle pills (the category picker holds the aisles) and the separate sort box (moved into the toolbar). Paging links and the footnote are unchanged.
