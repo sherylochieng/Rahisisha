@@ -1,8 +1,8 @@
-**FILE: apps/web/src/components/owner/ProductThumb.js** (Week 30 Day 5, Batch C1b)
+**FILE: apps/web/src/components/shared/ProductThumb.js** (Week 30 Day 5, Batch C1b)
 
 ## RELATED FILES
-- [apps/web/src/components/owner/ProductThumb.js](../../../../src/components/owner/ProductThumb.js) (the code)
-- [StockRow.md](StockRow.md) (shows it first in each row)
+- [apps/web/src/components/shared/ProductThumb.js](../../../../src/components/shared/ProductThumb.js) (the code)
+- [StockRow.md](../owner/StockRow.md) (shows it first in each row)
 - [photoUrl.md](../../lib/photoUrl.md) (`photoUrl`, the small Cloudinary picture)
 - [stockView.md](../../lib/stockView.md) (`initialOf`)
 
@@ -46,3 +46,9 @@ Grey square: the image link is dead (the letter tile only appears when the link 
 
 ## IF YOU ONLY READ THIS PART
 Photo if there is one, letter tile if not, always the same square.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): moved to shared
+
+This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.

@@ -1,8 +1,8 @@
 /**
- * FILE: apps/web/src/components/owner/ProductThumb.js   (Week 30 Day 5, Batch C1b)
+ * FILE: apps/web/src/components/shared/ProductThumb.js   (Week 30 Day 5, Batch C1b)
  *
  * RELATED FILES:
- *  - apps/web/docs/src/components/owner/ProductThumb.md : guide.
+ *  - apps/web/docs/src/components/shared/ProductThumb.md : guide.
  *  - apps/web/src/lib/photoUrl.js : photoUrl(url,'thumb') makes the small picture.
  *  - apps/web/src/lib/stockView.js : initialOf(name) gives the letter for products without a photo.
  *  - apps/web/src/components/owner/StockRow.js : shows it first in every row (the Products list will reuse it).
