@@ -95,6 +95,12 @@
 //   - The page jumps to the top after a tap: the href lost its #products-filters ending (anchorHref).
 // =============================================================================
 //
+// UPDATE (6 Dec, Products page on the shared UI kit): the four tiles are now about the CATALOGUE, so Products stops copying the
+//   Stock page: All products, Visible to buyers, Hidden, On the marketplace (OVERVIEW_KEYS). RULES 1 and the PRACTICAL EXAMPLE above
+//   describe the older stock cards (Running low, Sold out, Not counted); those three filters now live in the pill row under the search
+//   (STOCK_PILL_KEYS), so one tap still reaches them. Every other rule (null is a dash, the lit card links back to All, the search and
+//   category are kept, one source of numbers through pillsFor) is unchanged. WORDS keeps its old entries; they are simply not drawn here.
+//
 // EXPLAINED PIECE BY PIECE (simple words, real life)
 //   PIECE 1  OVERVIEW_KEYS   which four pills become cards, in order (the four shelves worth glancing at).
 //   PIECE 2  WORDS           what each card says (the label on the shelf).
@@ -107,7 +113,12 @@ import { pillsFor, anchorHref } from './productsView.js';
 //   'there are four cards in a fixed order' catches it. Real life: someone renames the 'none' pill and the Products page goes blank.
 // PIECE 1: the pill keys that get a card. They are the same keys as in PILLS (productsView.js), so the filter
 // words are never written twice. Order = the order on screen.
-export const OVERVIEW_KEYS = ['all', 'low', 'out', 'none'];
+// (6 Dec) now the catalogue tiles: everything, what buyers can see, what is hidden, what is on the marketplace.
+export const OVERVIEW_KEYS = ['all', 'visible', 'hidden', 'marketplace'];
+
+// (6 Dec) STOCK_PILL_KEYS: the pills that stay in the row under the search (the stock states moved here from the tiles).
+// ProductsToolbar keeps only these. Real life: "Low stock 3" is one tap away without taking a big tile.
+export const STOCK_PILL_KEYS = ['all', 'low', 'out', 'none'];
 
 // GOES WRONG: a typo here shows on screen to every owner (the test 'there are four cards' checks the labels).
 //   Real life: 'Runing low' on the card an owner reads every morning.
@@ -117,6 +128,10 @@ const WORDS = {
   low: { label: 'Running low', hint: 'restock soon' },
   out: { label: 'Sold out', hint: 'buyers see Sold out' },
   none: { label: 'Not counted', hint: 'no stock count yet' },
+  // (6 Dec) the three catalogue tiles. Same pill keys as PILLS, so the numbers still come from pillsFor.
+  visible: { label: 'Visible to buyers', hint: 'on your shop link' },
+  hidden: { label: 'Hidden', hint: 'only you can see these' },
+  marketplace: { label: 'On the marketplace', hint: 'listed for all buyers' },
 };
 
 // GOES WRONG: treating null like 0 would tell the owner 'none right now' when the summary simply failed to load.

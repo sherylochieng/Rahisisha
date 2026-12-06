@@ -106,3 +106,7 @@ For each card: the number and lit state come straight from its pill. The address
 
 ## 17. IF YOU ONLY READ THIS PART
 Four cards, built from the same function as the pills. Tap a card to filter, tap the lit card to clear. A missing number is a dash, a real zero says "none right now".
+
+## UPDATE (6 Dec, Products page on the shared UI kit): catalogue tiles, stock pills
+
+The four tiles are now All products, Visible to buyers, Hidden and On the marketplace (`OVERVIEW_KEYS`), so Products no longer copies the Stock page tiles. Running low, Sold out and Not counted moved to the pill row under the search (`STOCK_PILL_KEYS`, used by [ProductsToolbar](../components/owner/ProductsToolbar.md)). Older sections above that describe the stock cards are superseded by this note. The numbers still come only from `pillsFor` (the same summary), the lit tile still links back to All, null still shows a dash. `WORDS` gained three entries (visible, hidden, marketplace). **When something goes wrong:** a tile number differs from its pill means someone counted in a component; a Low stock pill missing means STOCK_PILL_KEYS lost a key.
