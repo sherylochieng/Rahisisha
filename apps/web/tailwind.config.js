@@ -3,6 +3,9 @@ const config = {
   content: [
     './src/app/**/*.{js,jsx,ts,tsx}',
     './src/components/**/*.{js,jsx,ts,tsx}',
+    // (6 Dec) The shared look lives in src/lib (theme.js, stockColumns.js). Tailwind only makes CSS for class names it can READ in a
+    // scanned file, so this folder must be scanned too. Without this line, grids and recipes in lib silently stop working.
+    './src/lib/**/*.{js,jsx,ts,tsx}',
   ],
   theme: {
     extend: {
