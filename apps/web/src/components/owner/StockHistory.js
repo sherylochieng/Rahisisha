@@ -1,5 +1,6 @@
 /**
  * FILE: apps/web/src/components/owner/StockHistory.js   (Week 30 Day 5, Batch C1: the Stock page)
+ * (Week 30 Day 5, Batch C1c web) ADDED: each line now also shows a small coloured TagPill (row.tag). Related: apps/web/src/components/shared/TagPill.js, apps/web/src/lib/stockAdjust.js (movementTag).
  *
  * RELATED FILES
  *   - apps/web/docs/src/components/owner/StockHistory.md       (this file's guide)
@@ -24,6 +25,9 @@
  */
 
 // TONE: the colour of the signed number: up = green (stock came in), down = grey-red (stock went out).
+import TagPill from '../shared/TagPill'; // (Batch C1c) the small coloured tag on each line
+import OpenPanel from '../shared/OpenPanel'; // (6 Dec) the shared frame: blue panel, title, X and Esc
+
 const TONE = { up: 'text-green-700', down: 'text-red-700' };
 
 // StockHistory({ history, productName }): the open history panel for one product.
@@ -32,8 +36,7 @@ export default function StockHistory({ history, productName }) {
   const { phase, rows, message } = history;
 
   return (
-    <div className="flex flex-col gap-2 border-t-2 border-blue-600 bg-blue-50 p-4">
-      <h3 className="font-display text-base font-bold text-brand-navy">History: {productName}</h3>
+    <OpenPanel title={`History: ${productName}`} onClose={history.toggle}>
 
       {phase === 'loading' && <p className="text-sm text-gray-600">Loading the history...</p>}
 
@@ -55,7 +58,8 @@ export default function StockHistory({ history, productName }) {
             <li key={row.id} className="flex items-start gap-3 py-2 text-sm">
               <span className={`w-12 shrink-0 font-semibold ${TONE[row.tone]}`}>{row.quantityText}</span>
               <span className="min-w-0 flex-1">
-                <span className="font-medium text-brand-navy">{row.title}</span>
+                {/* (6 Dec) The coloured tag now says the kind of change, so the old plain title is not repeated beside it. */}
+                <TagPill tag={row.tag} />
                 {row.sizeLabel && <span className="text-gray-500"> ({row.sizeLabel})</span>}
                 {row.detail && <span className="block text-xs text-gray-500">{row.detail}</span>}
               </span>
@@ -64,6 +68,6 @@ export default function StockHistory({ history, productName }) {
           ))}
         </ul>
       )}
-    </div>
+    </OpenPanel>
   );
 }

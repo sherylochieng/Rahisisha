@@ -44,3 +44,17 @@ Draws four states of a list; all words come from historyView.
 
 ## UPDATE (Week 30 Day 5, Stock list v2)
 The history panel now has the same blue top border (2px) on a light blue background as the Update panel, so every panel that opens under a row looks the same. Only the colours changed.
+
+---
+
+## UPDATE (Week 30 Day 5, Batch C1c web): the coloured tag
+
+**New related files:** [TagPill.js](../../../../src/components/shared/TagPill.js) (guide [TagPill.md](../shared/TagPill.md)), [stockAdjust.js](../../../../src/lib/stockAdjust.js).
+
+Each line now shows a small `TagPill` after the title, from `row.tag`: green "Added by you", indigo "Sold", red "Reduced: Damaged", blue "Counted 9, had 12", amber "Returned by buyer", grey "First count". Everything that was there stays (sign and number, title, size, note, time). A tag is added, nothing removed. No tag on a line -> `row.tag` is missing, see `stockView.historyView`.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): frame and tag
+
+The panel frame (light orange, title, X, Esc) comes from [OpenPanel.js](../../../../src/components/shared/OpenPanel.js). Each line now shows only the coloured tag for the kind of change; the plain title word that used to sit beside it (for example "Added by you" twice) was removed because the tag says the same thing. The sign and number, size, note and time are unchanged.
