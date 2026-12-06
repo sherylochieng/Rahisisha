@@ -42,3 +42,15 @@ Save stays grey: the box is empty.
 
 ## IF YOU ONLY READ THIS PART
 One box and Save count.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): the shared frame
+
+The title row, X, Esc and the light orange colour now come from [OpenPanel.js](../../../../src/components/shared/OpenPanel.js) (guide [OpenPanel.md](../shared/OpenPanel.md)). The number box, the error line and the Save count / Cancel buttons are unchanged.
+
+---
+
+## UPDATE (6 Dec, later): same tabs, preview and blue panel as Update stock
+
+For a **Not counted** product the panel now shows the same three tabs as Update stock: **+ Add stock** and **- Reduce stock** greyed out (hover says "Available after your first count") and **Count stock** lit, with the note "Add and Reduce unlock after your first count." Why greyed: a Not counted product has no size rows yet, so there is nothing to add to or reduce; the first count creates the row. The label is now "How many are on the shelf now?" (the Count tab's words) and a preview box reads "Total stock now: not counted" then "after your count: 12". Save still sends the one first-count call (0 is allowed). Related: [stockAdjust.js](../../../../src/lib/stockAdjust.js), [theme.js](../../../../src/lib/theme.js).
