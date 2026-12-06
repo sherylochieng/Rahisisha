@@ -53,3 +53,13 @@ Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `
 ## UPDATE (Week 30 Day 5, Batch C1b)
 Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `{ quantity }`; answers `{ variantId, stock }`. It is the first count of a product with none. A product that already has a count is refused with 409 (use `addStock`). Used by [useCountStock.md](../hooks/useCountStock.md). Nothing existing changed.
 
+---
+
+## UPDATE (Week 30 Day 5, Batch C1c web): reduceStock and recountStock
+
+**New related files:** [useUpdateStock.js](../../../src/hooks/useUpdateStock.js) (the only caller; guide [useUpdateStock.md](../hooks/useUpdateStock.md)).
+
+- `api.reduceStock(variantId, { quantity, reason, note? })` -> `POST /v1/stock/variants/:id/reduce`. Answers `{ data: { stock, movement } }`. Asking for more than you have answers 409 with "You only have N, so you cannot reduce by M". Real life: two handbags broke, take them off.
+- `api.recountStock(variantId, { quantity, note? })` -> `POST /v1/stock/variants/:id/recount`. Answers `{ data: { stock, before, difference, movement } }`; `movement` is `null` when the count equals the page. Real life: page says 12, shelf has 9.
+
+Both use the same `request()` helper and error shape as `addStock`. Nothing existing changed. If either answers 404 the API is not deployed yet (or the size id is from another shop).

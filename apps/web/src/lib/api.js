@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: apps/web/src/lib/api.js
+// (Week 30 Day 5, Batch C1c web) ADDED: added reduceStock() and recountStock() for the two new stock endpoints (apps/api/src/routes/stock.routes.js).
 // ═══════════════════════════════════════════════════════════
 //
 // WHY THIS FILE EXISTS
@@ -261,6 +262,27 @@ export const api = {
   // Real life: "I counted 12 cooking oils" for an item she never counted.
   countStock(productId, body) {
     return request(`/stock/products/${encodeURIComponent(productId)}/count`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  // (Week 30 Day 5, Batch C1c) POST /stock/variants/:id/reduce: take stock out. body = { quantity, reason, note? }.
+  // reason is one of damaged, lost, counted_again, returned_to_supplier, other. Answers { data: { stock, movement } }.
+  // Never goes below zero: asking for more than you have answers 409 "You only have N, so you cannot reduce by M".
+  // Real life: "2 handbags had broken straps, take them off the count".
+  reduceStock(variantId, body) {
+    return request(`/stock/variants/${encodeURIComponent(variantId)}/reduce`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  // (Week 30 Day 5, Batch C1c) POST /stock/variants/:id/recount: set the total to what you counted. body = { quantity, note? }.
+  // Answers { data: { stock, before, difference, movement } }; movement is null when your count equals the page (nothing to write).
+  // Real life: "the page says 12 but I count 9 on the shelf".
+  recountStock(variantId, body) {
+    return request(`/stock/variants/${encodeURIComponent(variantId)}/recount`, {
       method: 'POST',
       body: JSON.stringify(body),
     });
