@@ -51,3 +51,7 @@ A dumb, reusable sort box: value in, chosen value out.
 ## UPDATE (6 Dec, shared UI kit v1): moved to shared
 
 This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.
+
+## UPDATE (6 Dec, phone fix): phone width
+
+The select is now `min-w-0 flex-1 ... sm:w-[170px] sm:flex-none`: half a line on a phone beside the category picker, 170px from sm up.

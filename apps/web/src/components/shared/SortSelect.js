@@ -34,11 +34,12 @@ export default function SortSelect({ id, label, value, choices, onChange }) {
     <>
       {/* Hidden label for screen readers. */}
       <label className="sr-only" htmlFor={id}>{label}</label>
+      {/* (6 Dec, phone fix) flex-1 + min-w-0 share the phone line with the category picker; from sm up it is 170px as before. */}
       <select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-[170px] shrink-0 appearance-none rounded-xl border border-orange-300 bg-orange-100 bg-no-repeat py-2 pl-3 pr-9 text-sm font-semibold text-brand-navy"
+        className="h-11 min-w-0 flex-1 appearance-none sm:w-[170px] sm:flex-none rounded-xl border border-orange-300 bg-orange-100 bg-no-repeat py-2 pl-3 pr-9 text-sm font-semibold text-brand-navy"
         style={{ backgroundImage: ARROW, backgroundPosition: 'right 12px center' }}
       >
         {choices.map((c) => (
