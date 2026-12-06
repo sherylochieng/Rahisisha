@@ -2,7 +2,7 @@
 
 ## RELATED FILES
 - [apps/web/src/components/owner/StockToolbar.js](../../../../src/components/owner/StockToolbar.js) (the code)
-- [SearchBox.md](SearchBox.md), [CategoryPicker.md](CategoryPicker.md), [SortSelect.md](SortSelect.md) (the three controls)
+- [SearchBox.md](../shared/SearchBox.md), [CategoryPicker.md](../shared/CategoryPicker.md), [SortSelect.md](../shared/SortSelect.md) (the three controls)
 - [stockView.md](../../lib/stockView.md) (`stockHref`, `STOCK_SORTS`)
 - [stock.page.md](../../app/stock.page.md) (renders it)
 
@@ -50,3 +50,9 @@ List does not change: look at the address bar. If it changed, the page is not re
 
 ## IF YOU ONLY READ THIS PART
 Three controls, one address change, always page 1.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): imports
+
+SearchBox, CategoryPicker and SortSelect now live in `components/shared/` ([SearchBox](../shared/SearchBox.md), [CategoryPicker](../shared/CategoryPicker.md), [SortSelect](../shared/SortSelect.md)). The toolbar only changed its three import lines; its behaviour is the same.

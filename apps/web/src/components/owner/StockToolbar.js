@@ -5,7 +5,7 @@
  *
  * RELATED FILES:
  *  - apps/web/docs/src/components/owner/StockToolbar.md : guide.
- *  - apps/web/src/components/owner/SearchBox.js, CategoryPicker.js, SortSelect.js : the three controls inside.
+ *  - apps/web/src/components/shared/SearchBox.js, CategoryPicker.js, SortSelect.js : the three controls inside.
  *  - apps/web/src/lib/stockView.js : stockHref() builds the new address, STOCK_SORTS the sort choices.
  *  - apps/web/src/app/(authed)/stock/page.js : renders it and passes the current params.
  *
@@ -26,9 +26,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { STOCK_SORTS, stockHref } from '../../lib/stockView';
-import SearchBox from './SearchBox';
-import CategoryPicker from './CategoryPicker';
-import SortSelect from './SortSelect';
+import SearchBox from '../shared/SearchBox';
+import CategoryPicker from '../shared/CategoryPicker';
+import SortSelect from '../shared/SortSelect';
 
 export default function StockToolbar({ params, categories }) {
   const router = useRouter();
