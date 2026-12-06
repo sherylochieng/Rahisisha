@@ -110,11 +110,17 @@
 //   4. A small note under "Items in stock": leaving it empty means no Sold out and no low-stock warnings.
 //   DANGER: `answered` must stay true by default or every existing caller would hide its stock card.
 // =============================================================================
+// =============================================================================
+// UPDATE (Week 30 Day 7, Batch C2): the older typed table has a "Cost if different" column (empty = the product's Cost price box). Typing uses
+// setRowCost from costPrice.js so costs are marked touched. The two column-width lists gained one 110px column. See costPrice.js.
+// =============================================================================
+
 import { FieldError, inputClass } from '../shared/formParts';
 import SizeNudge from './SizeNudge';
 import { MERGED_CARDS, ONE_KIND_CARD, tapKindCard } from '../../lib/optionsBuilder';
 import OptionsBuilder from './OptionsBuilder';
 import { useOptionsBuilder } from '../../hooks/useOptionsBuilder';
+import { setRowCost } from '../../lib/costPrice';   // (Week 30 Day 7, Batch C2) typing a cost marks costs as touched
 import { ChoiceCard, StatusChip, StepTitle } from './optionParts';
 import {
   MAX_ROWS,
@@ -125,8 +131,8 @@ import {
 
 // Column widths from the `md` breakpoint up. With a second choice: 6 columns; without: 5.
 // choice1 | choice2 | stock | price | buyers see | remove
-const GRID_WITH_2 = 'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_90px_110px_140px_auto]';
-const GRID_WITH_1 = 'md:grid-cols-[minmax(0,1.4fr)_90px_110px_140px_auto]';
+const GRID_WITH_2 = 'md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_90px_110px_110px_140px_auto]';
+const GRID_WITH_1 = 'md:grid-cols-[minmax(0,1.4fr)_90px_110px_110px_140px_auto]';
 
 // (Batch 4c-4) The colour per status tone now lives in optionParts.js (StatusChip), so the old table
 // and the tap screen show the same chip from ONE definition (it was a copy here before).
@@ -364,6 +370,7 @@ export default function SizesTable({
               {hasSecond && <span>{name2}</span>}
               <span>Stock</span>
               <span>Price if different</span>
+              <span>Cost if different</span>
               <span>Buyers see</span>
               <span />
             </div>
@@ -419,6 +426,18 @@ export default function SizesTable({
                     error={e.price}
                     inputMode="decimal"
                     placeholder="Same"
+                  />
+
+                  {/* (Week 30 Day 7, Batch C2) COST IF DIFFERENT: empty = the product's Cost price box is used. */}
+                  <Cell
+                    id={`${base}-cost`}
+                    labelText={`Cost if different, row ${n}`}
+                    value={row.cost}
+                    onChange={(v) => onChange(setRowCost(sizes, row.key, v))}
+                    disabled={disabled}
+                    error={e.cost}
+                    inputMode="decimal"
+                    placeholder={sizes.productCost || 'Same'}
                   />
 
                   {/* WHAT BUYERS WILL SEE for this row */}

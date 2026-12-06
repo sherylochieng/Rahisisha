@@ -93,3 +93,6 @@ For products that use the tap screen (`builder !== null`), SizesTable now shows 
 Nothing was removed; the old block is wrapped in `builder === null`.
 
 When something goes wrong: boxes all look unticked on a new product, this is correct until the owner answers (`answered`). Look at `on={answered && ...}`.
+
+## UPDATE (Week 30 Day 7, Batch C2)
+The older typed table (for products that cannot use the tap screen) has a "Cost if different" column after "Price if different". Empty means the product's Cost price box is used. Typing uses `setRowCost` from [costPrice.md](../../lib/costPrice.md) so costs are marked touched. Both column-width lists gained one 110px column.
