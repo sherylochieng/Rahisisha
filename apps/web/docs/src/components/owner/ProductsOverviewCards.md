@@ -84,3 +84,11 @@ Label, big orange number, small hint.
 
 ## 17. IF YOU ONLY READ THIS PART
 Four links in a grid. All the thinking is in `lib/productsOverview.js`; this file only draws.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): uses StatTile
+
+Each tile is the shared [StatTile](../shared/StatTile.md): orange 24px number, light orange with an orange outline when it is the active filter. The hint line under the number was dropped to match the Stock page tiles. Counts, links and the rule that the lit tile links back to All are unchanged.
+
+## UPDATE (6 Dec, Products page on the shared UI kit): tile choice
+
+The four tiles are All products, Visible to buyers, Hidden and On the marketplace, so the Products page stays about the catalogue and the Stock page about quantities.

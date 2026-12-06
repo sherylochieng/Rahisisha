@@ -77,38 +77,25 @@
 // EXPLAINED PIECE BY PIECE (simple words, real life)
 //   PIECE 1  show()                  a number, or a dash while we do not know it.
 //   PIECE 2  ProductsOverviewCards   four links in a grid, one per card.
-
-import Link from 'next/link';
+//
+//
+// UPDATE (6 Dec, Products page on the shared UI kit): each card is now the shared StatTile (components/shared/StatTile.js): orange
+//   24px number, light orange tile with an orange outline when it is the active filter. The hint line under the number was dropped
+//   to match the Stock page tiles; the counts, the links and the "lit one links back to All" rule are unchanged.
 
 import { overviewCards } from '../../lib/productsOverview';
+import StatTile from '../shared/StatTile';
 
-// PIECE 1: null means "not known yet": draw a dash, never a 0 (same rule as OrdersOverviewCards).
-const show = (value) => (value === null || value === undefined ? '–' : value);
-
-// GOES WRONG: if the grid classes lose grid-cols-2 the four cards stack into one tall column on a phone; if aria-current is
-//   removed a screen reader cannot tell which card is lit. Real life: Amina on her phone at the shop counter sees a 2 x 2 grid.
-// PIECE 2: the grid of cards.
-//   overviewCards() returns { key, label, value, hint, active, href } for each card.
-//   aria-current="page" marks the lit card for screen readers (the same idea the pills use).
-//   active:scale-[0.98] gives a small press feel on a phone, like the Orders cards.
+// ProductsOverviewCards: the four tiles at the top (All products, Running low, Sold out, Not counted).
+//   counts  from GET /products/summary     params  the current address choices
+// Each tile is a link to that list; the lit one links back to All (overviewCards works that out).
 export default function ProductsOverviewCards({ counts, params }) {
   const cards = overviewCards(counts, params);
 
   return (
     <section aria-label="Products at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {cards.map((card) => (
-        <Link
-          key={card.key}
-          href={card.href}
-          aria-current={card.active ? 'page' : undefined}
-          className={`rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
-            card.active ? 'border-brand-orange bg-orange-50' : 'border-gray-200 bg-white hover:border-gray-300'
-          }`}
-        >
-          <p className="text-xs text-gray-500">{card.label}</p>
-          <p className="mt-1 text-2xl font-bold text-brand-orange">{show(card.value)}</p>
-          <p className="text-xs text-gray-500">{card.hint}</p>
-        </Link>
+        <StatTile key={card.key} label={card.label} value={card.value} active={card.active} href={card.href} />
       ))}
     </section>
   );
