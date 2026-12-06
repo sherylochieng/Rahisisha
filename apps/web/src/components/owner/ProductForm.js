@@ -179,6 +179,12 @@
 // =============================================================================
 
 
+// =============================================================================
+// UPDATE (Week 30 Day 7, Batch C2: cost price per size): the About card now draws <CostPriceBox> under the price: one optional, private
+// "Cost price" box that fills every size and shows the profit per item. It reads and writes the same `sizes` state the save uses, so no new
+// useState and no change to the save code. Per-size costs live in the size rows (OptionsBuilder / SizesTable). See CostPriceBox.js, costPrice.js.
+// =============================================================================
+
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -212,6 +218,7 @@ import CategorySelect from './CategorySelect';
 import FormCard from './FormCard';
 import PhotoField from './PhotoField';
 import SizesTable from './SizesTable';
+import CostPriceBox from './CostPriceBox';   // (Week 30 Day 7, Batch C2) the one optional "Cost price" box
 import ProductPreview from './ProductPreview';
 import ProductStepTracker from './ProductStepTracker';
 import ProductFormBar from './ProductFormBar';
@@ -614,6 +621,15 @@ export default function ProductForm({ product = null, variantSet = null, shopNam
                 error={fieldErrors.categoryId}
               />
             </div>
+
+            {/* (Week 30 Day 7, Batch C2) COST PRICE: optional, private, fills every size; shows the profit per item. */}
+            <CostPriceBox
+              sizes={sizes}
+              onChange={setSizes}
+              price={price}
+              disabled={loading}
+              error={sizeErrors.productCost}
+            />
 
             <div>
               <label htmlFor="sku" className="mb-1.5 block text-sm font-semibold text-gray-800">

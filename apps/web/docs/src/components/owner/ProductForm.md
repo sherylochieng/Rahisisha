@@ -190,3 +190,6 @@ The page looked too large, so sizes were reduced in this file only (colours, log
 ## UPDATE (Week 30 Day 5, same page edges as Products)
 
 The sticky bar now bleeds to the page edge exactly like the Products filter bar (`-mx-4 px-4 sm:-mx-8 sm:px-8`), and the form no longer has a 980px maximum width, so it is as wide as the Products and Orders pages.
+
+## UPDATE (Week 30 Day 7, Batch C2: cost price per size)
+The About card now draws `<CostPriceBox sizes={sizes} onChange={setSizes} price={price} disabled={loading} error={sizeErrors.productCost} />` under the price. It reuses the existing `sizes` state and `sizeErrors`, so the save code did not change: `validateSizes` checks the cost, `sizesToBody` sends it, and `serverErrorsToSizes` shows a server message under the box. See [CostPriceBox.md](CostPriceBox.md) and [costPrice.md](../../lib/costPrice.md). Real life: you type the cost once under the price and every size gets it.
