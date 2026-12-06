@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * FILE: apps/web/src/components/owner/SortSelect.js   (Week 30 Day 5, Batch C1b)
+ * FILE: apps/web/src/components/shared/SortSelect.js   (Week 30 Day 5, Batch C1b)
  *
  * RELATED FILES:
- *  - apps/web/docs/src/components/owner/SortSelect.md : guide.
+ *  - apps/web/docs/src/components/shared/SortSelect.md : guide.
  *  - apps/web/src/components/owner/StockToolbar.js : uses it for "Lowest stock first" etc.
  *  - apps/web/src/lib/stockView.js : STOCK_SORTS is the list of choices.
  *  - apps/web/src/components/owner/ProductsSortSelect.js : the older Products-only sort box with the same look.

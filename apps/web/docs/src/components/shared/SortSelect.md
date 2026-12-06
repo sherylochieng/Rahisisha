@@ -1,8 +1,8 @@
-**FILE: apps/web/src/components/owner/SortSelect.js** (Week 30 Day 5, Batch C1b)
+**FILE: apps/web/src/components/shared/SortSelect.js** (Week 30 Day 5, Batch C1b)
 
 ## RELATED FILES
-- [apps/web/src/components/owner/SortSelect.js](../../../../src/components/owner/SortSelect.js) (the code)
-- [StockToolbar.md](StockToolbar.md) (uses it)
+- [apps/web/src/components/shared/SortSelect.js](../../../../src/components/shared/SortSelect.js) (the code)
+- [StockToolbar.md](../owner/StockToolbar.md) (uses it)
 - [stockView.md](../../lib/stockView.md) (`STOCK_SORTS`)
 
 ## WHY THIS FILE EXISTS
@@ -45,3 +45,9 @@ Always shows the first choice: `value` matches none of the choices (a typo in a 
 
 ## IF YOU ONLY READ THIS PART
 A dumb, reusable sort box: value in, chosen value out.
+
+---
+
+## UPDATE (6 Dec, shared UI kit v1): moved to shared
+
+This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.
