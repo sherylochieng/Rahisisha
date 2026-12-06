@@ -110,9 +110,19 @@
 //   previewStockNote     = THE ONE LINE UNDER THE PREVIEW CARD ("Only 2 left in L").
 // =============================================================================
 
+// =============================================================================
+// UPDATE (Week 30 Day 7, Batch C2: cost price per size): the sizes state now also carries the cost. New state fields: row.cost (a size's own
+// cost text, "" = use the product cost), productCost (the product's single Cost price box) and costTouched (true once the owner typed in any
+// cost box). sizesFromApi reads cost_cents back (the usual cost goes in the product box, only odd sizes show their own); sizesToBody sends
+// costCents ONLY when costTouched (so a stock count never rewrites costs); validateSizes and serverErrorsToSizes cover the cost boxes.
+// All rules for reading a cost box live in costPrice.js. Tests: tests/costPrice.test.mjs. Nothing above was removed.
+// =============================================================================
+
 import { kesToCents } from './kesToCents.js';
 import { centsToKes } from './centsToKes.js';
 import { labelForStock, ownerStockText, stockText } from './stockText.js';
+// (Week 30 Day 7, Batch C2) the shared cost rules: one reading of a cost box everywhere (see costPrice.js).
+import { isCostText, costTextToCents, modeCostText, rowCostText } from './costPrice.js';
 
 // Limits (same numbers as the API's variants.controller.js).
 export const MAX_ROWS = 30;
@@ -146,6 +156,7 @@ export function newRow(over = {}) {
     option2Value: '',
     stock: '',           // text the owner typed
     price: '',           // text the owner typed, in shillings ("" = same as the product price)
+    cost: '',            // (Batch C2) text the owner typed, in shillings ("" = same cost as the product cost box)
     ...over,
   };
 }
@@ -159,6 +170,8 @@ export function emptySizes() {
     rows: [],
     plainStock: '',      // the single stock number when options are off
     plainRow: null,      // { id, updatedAt } of an existing single stock row, if any
+    productCost: '',     // (Batch C2) the product's single "Cost price" box, in shillings ("" = not set)
+    costTouched: false,  // (Batch C2) true once the owner typed in ANY cost box. Only then are costs sent on save.
   };
 }
 
@@ -174,8 +187,12 @@ export function sizesFromApi(set) {
 
   // A product with named options: show the table with its rows.
   if (set.option1_name) {
+    // (Batch C2) The product cost box shows the cost most sizes share; a size whose cost is the same shows an empty
+    // "Different cost" box, and a size with another cost shows its own number. A size with no cost shows empty too.
+    const usual = modeCostText(variants.map((v) => v.cost_cents));
     return {
       ...base,
+      productCost: usual,
       hasOptions: true,
       option1Name: set.option1_name,
       option2Name: set.option2_name ?? '',   // '' = no second option (column switched off)
@@ -186,6 +203,8 @@ export function sizesFromApi(set) {
         option2Value: v.option2_value ?? '',
         stock: String(v.stock),
         price: v.price_cents === null || v.price_cents === undefined ? '' : centsToKes(v.price_cents),
+        cost: v.cost_cents === null || v.cost_cents === undefined || centsToKes(v.cost_cents) === usual
+          ? '' : centsToKes(v.cost_cents),
       })),
     };
   }
@@ -195,6 +214,7 @@ export function sizesFromApi(set) {
     return {
       ...base,
       plainStock: String(variants[0].stock),
+      productCost: variants[0].cost_cents === null || variants[0].cost_cents === undefined ? '' : centsToKes(variants[0].cost_cents),
       plainRow: { id: variants[0].id, updatedAt: variants[0].updated_at },
     };
   }
@@ -206,6 +226,17 @@ export function sizesFromApi(set) {
 // A small helper: the trimmed second name, or '' when the second column is off.
 function name2Of(sizes) {
   return sizes.option2Name.trim();
+}
+
+// -----------------------------------------------------------------------------
+// (Batch C2) costPart(sizes, text): the costCents piece of one body row.
+//   Costs NOT touched -> {} (the key is left OUT, so the API keeps the stored cost; a stock count never rewrites costs).
+//   Touched, box blank -> { costCents: null } (clears it).  Touched, a number -> { costCents: <cents> }.
+// Real life: opening a product just to fix a stock number must not erase the costs you typed last week.
+// -----------------------------------------------------------------------------
+function costPart(sizes, text) {
+  if (!sizes.costTouched) return {};
+  return { costCents: costTextToCents(text) };
 }
 
 // -----------------------------------------------------------------------------
@@ -228,6 +259,7 @@ export function sizesToBody(sizes) {
         option2Value: name2 ? row.option2Value.trim() || null : null,
         stock: Number(row.stock),
         priceCents: row.price.trim() === '' ? null : kesToCents(row.price),
+        ...costPart(sizes, rowCostText(sizes, row)),
       })),
     };
   }
@@ -247,6 +279,7 @@ export function sizesToBody(sizes) {
       option2Value: null,
       stock: Number(text),
       priceCents: null,
+      ...costPart(sizes, sizes.productCost),
     }],
   };
 }
@@ -260,6 +293,8 @@ function isWholeStock(text) {
 }
 
 const STOCK_MESSAGE = `Enter a whole number from 0 to ${MAX_STOCK.toLocaleString('en-KE')}.`;
+// (Batch C2) The one sentence for a cost box that holds something that is not an amount.
+const COST_MESSAGE = 'Enter a cost like 900 or 900.50, or leave it empty.';
 
 // -----------------------------------------------------------------------------
 // validateSizes(sizes) -> { ok, errors }
@@ -273,7 +308,8 @@ export function validateSizes(sizes) {
     // Plain: blank is fine (not tracked); a number must be a real one.
     const t = sizes.plainStock.trim();
     if (t !== '' && !isWholeStock(t)) errors.plainStock = STOCK_MESSAGE;
-    return { ok: Object.keys(errors).length === 1 && !errors.plainStock, errors };
+    if (!isCostText(sizes.productCost)) errors.productCost = COST_MESSAGE;   // (Batch C2)
+    return { ok: !errors.plainStock && !errors.productCost, errors };
   }
 
   const name1 = sizes.option1Name.trim();
@@ -281,6 +317,7 @@ export function validateSizes(sizes) {
   if (!name1) errors.option1Name = 'Give the first choice a name, for example Size.';
   else if (name1.length > MAX_NAME_LENGTH) errors.option1Name = `Use ${MAX_NAME_LENGTH} letters or fewer.`;
   if (name2.length > MAX_NAME_LENGTH) errors.option2Name = `Use ${MAX_NAME_LENGTH} letters or fewer.`;
+  if (!isCostText(sizes.productCost)) errors.productCost = COST_MESSAGE;   // (Batch C2) the product's own cost box
 
   if (sizes.rows.length === 0) {
     errors.general = 'Add at least one row, or switch this off.';
@@ -310,6 +347,9 @@ export function validateSizes(sizes) {
       if (cents === null || cents > MAX_PRICE_CENTS) e.price = 'Enter a price like 350 or 350.50, or leave it empty.';
     }
 
+    // (Batch C2) A size's own cost box: blank is fine (it uses the product cost), a typed one must be an amount.
+    if (!isCostText(row.cost)) e.cost = COST_MESSAGE;
+
     // Duplicate choice (capitals do not matter). Mark the LATER row.
     if (!e.option1Value && !e.option2Value) {
       const id = `${v1.toLowerCase()}|${name2 ? v2.toLowerCase() : ''}`;
@@ -320,7 +360,7 @@ export function validateSizes(sizes) {
     if (Object.keys(e).length > 0) errors.rows[row.key] = e;
   }
 
-  const ok = !errors.option1Name && !errors.option2Name && !errors.general
+  const ok = !errors.option1Name && !errors.option2Name && !errors.general && !errors.productCost
     && Object.keys(errors.rows).length === 0;
   return { ok, errors };
 }
@@ -347,20 +387,24 @@ export function serverErrorsToSizes(details, sizes) {
 
     if (!sizes.hasOptions) {
       // Plain mode has one hidden row: its only visible field is the stock number.
-      errors.plainStock = field === 'stock' ? STOCK_MESSAGE : message;
+      if (field === 'costCents') errors.productCost = COST_MESSAGE;   // (Batch C2)
+      else errors.plainStock = field === 'stock' ? STOCK_MESSAGE : message;
       continue;
     }
     const row = sizes.rows[index];
     if (!row) continue;
-    const column = field === 'priceCents' ? 'price' : field;   // API name -> screen name
-    errors.rows[row.key] = { ...errors.rows[row.key], [column]: column === 'stock' ? STOCK_MESSAGE : message };
+    const column = field === 'priceCents' ? 'price' : field === 'costCents' ? 'cost' : field;   // API name -> screen name
+    errors.rows[row.key] = {
+      ...errors.rows[row.key],
+      [column]: column === 'stock' ? STOCK_MESSAGE : column === 'cost' ? COST_MESSAGE : message,
+    };
   }
   return errors;
 }
 
 // True when serverErrorsToSizes found anything to show.
 export function hasSizeErrors(errors) {
-  return Boolean(errors.option1Name || errors.option2Name || errors.general || errors.plainStock
+  return Boolean(errors.option1Name || errors.option2Name || errors.general || errors.plainStock || errors.productCost
     || Object.keys(errors.rows).length > 0);
 }
 

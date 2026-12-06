@@ -85,3 +85,13 @@ Nothing in `lib/sizesTable.js` changed except its header, which now lists the ne
 **What to remember**
 - Up to four kinds are squeezed into the two columns: the first kind is `option1Name`; the others are joined with `" / "` into `option2Name` (`"Colour / Pattern"`) and `option2Value` (`"Blue / Floral"`). `validateSizes` still checks the 30-letter limit on both.
 - `validateSizes`, `sizesToBody`, `serverErrorsToSizes` and `sameSizes` are unchanged and still the only way anything is checked or saved.
+
+## UPDATE (Week 30 Day 7, Batch C2: cost price per size)
+New rules for the cost, all in the same state object. See [costPrice.md](costPrice.md) for the shared rules and [costPrice.test.md](../../tests/costPrice.test.md) for the tests.
+- **New state fields:** `row.cost` (a size's own cost text, empty means "use the product cost"), `productCost` (the single Cost price box) and `costTouched` (true once the owner typed in any cost box).
+- **`sizesFromApi`:** reads `cost_cents` back. The cost most sizes share goes in the product box; a size with a different cost shows its own number; a size with no cost shows empty.
+- **`sizesToBody` (`costPart`):** sends `costCents` ONLY when `costTouched`. Not touched means the key is left out, so the API keeps the stored cost and a stock count never rewrites costs. Touched with a blank box sends `null` (clears). A number sends cents.
+- **`validateSizes`:** a bad product cost sets `errors.productCost`; a bad size cost sets `errors.rows[key].cost`. Blank is fine.
+- **`serverErrorsToSizes`:** `variants.N.costCents` lands on the size's cost box (or the product box for a one-kind product).
+- Real life: you open a dress to fix a stock number and press Save. No cost is sent, so last week's costs are untouched.
+Nothing existing was removed; two existing lines were adjusted (the plain-product `ok` check now also looks at the cost, and the rows' error mapping knows `costCents`).
