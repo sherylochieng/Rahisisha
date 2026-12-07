@@ -16,6 +16,7 @@
 import { Router } from 'express';
 
 import { getSales } from '../controllers/sales.controller.js';
+import { getSalesProducts } from '../controllers/salesProducts.controller.js';   // (Week 31 Day 1) the Sales products table
 import { getProfit } from '../controllers/profit.controller.js';   // (Week 30 Day 7, Batch C3) profit and best earners
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
@@ -26,5 +27,8 @@ router.get('/', asyncHandler(getSales));
 
 // (Week 30 Day 7, Batch C3) GET /v1/sales/profit?period=month&limit=5 : profit and the best earners (owner only, same guards).
 router.get('/profit', asyncHandler(getProfit));
+
+// (Week 31 Day 1, Sales page) GET /v1/sales/products: the products table (search, sort, category, pages) for a period.
+router.get('/products', asyncHandler(getSalesProducts));
 
 export default router;
