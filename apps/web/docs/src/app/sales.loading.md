@@ -27,3 +27,8 @@ Boxes never go away: the API call is slow or hanging; look at the API, not this 
 
 ## IF YOU ONLY READ THIS PART
 Pure placeholder. No logic.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page)
+*Adjusted.* The placeholder now shows four tiles (it had three), matching the four tiles of the page.

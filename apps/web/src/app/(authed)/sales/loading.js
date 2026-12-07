@@ -1,6 +1,7 @@
 // =============================================================================
 // FILE: apps/web/src/app/(authed)/sales/loading.js   (Week 30 Day 5)
 // RELATED FILES: apps/web/src/app/(authed)/sales/page.js (the page it stands in for), apps/web/docs/src/app/sales.loading.md (guide)
+// UPDATE (Week 31 Day 1, Sales page option B): four tiles now (sales, orders, average, profit), to match the page. Added/adjusted only.
 // WHY THIS FILE EXISTS: Next.js shows this by itself while the Sales page waits for the API, so the owner sees grey boxes in
 //   the same places as the real cards instead of a blank screen.
 // DANGER: none. It never fetches. role="status" and sr-only text tell a screen reader the page is loading.
@@ -19,7 +20,9 @@ export default function SalesLoading() {
         <div className="h-9 w-28 rounded-full bg-gray-200" />
         <div className="h-9 w-28 rounded-full bg-gray-200" />
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* (Week 31 Day 1) four tiles now (sales, orders, average, profit) */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="h-20 rounded-2xl bg-gray-200" />
         <div className="h-20 rounded-2xl bg-gray-200" />
         <div className="h-20 rounded-2xl bg-gray-200" />
         <div className="h-20 rounded-2xl bg-gray-200" />
