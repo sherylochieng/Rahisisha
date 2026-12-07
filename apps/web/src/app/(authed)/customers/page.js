@@ -9,6 +9,7 @@
  *  - apps/web/src/components/owner/CustomersToolbar.js, CustomerRow.js : the search/sort bar and the row.
  *  - apps/web/src/components/shared/ : PageHeader, StatTile, SectionCard, ColumnHeaderBar, EmptyState, Pagination.
  *  - apps/web/src/lib/serverApi.js : serverGet (loud on failure).
+ *  - apps/web/src/lib/ownerShop.js : the shop name and link for the WhatsApp messages on each row (Week 31 Day 2).
  *  - apps/api/src/controllers/customers.controller.js : GET /v1/customers, the numbers it shows.
  *  - apps/web/tests/customersLayout.test.mjs : layout rules.
  *
@@ -27,6 +28,7 @@
  */
 
 import { serverGet } from '../../../lib/serverApi';
+import { ownerShop } from '../../../lib/ownerShop';
 import PageHeader from '../../../components/shared/PageHeader';
 import StatTile from '../../../components/shared/StatTile';
 import SectionCard from '../../../components/shared/SectionCard';
@@ -49,7 +51,9 @@ export default async function CustomersPage({ searchParams }) {
 
   // 3) Plain objects for the screen.
   const tiles = customersTiles(data?.totals, params);
-  const rows = customersRows(data?.items);
+  // (Week 31 Day 2) the shop name and link go into each row's WhatsApp message.
+  const shop = await ownerShop();
+  const rows = customersRows(data?.items, { shopName: shop.name, shopUrl: shop.url });
   const list = data?.list ?? { total: 0, page: 1, pages: 1, pageSize: 20 };
 
   return (

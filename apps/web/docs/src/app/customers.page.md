@@ -41,3 +41,6 @@ Error page: API off or signed out. A customer is missing: they never paid. Pagin
 
 ## IF YOU ONLY READ THIS PART
 Server page: safe words in, API call, tiles, search/sort, table, pages.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+The page asks [ownerShop](../lib/ownerShop.md) for the shop name and link and passes them to `customersRows`, so every row has a WhatsApp button with its own message. The table has a sixth column for the button. Test 10 in customersLayout.test.mjs checks the page uses the session-based helper.
