@@ -63,6 +63,9 @@ import MobileNav from '../../components/owner/MobileNav';
 
 // (Week 30 Day 3, Products page step 2c) the Top button that appears after scrolling down
 import BackToTopButton from '../../components/shared/BackToTopButton';
+// (Week 31 Day 1) the count on the Today menu item: one small API call per page, caught so a failure only hides the badge.
+import { serverGet } from '../../lib/serverApi';
+import { TODAY_API_PATH, navBadge } from '../../lib/todayView';
 
 // children = whichever page the visitor asked for (for example the dashboard)
 export default async function AuthedLayout({ children }) {
@@ -70,6 +73,8 @@ export default async function AuthedLayout({ children }) {
   // STEP 1: the bouncer. If the visitor is not logged in, this line redirects
   // and the code below never runs
   const { user, tenant } = await requireSession();
+  // (Week 31 Day 1) If this request fails the menu simply shows no badge; the page the owner asked for still opens.
+  const todayBadge = navBadge((await serverGet(TODAY_API_PATH).catch(() => null))?.counts);
 
   // STEP 2: draw the room
   return (
@@ -86,7 +91,7 @@ export default async function AuthedLayout({ children }) {
           scroll), so it is only one screen tall; this wrapper is as tall as the whole page and paints the navy behind it.
           Real life: the wall is painted navy top to bottom, and the menu sign stays at eye level as you walk past. */}
       <div className="hidden md:flex bg-brand-navy">
-        <Sidebar shopName={tenant.name} />
+        <Sidebar shopName={tenant.name} todayBadge={todayBadge} />
       </div>
 
       {/* RIGHT: header on top, the page below */}
@@ -94,7 +99,7 @@ export default async function AuthedLayout({ children }) {
         {/* min-w-0 — lets long content shrink instead of pushing the layout wide */}
 
         {/* Phones only: the menu bar (Sidebar is hidden on small screens) */}
-        <MobileNav />
+        <MobileNav todayBadge={todayBadge} />
 
         {/* Header: who is logged in */}
         <header className="bg-white border-b border-gray-100 px-4 sm:px-8 py-4 flex items-center justify-between gap-2">

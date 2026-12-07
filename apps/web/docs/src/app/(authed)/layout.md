@@ -35,3 +35,6 @@ The layout now draws `<BackToTopButton />` once, after the page area, so every o
 
 ## UPDATE (Week 30 Day 5, products page revamp, batch A)
 The `<div className="hidden md:flex">` that holds the Sidebar now also has `bg-brand-navy`. The Sidebar became sticky (one screen tall), so this wrapper, which is as tall as the whole page, paints the navy behind it and the colour still reaches the bottom of a long page. See the Sidebar guide. Nothing else changed.
+
+## UPDATE (Week 31 Day 1, the "Needs you today" page)
+The layout now makes one small request, `serverGet('/today')`, and turns the answer into the sidebar badge with `navBadge()`. It has `.catch(() => null)` on purpose: if it fails, the menu shows no badge and the page the owner asked for still opens (test 3 in [todayLayout.test.md](../../../tests/todayLayout.test.md)). The text is passed to `<Sidebar todayBadge=...>` and `<MobileNav todayBadge=...>`. Tradeoff: this adds four small reads to every page load; the API caps and counts them cheaply. If it ever feels slow, the badge can move to a counts-only endpoint.
