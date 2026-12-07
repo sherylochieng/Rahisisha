@@ -167,8 +167,21 @@ CREATE TABLE IF NOT EXISTS brand_profiles (
   delivery_note   TEXT,                   -- "We deliver in Nairobi in 1 to 2 days" (max 300)
   about           TEXT,                   -- longer About text for the About tab (max 1000)
   show_contacts   BOOLEAN NOT NULL DEFAULT TRUE,  -- owner's yes to showing contacts after payment
+  -- Week 31 Day 2, setup checklist (migration 044): how customers pay this shop, and whether the shop link was shared
+  pay_method      TEXT,                   -- 'whatsapp' | 'manual' (NULL = not chosen yet)
+  pay_kind        TEXT,                   -- 'till' | 'paybill' | 'send' (only with manual)
+  pay_number      TEXT,                   -- till, paybill or phone number (max 20)
+  pay_account     TEXT,                   -- a paybill's account name (max 30)
+  link_shared_at  TIMESTAMPTZ,            -- first time the owner shared the shop link
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT brand_profiles_pay_method_chk CHECK (pay_method IS NULL OR pay_method IN ('whatsapp', 'manual')),
+  CONSTRAINT brand_profiles_pay_kind_chk CHECK (pay_kind IS NULL OR pay_kind IN ('till', 'paybill', 'send')),
+  CONSTRAINT brand_profiles_pay_len_chk CHECK ((pay_number IS NULL OR char_length(pay_number) <= 20) AND (pay_account IS NULL OR char_length(pay_account) <= 30)),
+  CONSTRAINT brand_profiles_pay_shape_chk CHECK (
+    (pay_method = 'manual' AND pay_kind IS NOT NULL AND pay_number IS NOT NULL)
+    OR (pay_method IS DISTINCT FROM 'manual' AND pay_kind IS NULL AND pay_number IS NULL AND pay_account IS NULL)
+  ),
   CONSTRAINT brand_profiles_town_len_chk CHECK (town IS NULL OR char_length(town) <= 60),
   CONSTRAINT brand_profiles_desc_len_chk CHECK (short_description IS NULL OR char_length(short_description) <= 160),
   CONSTRAINT brand_profiles_call_len_chk CHECK (call_number IS NULL OR char_length(call_number) <= 20),
