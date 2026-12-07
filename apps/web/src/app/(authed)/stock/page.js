@@ -81,7 +81,11 @@ export default async function StockPage({ searchParams }) {
     <div className="space-y-5">
       {/* HEADER: title and the Add product button. (6 Dec) PageHeader is the shared title row. */}
       <PageHeader title="Stock" subtitle="What you have now. Open an item to update its stock or see its history.">
-        <Link href="/products/new" className={buttonClass('compactDark')}>+ Add product</Link>
+        {/* (Week 31 Day 2) Stock report button beside + Add product. */}
+        <div className="flex items-center gap-2">
+          <Link href="/reports/stock" className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-xl border border-gray-300 bg-white px-4 text-sm font-bold text-gray-600 hover:bg-gray-50 active:scale-95">Stock report</Link>
+          <Link href="/products/new" className={buttonClass('compactDark')}>+ Add product</Link>
+        </div>
       </PageHeader>
 
       {/* SUMMARY CARDS: tapping a card is the same as tapping its pill. */}

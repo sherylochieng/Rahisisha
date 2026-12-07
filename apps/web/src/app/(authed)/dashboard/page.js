@@ -282,6 +282,8 @@ export default async function DashboardPage() {
           />
           {/* Needs restocking: the same card, now built on StatTile. */}
           <RestockCard low={low} soldOut={soldOut} />
+          {/* (Week 31 Day 2) Stock report: how much money is in your stock. Opens the report. */}
+          <StatTile label="Stock report" value="See your stock in money" hint="Cost, selling value and slow stock" href="/reports/stock" />
           {/* Your shop: is it on the marketplace? Opens Shop profile, where it is changed. */}
           <StatTile
             label="Your shop"

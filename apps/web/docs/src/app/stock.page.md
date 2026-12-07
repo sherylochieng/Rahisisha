@@ -92,3 +92,6 @@ The page is now the full list. Added RELATED FILES: [StockToolbar.md](../compone
 - Title row = `PageHeader`; the four number tiles = `StatTile` (orange numbers, **lit when it is the current filter**; before, a tile showed orange whenever its count was above zero, which was a warning, not a selection); the pills = `FilterPills`; the column titles are a visible grey bar (`ColumnHeaderBar`), always shown from 640px up.
 - `StatCard` is no longer used on this page; it stays for Overview and Sales until their own batch.
 - Moved with `git mv` from `components/owner/` to `components/shared/`: SearchBox, SortSelect, CategoryPicker, Pagination, ProductThumb (their guides moved too). Nothing in them changed except the path.
+
+## UPDATE (Week 31 Day 2, Stock report)
+The header now holds two buttons: a grey **Stock report** button (opens `/reports/stock`, see [reports.stock.page.md](reports.stock.page.md)) and the existing + Add product button. Nothing else on the page changed.

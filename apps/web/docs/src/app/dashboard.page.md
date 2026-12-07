@@ -38,3 +38,6 @@ When something goes wrong: a card missing -> test 2 names it. Numbers navy again
 
 ## UPDATE (Week 31 Day 1, the "Needs you today" page)
 A blue line now appears under the title when something needs the owner: "9 things need you today  Open Today", linking to [/today](today.page.md). It comes from `needYouLine()` in [todayView.md](../lib/todayView.md), uses the shared blue panel (`THEME.panel`), and is hidden when the count is 0. The request has `.catch(() => null)`, so a failure only hides the line and the Overview still opens (test 4 in [todayLayout.test.md](../../tests/todayLayout.test.md)).
+
+## UPDATE (Week 31 Day 2, Stock report)
+A small **Stock report** card was added in the right-hand column, above "Your shop". It opens `/reports/stock` (see [reports.stock.page.md](reports.stock.page.md)). Nothing else on the page changed.
