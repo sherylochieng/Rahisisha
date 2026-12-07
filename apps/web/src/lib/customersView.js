@@ -12,6 +12,8 @@
  *  - apps/api/src/services/customersParams.js : the API twin of the words and day limits (a test keeps them equal).
  *  - apps/api/src/services/customers.service.js : produces the numbers these rules turn into words.
  *  - apps/web/tests/customersView.test.mjs : the checks.
+ *  - apps/web/src/lib/ownerShop.js : gives the pages the shop name and the shop link used in the message.
+ *  - apps/web/src/components/owner/CustomerMessageBuilder.js : the editable message box on the customer page (calls customerMessage again when a box is ticked).
  *
  * WHY THIS FILE EXISTS: every sentence and decision of the Customers pages is a plain function here (address words, tiles, rows, the
  *      customer page, and the suggested WhatsApp message), so the pages stay thin and each rule is testable without a browser.
@@ -32,8 +34,9 @@
  *      the defaults. 2) defaults are left out of the page address. 3) tiles show the whole shop's numbers whatever you search. 4) a
  *      customer who is gone quiet gets the "it has been a while" message, else a new one gets "thank you for your first order", else a
  *      repeat buyer gets "thank you for coming back", else a plain thank you. 5) no WhatsApp button when the phone is not a Kenyan number.
- * DECISIONS: the message has no shop name (the layout holds it, this page does not) and no prices; you can edit it in WhatsApp before
- *      sending. The day limits (30 and 60) are API constants copied here only to write the tile hints, and a test keeps them equal.
+ * DECISIONS: (Week 31 Day 2, message builder) the message now starts with your shop name, can name the customer's last order (number, date, items)
+ *      and can end with a link to your shop. Each of those is optional (a tick box on the customer page); with none of them the text is exactly the
+ *      earlier plain message. No prices, ever. You can edit the text before opening WhatsApp, and again in WhatsApp. The day limits (30 and 60) are API constants copied here only to write the tile hints, and a test keeps them equal.
  * WHERE USED: the two pages and the row. TRADEOFFS: English only; one message per segment.
  *
  * HOW TO USE (worked example):
@@ -83,8 +86,10 @@ export const CUSTOMERS_COLUMNS = [
   { key: 'orders', label: 'Orders', align: 'right' },
   { key: 'spent', label: 'Spent', align: 'right' },
   { key: 'last', label: 'Last order', align: 'right' },
+  // (Week 31 Day 2, message builder) a sixth, untitled column: the WhatsApp button on each row.
+  { key: 'action', label: '', align: 'right' },
 ];
-export const CUSTOMERS_GRID = 'sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem_8rem_7rem] sm:items-center sm:gap-3';
+export const CUSTOMERS_GRID = 'sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem_8rem_7rem_6.5rem] sm:items-center sm:gap-3';
 
 // PIECE 2: parseCustomersParams. Address words -> safe values. Never throws.
 // Real life: { filter: 'zzz', sort: '', page: 'abc' } -> { filter:'all', q:'', sort:'spent', page:1 }.
@@ -160,10 +165,14 @@ function tagsFor(flags = {}) {
 }
 
 // customersRows(items): one display row per customer.
-export function customersRows(items = []) {
+// (Week 31 Day 2, message builder) opts = { shopName, shopUrl }: with them each row also gets the WhatsApp link for its own message
+// (shop name, last order, shop link). Without opts the rows are as before, with whatsappHref ''.
+export function customersRows(items = [], opts = {}) {
   return (Array.isArray(items) ? items : []).map((c) => {
     const orders = Number(c?.orders) || 0;
+    const wa = customerWhatsapp({ name: c?.name, phone: c?.phone }, c ?? {}, { ...(opts ?? {}), lastOrder: c?.lastOrder ?? null });
     return {
+      whatsappHref: wa ? wa.href : '',
       key: String(c?.id ?? ''),
       name: displayName(c),
       phoneText: prettyNumber(c?.phone) || '-',
@@ -187,31 +196,65 @@ export function customersEmpty(params, totals) {
   return { title: 'Nobody here', message: 'No customer fits this filter. Try All customers.' };
 }
 
-// PIECE 7: customerMessage(customer, stats) -> the suggested WhatsApp message. Money is never written into it.
-// Real life: Mercy (gone quiet) -> "Hi Mercy, it has been a while since your last order. ..."
-export function customerMessage(customer, stats = {}) {
+// PIECE 7: customerMessage(customer, stats, opts) -> the suggested WhatsApp message. Money is never written into it.
+// opts (all optional): shopName, shopUrl, lastOrder { id, createdAt, items }, includeOrder (default true), includeLink (default true).
+// With no opts the text is the plain message of the first version. Real life, all on:
+//   "Hi Mercy, this is Zawadi Fashions. It has been a while since your order #3F9A1C on 28 Sep 2026 (Floral dress (M)) and we would love to see you again. We have new items in. See what is new: https://zawadi.rahisisha.com"
+const ITEMS_MAX = 80;
+function orderPhrase(lastOrder) {
+  const ref = shortOrderRef(lastOrder?.id);
+  if (!ref) return '';
+  const when = lastOrder?.createdAt ? ` on ${formatNairobiDate(lastOrder.createdAt)}` : '';
+  const raw = lastOrder?.items ? String(lastOrder.items) : '';
+  const items = raw ? ` (${raw.length > ITEMS_MAX ? `${raw.slice(0, ITEMS_MAX - 3)}...` : raw})` : '';
+  return `your order #${ref}${when}${items}`;
+}
+export function customerMessage(customer, stats = {}, opts = {}) {
+  const o = opts ?? {};
   const firstName = (customer?.name && String(customer.name).trim().split(/\s+/)[0]) || 'there';
+  const shopName = typeof o.shopName === 'string' ? o.shopName.trim() : '';
+  const phrase = o.includeOrder === false || !o.lastOrder ? '' : orderPhrase(o.lastOrder);
+  const link = o.includeLink === false || typeof o.shopUrl !== 'string' || !o.shopUrl.trim() ? '' : o.shopUrl.trim();
+  const see = link ? ` See what is new: ${link}` : '';
+
+  // core: the sentence about the customer (written starting in lower case; made a sentence when the shop name leads).
+  // tail: what comes after it.
+  let core;
+  let tail;
   if (stats.isQuiet) {
-    return `Hi ${firstName}, it has been a while since your last order and we would love to see you again. We have new items in. Can I show you what is new?`;
+    core = phrase ? `it has been a while since ${phrase} and we would love to see you again.` : 'it has been a while since your last order and we would love to see you again.';
+    tail = ` We have new items in.${link ? see : ' Can I show you what is new?'}`;
+  } else if (stats.isNew) {
+    core = phrase ? `thank you for ${phrase}. I hope you are happy with it.` : 'thank you for your first order. I hope you are happy with it.';
+    tail = ` Let me know if you need anything else.${see}`;
+  } else if (stats.isRepeat) {
+    core = phrase ? `thank you for coming back to us again. Your latest order was ${phrase.replace(/^your order /, '')}. We really appreciate you.` : 'thank you for coming back to us again. We really appreciate you.';
+    tail = ` Let me know if there is anything you are looking for.${see}`;
+  } else {
+    core = phrase ? `thank you for ${phrase}.` : 'thank you for your order.';
+    tail = ` Let me know if you need anything else.${see}`;
   }
-  if (stats.isNew) {
-    return `Hi ${firstName}, thank you for your first order. I hope you are happy with it. Let me know if you need anything else.`;
-  }
-  if (stats.isRepeat) {
-    return `Hi ${firstName}, thank you for coming back to us again. We really appreciate you. Let me know if there is anything you are looking for.`;
-  }
-  return `Hi ${firstName}, thank you for your order. Let me know if you need anything else.`;
+  const lead = shopName ? `Hi ${firstName}, this is ${shopName}. ${core.charAt(0).toUpperCase()}${core.slice(1)}` : `Hi ${firstName}, ${core}`;
+  return `${lead}${tail}`;
 }
 
 // PIECE 8: customerWhatsapp -> { href, number, message } or null when the phone is not a Kenyan WhatsApp number (whatsappHref gives '').
-export function customerWhatsapp(customer, stats = {}) {
-  const message = customerMessage(customer, stats);
+export function customerWhatsapp(customer, stats = {}, opts = {}) {
+  const message = customerMessage(customer, stats, opts);
   const href = whatsappHref(customer?.phone, message);
   return href ? { href, number: prettyNumber(customer.phone), message } : null;
 }
 
+// lastPaidOrder(orders): the newest order that counts as a sale (paid, packed, sent, delivered), from the customer page's list (newest first). Unpaid and cancelled are skipped.
+const COUNTED = ['paid', 'packed', 'sent', 'delivered'];
+export function lastPaidOrder(orders = []) {
+  const found = (Array.isArray(orders) ? orders : []).find((o) => COUNTED.includes(o?.status));
+  return found ? { id: String(found.id), createdAt: found.createdAt ?? null, items: found.items ?? '' } : null;
+}
+
 // PIECE 9: customerPage(data) -> everything the customer page shows, or null when there is no customer.
-export function customerPage(data) {
+// (Week 31 Day 2, message builder) shop = { name, url } from ownerShop(); it feeds the message and the builder.
+export function customerPage(data, shop = {}) {
   const customer = data?.customer;
   if (!customer) return null;
   const stats = data.stats ?? {};
@@ -227,7 +270,16 @@ export function customerPage(data) {
       { key: 'first', label: 'First order', value: stats.firstOrderAt ? formatNairobiDate(stats.firstOrderAt) : '-', hint: '' },
       { key: 'last', label: 'Last order', value: stats.lastOrderAt ? formatNairobiDate(stats.lastOrderAt) : '-', hint: '' },
     ],
-    whatsapp: customerWhatsapp(customer, stats),
+    whatsapp: customerWhatsapp(customer, stats, { shopName: shop?.name, shopUrl: shop?.url, lastOrder: lastPaidOrder(data.orders) }),
+    // What the editable message box needs (plain data, so the client component can rebuild the text when a box is ticked). null = no usable phone.
+    builder: customerWhatsapp(customer, stats) ? {
+      phone: customer.phone,
+      name: customer.name ?? null,
+      stats: { isNew: Boolean(stats.isNew), isRepeat: Boolean(stats.isRepeat), isQuiet: Boolean(stats.isQuiet) },
+      lastOrder: lastPaidOrder(data.orders),
+      shopName: shop?.name ?? '',
+      shopUrl: shop?.url ?? '',
+    } : null,
     orders: (Array.isArray(data.orders) ? data.orders : []).map((o) => ({
       key: String(o?.id ?? ''),
       href: `/orders/${encodeURIComponent(String(o?.id ?? ''))}`,

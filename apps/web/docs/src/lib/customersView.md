@@ -56,3 +56,10 @@ A tile does nothing: words differ from the API (test 8). No button: the phone is
 
 ## IF YOU ONLY READ THIS PART
 Four safe words, four tiles, one row per customer, one message per segment, and the WhatsApp link.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+- `customerMessage(customer, stats, opts)` now takes optional `shopName`, `shopUrl`, `lastOrder`, `includeOrder`, `includeLink`. With none of them the text is exactly the earlier plain message. With them: "Hi Mercy, this is Zawadi Fashions. It has been a while since your order #3F9A1C on 28 Sept 2026 (Floral dress (M)) and we would love to see you again. We have new items in. See what is new: <your link>". Item lists are cut at 80 characters. No money, ever.
+- `customerWhatsapp(customer, stats, opts)` passes the options on. `customersRows(items, opts)` adds `whatsappHref` to each row (its own customer's message, using the API's `lastOrder`). `lastPaidOrder(orders)` picks the newest order that counts (paid, packed, sent, delivered) from the customer page's list. `customerPage(data, shop)` also returns `builder`, the plain data the message box needs (or null when there is no usable number).
+- A sixth, untitled column was added to `CUSTOMERS_COLUMNS` and `CUSTOMERS_GRID` for the row button.
+- Related: [ownerShop.md](ownerShop.md), [CustomerMessageBuilder.md](../components/owner/CustomerMessageBuilder.md). Tests 10 to 14 in [customersView.test.md](../../tests/customersView.test.md).
+WHEN SOMETHING GOES WRONG: no shop name in the message -> the page did not pass `shop`. No link -> ROOT_DOMAIN missing. The row button names no order -> the API's lastOrder is null.
