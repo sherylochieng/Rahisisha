@@ -60,6 +60,8 @@
  *
  * EXPLAINED PIECE BY PIECE: constants, then four small SQL reads, then the pure shaping step, then readToday joins them.
  *
+ * UPDATE (Week 31 Day 1, Sales page): localDate, bag, LINE_CATEGORY and categoryCondition now live in orderLineSql.js (moved, same code).
+ *      See apps/api/src/services/orderLineSql.js. Added, nothing removed from how Today works.
  * UPDATE (Week 31 Day 1, All tile): ALL_PILL_FOR_KIND and mixByTime give the All tile its sort (kind, newest, oldest) and pills (today, overdue, big).
  *      Added, nothing removed.
  * UPDATE (Week 31 Day 1, Today page: search, sort, pills, category and pages): readToday now takes the options from todayParams.js
@@ -78,6 +80,7 @@
 import { COUNTED_STATUSES } from './salesStats.service.js';
 import { LOW_STOCK_AT } from '../utils/stockLabel.js';
 import { PAGE_SIZE, KINDS, SORTS, likePattern } from './todayParams.js';
+import { localDate, bag, LINE_CATEGORY, categoryCondition } from './orderLineSql.js';
 
 // LIMIT_PER_KIND: the most rows one page holds (one page is 20). Kept under this name because earlier code and tests import it.
 export const LIMIT_PER_KIND = PAGE_SIZE;
@@ -152,29 +155,8 @@ export function shapeToday(raw = {}) {
 // only ever passed as bound parameters ($1, $2 ...), never joined into the text.
 // -----------------------------------------------------------------------------
 
-// localDate(column): the Nairobi calendar day of a time. Real life: "today" means today in Nairobi, not in UTC.
-const localDate = (column) => `(${column} AT TIME ZONE 'Africa/Nairobi')::date`;
-
-// bag(): collects the bound values of ONE query and hands out their $n names in order.
-function bag() {
-  const list = [];
-  return { list, add(value) { list.push(value); return `$${list.length}`; } };
-}
-
-// LINE_CATEGORY: joins an order line (alias oi) to its category (alias lc): through its size's product when the size is known,
-// otherwise through the product with the same saved name. Real life: "Kitenge dress" sold from the phone has no size, but the
-// shop has a product called Kitenge dress, so its category is found.
-const LINE_CATEGORY = `
-         LEFT JOIN product_variants lv ON lv.id = oi.variant_id
-         LEFT JOIN products lp ON lp.id = COALESCE(
-                  lv.product_id,
-                  (SELECT px.id FROM products px
-                    WHERE px.name = oi.product_name AND px.deleted_at IS NULL
-                    ORDER BY px.created_at LIMIT 1))
-         LEFT JOIN categories lc ON lc.id = lp.category_id`;
-
-// categoryCondition(b, slug): "none" = no category; otherwise the category's slug (bound).
-const categoryCondition = (b, slug) => (slug === 'none' ? 'lc.id IS NULL' : `lc.slug = ${b.add(slug)}`);
+// (Week 31 Day 1, Sales page) localDate, bag, LINE_CATEGORY and categoryCondition moved, unchanged, to orderLineSql.js so the Sales
+// products table uses the very same rules. They are imported at the top of this file.
 
 // ORDER BY text for each kind and sort word. Fixed strings only.
 const PACK_ORDER = {

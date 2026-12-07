@@ -134,3 +134,8 @@ The answer: counts first, rows in page order.
 - **Sort on All:** `kind` keeps the old order. `newest` / `oldest` run the orders and messages queries with that sort, then **`mixByTime`** merges the two lists by their time (`createdAt` or `at`) and puts stock, then costs, after them. Each kind still shows at most 20 rows, and the tile counts stay exact and unfiltered.
 - **Real life:** "Newest first" puts Brian's message from 5 minutes ago above Mary's order from this morning.
 - **Goes wrong:** order of mixed rows looks wrong -> `mixByTime` reads `createdAt ?? at`; a pill hides a whole kind unexpectedly -> its entry in `ALL_PILL_FOR_KIND`.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page): shared SQL pieces
+*Moved, not changed.* `localDate`, `bag`, `LINE_CATEGORY` and `categoryCondition` now live in [orderLineSql.md](orderLineSql.md) and are imported here, so the Sales products table uses the very same rules. Today's behaviour is unchanged (all 37 Today API tests pass).
