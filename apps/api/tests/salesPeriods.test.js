@@ -5,6 +5,7 @@
 // WHEN SOMETHING GOES WRONG: see the guide; each test name reads as a sentence.
 // =============================================================================
 
+import { COUNTED_STATUSES } from '../src/services/salesStats.service.js';
 import { PERIODS, DEFAULT_PERIOD, parsePeriod, PERIOD_SQL } from '../src/services/salesPeriods.js';
 
 describe('salesPeriods (pure rules)', () => {
@@ -39,5 +40,14 @@ describe('salesPeriods (pure rules)', () => {
   // REAL LIFE: days must be Nairobi days, or a late evening sale lands on the wrong day.
   test('5. every period uses the Nairobi clock', () => {
     for (const w of PERIODS) expect(PERIOD_SQL[w].start).toContain('Africa/Nairobi');
+  });
+
+  // REAL LIFE (Week 31 Day 1, Sales page): All time starts at the first counted order. Its SQL writes the statuses out (to avoid a
+  // circular import), so this test keeps that list equal to the real one: otherwise All time would start on the wrong day.
+  test('6. all time lists exactly the counted statuses and starts from the first order', () => {
+    expect(PERIODS).toContain('all');
+    const written = PERIOD_SQL.all.start.match(/IN \(([^)]*)\)/)[1].replace(/'/g, '').split(',');
+    expect(written.sort()).toEqual([...COUNTED_STATUSES].sort());
+    expect(PERIOD_SQL.all.start).toContain('MIN(');
   });
 });

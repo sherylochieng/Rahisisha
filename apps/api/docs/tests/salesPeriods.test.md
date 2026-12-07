@@ -16,3 +16,8 @@ Five pure tests, no database. Run: `npm test -- salesPeriods`.
 
 ## IF YOU ONLY READ THIS PART
 Five rules about the period words. Fix the item in the last column.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page)
+*Added.* Test 6: All time lists exactly the counted statuses and starts from the first order. If it fails, All time would start on the wrong day or skip a status.
