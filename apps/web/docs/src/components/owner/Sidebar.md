@@ -48,3 +48,6 @@ A new menu row, **Stock** (`/stock`), sits right after Products. The phone menu 
 
 ## UPDATE (Week 31 Day 1, the "Needs you today" page)
 `NAV_ITEMS` gained **Today** (`/today`, ready) right after Overview, and `Sidebar` takes an optional `todayBadge` (default `null`). On the Today item it draws [NavBadge](NavBadge.md): the count of things waiting, white while Today is the lit item. `(authed)/layout.js` builds the text with `navBadge()` from [todayView.md](../../lib/todayView.md). Nothing else changed. Tests: [todayLayout.test.md](../../../tests/todayLayout.test.md) (1, 2).
+
+## UPDATE (Week 31 Day 2, Reports)
+`NAV_ITEMS` has a new item, Reports (`/reports`, ready), placed after Wallet. It opens the Reports hub (see [reports.page.md](../../app/reports.page.md)). The phone menu reuses the same list, so it appears there too. Test 8 in stockReportLayout.test.mjs guards it.
