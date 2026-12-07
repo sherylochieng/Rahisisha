@@ -61,6 +61,8 @@ import Link from 'next/link';
 
 // usePathname: tells us the current address path, for example "/dashboard"
 import { usePathname } from 'next/navigation';
+// (Week 31 Day 1) NavBadge: the small count next to Today. todayBadge is made in (authed)/layout.js with navBadge() from lib/todayView.js.
+import NavBadge from './NavBadge';
 
 // The menu as a list. ready: true = the page exists, false = coming soon
 // Week 29 Day 4: Inbox and Payments added (ready). `export` so MobileNav can
@@ -68,6 +70,8 @@ import { usePathname } from 'next/navigation';
 export const NAV_ITEMS = [
   // (Week 30 Day 5) the home page is now called Overview (the address stays /dashboard); Sales is new, right under it.
   { label: 'Overview',  href: '/dashboard', ready: true  },
+  // (Week 31 Day 1) Today: the "Needs you today" page (orders to pack, messages, low stock, missing costs). Shows a count badge.
+  { label: 'Today',     href: '/today',     ready: true  },
   { label: 'Sales',     href: '/sales',     ready: true  },
   { label: 'Inbox',     href: '/inbox',     ready: true  },
   { label: 'Payments',  href: '/payments',  ready: true  },
@@ -82,7 +86,8 @@ export const NAV_ITEMS = [
 ];
 
 // shopName comes from the layout (the layout already knows the shop)
-export default function Sidebar({ shopName }) {
+// (Week 31 Day 1) todayBadge: the count text for the Today item (null = no badge). Default null, so older callers still work.
+export default function Sidebar({ shopName, todayBadge = null }) {
 
   // The current page's path, for example "/dashboard"
   const pathname = usePathname();
@@ -145,6 +150,8 @@ export default function Sidebar({ shopName }) {
               }`}
             >
               {item.label}
+              {/* (Week 31 Day 1) the count badge, only on Today; it turns white when Today is the lit item */}
+              {item.href === '/today' && <NavBadge text={todayBadge} light={isActive} />}
             </Link>
           );
         })}
