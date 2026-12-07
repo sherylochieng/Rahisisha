@@ -85,3 +85,6 @@ The card now uses `useCopyLink` (copy, "Copied!", Share sheet) and `shareLinks` 
 
 ## UPDATE (Week 30 Day 5)
 New optional prop showOpen (default true). The Overview page passes showOpen={false} because it already has a View my shop button at the top. With the default the Open button shows exactly as before. Nothing else changed.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look)
+One class changed: the card border is `border-gray-200` (was `border-gray-100`) so it matches the shared cards next to it on the Overview. Nothing else changed. The same card on other pages gets the slightly darker border too.

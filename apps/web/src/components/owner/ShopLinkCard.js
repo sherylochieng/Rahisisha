@@ -129,8 +129,9 @@ export default function ShopLinkCard({ url, shopName, showOpen = true }) {
   //     }
   //   }
 
+  // (Week 31 Day 1) border-gray-200 now, the shared card border (was border-gray-100); nothing else changed.
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-6">
+    <div className="bg-white rounded-2xl border border-gray-200 p-6">
       <h2 className="font-display text-lg font-bold text-brand-navy">Your shop link</h2>
       <p className="mt-1 text-sm text-gray-500">
         This is the address your customers use to find your shop. Share it on
