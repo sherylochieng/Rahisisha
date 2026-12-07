@@ -77,8 +77,11 @@ import { usePathname } from 'next/navigation';
 
 // The SAME list the Sidebar uses (see DANGER)
 import { NAV_ITEMS } from './Sidebar';
+// (Week 31 Day 1) NavBadge: the same small count as in the Sidebar (todayBadge comes from (authed)/layout.js).
+import NavBadge from './NavBadge';
 
-export default function MobileNav() {
+// (Week 31 Day 1) todayBadge: the count text for the Today item (null = no badge). Default null, so older callers still work.
+export default function MobileNav({ todayBadge = null }) {
   // The current page's path, for example "/inbox" (used to highlight the link)
   const pathname = usePathname();
 
@@ -110,6 +113,8 @@ export default function MobileNav() {
                 }`}
               >
                 {item.label}
+                {/* (Week 31 Day 1) the count badge, only on Today */}
+                {item.href === '/today' && <NavBadge text={todayBadge} light={isActive} />}
               </Link>
             </li>
           );

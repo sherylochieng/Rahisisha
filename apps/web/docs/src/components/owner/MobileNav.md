@@ -60,3 +60,6 @@ True on the page itself and its sub-pages; highlights the link in orange.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`). Last updated 17 November 2026.*
+
+## UPDATE (Week 31 Day 1, the "Needs you today" page)
+`MobileNav` takes the same optional `todayBadge` (default `null`) and draws [NavBadge](NavBadge.md) on the Today item, so the phone menu matches the sidebar. The Today item itself comes from the shared `NAV_ITEMS` list in `Sidebar.js`. Nothing else changed.
