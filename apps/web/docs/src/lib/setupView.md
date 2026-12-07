@@ -53,3 +53,9 @@ Card shows for a finished shop: the API `complete` is false (for example a produ
 
 ## IF YOU ONLY READ THIS PART
 The API decides what is done; this file decides how it is said and what the next tap is.
+
+## UPDATE (Week 31 Day 2, Sidebar groups and contact step)
+New `setupNavView(setup)`: `{ text: 'Set up my shop', count: '2 of 4', href: '/setup' }` or `null` when ready; it feeds the sidebar and phone menu button. Step 1 now reads "Add how customers reach you" (hint "A WhatsApp or call number", button "Add contact"), because the API now ticks it for a WhatsApp or a call number.
+
+## UPDATE (Week 31 Day 2, button and steps stay when the shop is ready)
+New `setupStepsView(setup)`: the same view as the card but also when everything is done (`complete: true`, title "Your shop is ready", 4 of 4). The Set up my shop page uses it, so a ready shop can still open and change every step. `setupCardView` (Overview card logic, thin line) still returns `null` when complete. `setupNavView` now stays when ready and says `Ready` (`complete: true`); it is `null` only when the setup could not be read. The thin line still hides when the shop is ready.

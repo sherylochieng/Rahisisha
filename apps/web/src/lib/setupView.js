@@ -48,7 +48,7 @@ export const PAY_KINDS = ['till', 'paybill', 'send'];
 // Real life: "Choose how customers pay you" opens /setup/payment; "Share your shop link" opens the link card on /setup.
 // -----------------------------------------------------------------------------
 export const STEPS = {
-  profile: { title: 'Add your WhatsApp number', hint: 'So customers can reach you', href: '/shop-profile', cta: 'Add number' },
+  profile: { title: 'Add how customers reach you', hint: 'A WhatsApp or call number', href: '/shop-profile', cta: 'Add contact' },
   product: { title: 'Add your first product', hint: 'Active, with a photo and stock', href: '/products/new', cta: 'Add product' },
   payment: { title: 'Choose how customers pay you', hint: 'WhatsApp, your till, or a number', href: '/setup/payment', cta: 'Choose' },
   share: { title: 'Share your shop link', hint: 'Send it to your first customers', href: '/setup#share', cta: 'Share' },
@@ -70,16 +70,27 @@ function knownSteps(setup) {
 // Real life: 2 of 4 done -> { doneText: '2 of 4 done', percent: 50, steps: [...] } with the first undone step flagged isNext.
 // -----------------------------------------------------------------------------
 export function setupCardView(setup) {
+  const view = setupStepsView(setup);
+  return view && !view.complete ? view : null;
+}
+
+// -----------------------------------------------------------------------------
+// setupStepsView: the same view, but ALSO when everything is done (complete: true). The "Set up my shop" page uses it, so an owner whose shop is
+// ready can still open the four steps and change any of them. null only when there is no usable data.
+// Real life: all four done -> { title: 'Your shop is ready', doneText: '4 of 4 done', complete: true } and every step offers a Change link.
+// -----------------------------------------------------------------------------
+export function setupStepsView(setup) {
   const steps = knownSteps(setup);
-  if (steps.length === 0 || setup.complete === true) return null;
+  if (steps.length === 0) return null;
   const done = steps.filter((s) => s.done).length;
-  if (done === steps.length) return null;
-  const nextKey = steps.find((s) => !s.done).key;
+  const complete = done === steps.length;
+  const next = steps.find((s) => !s.done);
   return {
-    title: 'Get your shop ready',
+    title: complete ? 'Your shop is ready' : 'Get your shop ready',
     doneText: `${done} of ${steps.length} done`,
     percent: Math.round((done / steps.length) * 100),
-    steps: steps.map((s) => ({ ...s, isNext: s.key === nextKey })),
+    complete,
+    steps: steps.map((s) => ({ ...s, isNext: next ? s.key === next.key : false })),
   };
 }
 
@@ -91,6 +102,19 @@ export function setupLineView(setup) {
   if (!card) return null;
   // (Week 31 Day 2, changed after your feedback) the line opens the "Set up my shop" page, where everything lives; it no longer jumps to one step.
   return { text: `Finish setting up your shop (${card.doneText.replace(' done', '')})`, linkText: 'Set up my shop', href: SETUP_PAGE_HREF };
+}
+
+// -----------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// setupNavView: the small "Set up my shop  2 of 4" button for the sidebar and the phone menu. It stays when the shop is ready (then it says "Ready"),
+// so an owner can still change their setup. null only when the setup could not be read.
+// Real life: the same count as the thin line, always one tap from the setup page.
+// -----------------------------------------------------------------------------
+export function setupNavView(setup) {
+  const view = setupStepsView(setup);
+  if (!view) return null;
+  // (changed after feedback) the button stays when the shop is ready, so owners can still change their setup. It then says "Ready".
+  return { text: 'Set up my shop', count: view.complete ? 'Ready' : view.doneText.replace(' done', ''), href: SETUP_PAGE_HREF, complete: view.complete };
 }
 
 // -----------------------------------------------------------------------------
