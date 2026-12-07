@@ -1,6 +1,10 @@
 /**
  * FILE: apps/web/src/lib/salesView.js
  *
+ * UPDATE (Week 31 Day 1, Sales page): PERIOD_TABS gained a fifth tab, 'All time' ('all'), and percentVersusBefore says
+ *      'Since your first sale' for it (nothing exists before it to compare with). The table and Profit tile rules live in the new
+ *      apps/web/src/lib/salesProductsView.js. Added, nothing removed.
+ *
  * RELATED FILES:
  *   - apps/web/docs/src/lib/salesView.md                         (this file's guide)
  *   - apps/web/src/app/(authed)/dashboard/page.js                (the Overview page: today card, week bars, customers, messages)
@@ -48,6 +52,8 @@ export const PERIOD_TABS = [
   { value: '7d',    label: 'Last 7 days' },
   { value: '30d',   label: 'Last 30 days' },
   { value: 'month', label: 'This month' },
+  // (Week 31 Day 1, Sales page) All time: every counted order since the first sale. Added at the end, the other four tabs are unchanged.
+  { value: 'all',   label: 'All time' },
 ];
 
 // The tab that is lit when the page opens with no choice.
@@ -108,6 +114,8 @@ const BEFORE_WORDS = {
 export function percentVersusBefore(period, currentCents, previousCents) {
   const current = Number.isFinite(currentCents) ? currentCents : 0;
   const previous = Number.isFinite(previousCents) ? previousCents : 0;
+  // (Week 31 Day 1) All time has nothing before it to compare with: say what the number is instead.
+  if (period === 'all') return { text: current === 0 ? 'No sales yet' : 'Since your first sale', tone: 'flat' };
   const before = BEFORE_WORDS[period] ?? BEFORE_WORDS[DEFAULT_PERIOD];
   if (current === 0 && previous === 0) return { text: 'No sales yet', tone: 'flat' };
   if (previous === 0) return { text: `No sales in ${before} to compare`, tone: 'flat' };

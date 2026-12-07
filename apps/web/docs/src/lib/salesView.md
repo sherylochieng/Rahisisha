@@ -4,7 +4,7 @@
 
 **RELATED FILES**
 - [salesView.js](../../../src/lib/salesView.js) (the code itself)
-- [salesView.test.mjs](../../tests/salesView.test.mjs) (tests) and its guide [salesView.test.md](../../tests/salesView.test.md)
+- [salesView.test.mjs](../../../tests/salesView.test.mjs) (tests) and its guide [salesView.test.md](../../tests/salesView.test.md)
 - [dashboard/page.js](../../../src/app/%28authed%29/dashboard/page.js) (Overview page) and [sales/page.js](../../../src/app/%28authed%29/sales/page.js) (Sales page)
 - [SalesBars.js](../../../src/components/owner/SalesBars.js), [BestSellers.js](../../../src/components/owner/BestSellers.js), [StatCard.js](../../../src/components/owner/StatCard.js) (draw what these rules produce)
 - [productsHref.js](../../../src/lib/productsHref.js) (links from "What to do")
@@ -136,3 +136,8 @@ New function slowSellersView(items): turns the API's slowSellers [{ id, name, so
 
 ## UPDATE (Week 30 Day 5, Selling slowly)
 New function slowSellersView(items): turns the API's slowSellers [{ id, name, sold }] into rows { id, name, href, soldText, isZero }. href is the Products list searched for the product's name (productsHref with q), so the owner lands where the product is listed and can act from there. A missing sold number is 0, never NaN. New function bestSellerHref(name): the same kind of link for a best seller (best sellers are counted by the name saved on the order, so the name is what we search for; a product renamed or deleted since may show an empty search). Also: the What to do line for products not sold in 30 days now has the button See the list and the link #selling-slowly (the Selling slowly card on the same page); before it was See products linking to /products. Nothing else changed.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page)
+*Added.* `PERIOD_TABS` has a fifth tab, All time (`all`). `percentVersusBefore('all', ...)` says "Since your first sale" (or "No sales yet"), because nothing exists before it to compare with. The table and Profit tile rules are in [salesProductsView.md](salesProductsView.md).
