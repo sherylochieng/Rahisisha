@@ -33,6 +33,7 @@ const sidebar = code('src/components/owner/Sidebar.js');
 const mobile = code('src/components/owner/MobileNav.js');
 const badge = code('src/components/owner/NavBadge.js');
 const row = code('src/components/owner/TodayRow.js');
+const toolbar = code('src/components/owner/TodayToolbar.js');
 const layout = code('src/app/(authed)/layout.js');
 const dashboard = code('src/app/(authed)/dashboard/page.js');
 
@@ -66,7 +67,8 @@ test('4. the Overview asks with a catch and draws the line only when needed', ()
 
 // REAL LIFE: unlike the badge, the Today page itself must be loud if the API fails (she must not think nothing is waiting).
 test('5. the Today page does not swallow its own request error and is a server page', () => {
-  assert.match(page, /await serverGet\(TODAY_API_PATH\)/);
+  // (Week 31 Day 1) The page now asks with its words: todayApiPath(params).
+  assert.match(page, /await serverGet\(todayApiPath\(params\)\)/);
   assert.doesNotMatch(page, /\.catch\(/);
   assert.doesNotMatch(page, /'use client'/);
 });
@@ -84,8 +86,8 @@ test('7. every tile links to its own filter and lights when active', () => {
 });
 
 // REAL LIFE: the filter comes from the address, and a bad one falls back to all.
-test('8. the page reads the filter with parseFilter', () => {
-  assert.match(page, /parseFilter\(\(await searchParams\)\.filter\)/);
+test('8. the page reads every address word with parseTodayParams', () => {
+  assert.match(page, /parseTodayParams\(await searchParams\)/);
 });
 
 // REAL LIFE: a link inside a link breaks taps on phones.
@@ -117,4 +119,36 @@ test('12. the page explains that missing costs help future sales', () => {
 // REAL LIFE: a blank white screen while the API answers looks broken.
 test('13. a loading placeholder exists and announces itself', () => {
   assert.match(loading, /role="status" aria-busy="true"/);
+});
+
+// REAL LIFE (Week 31 Day 1): the toolbar must be a client shell that changes only the address, never fetches.
+test('14. the toolbar is a client component that replaces the address and goes back to page 1', () => {
+  const raw = readFileSync(new URL('../src/components/owner/TodayToolbar.js', import.meta.url), 'utf8');
+  assert.match(raw, /^'use client'/);
+  assert.match(toolbar, /router\.replace\(todayHref\(\{ \.\.\.latest\.current, \.\.\.change, page: 1 \}\), \{ scroll: false \}\)/);
+  assert.doesNotMatch(toolbar, /fetch\(|serverGet/);
+});
+
+// REAL LIFE: search, category and sort must be the same shared controls as Stock, not copies.
+test('15. the toolbar uses the shared search box, category picker and sort select', () => {
+  for (const name of ['SearchBox', 'CategoryPicker', 'SortSelect']) assert.ok(toolbar.includes(`<${name}`), `missing <${name}`);
+});
+
+// REAL LIFE: the category menu and sort box must only appear when the lib says they make sense.
+test('16. the toolbar shows category and sort only when todayToolbar says so', () => {
+  assert.match(toolbar, /show\.showCategory && \(/);
+  assert.match(toolbar, /show\.showSort && \(/);
+});
+
+// REAL LIFE: pills are plain links, and page numbers use the shared Pagination with the word "jobs".
+test('17. the page draws pills with FilterPills and pages with Pagination for a tile only', () => {
+  assert.ok(page.includes('<FilterPills') && page.includes('<Pagination'));
+  assert.match(page, /noun="jobs"/);
+  assert.match(page, /filter !== 'all' && list\.total > 0/);
+});
+
+// REAL LIFE: the badge and the Overview line must keep calling /today with no words (cheap, always the same).
+test('18. the layout and the Overview still call the plain /today path', () => {
+  assert.match(layout, /serverGet\(TODAY_API_PATH\)/);
+  assert.match(dashboard, /serverGet\(TODAY_API_PATH\)/);
 });

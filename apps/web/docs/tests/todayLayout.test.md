@@ -33,3 +33,8 @@ If you renamed something on purpose, update the word in the test and here. Never
 
 ## IF YOU ONLY READ THIS PART
 13 checks that Today is in both menus, safe when its badge request fails, and loud when its own request fails.
+
+---
+
+## UPDATE (Week 31 Day 1): tests 5 and 8 adjusted, 14 to 18 added
+*Added or adjusted, nothing removed.* Test 5 now expects `await serverGet(todayApiPath(params))` (still no `.catch`, still a server page). Test 8 expects `parseTodayParams(await searchParams)`. New: 14 the toolbar is a client component that replaces the address and returns to page 1, 15 it uses the shared controls, 16 category and sort only when the lib says so, 17 pills and page numbers on a tile only, 18 the layout and Overview still call plain `/today`.
