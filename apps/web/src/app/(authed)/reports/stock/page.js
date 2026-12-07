@@ -6,6 +6,8 @@
  *  - apps/web/src/app/(authed)/reports/stock/loading.js : the grey boxes while it waits.
  *  - apps/web/src/lib/stockReportView.js : every rule (address words, API path, tiles, rows, notes).
  *  - apps/web/src/components/owner/StockReportToolbar.js, StockReportRow.js : the toolbar and the row.
+ *  - apps/web/src/components/owner/StockReportTabs.js : the tab bar (shared with What moved).
+ *  - apps/web/src/app/(authed)/reports/stock/moved/page.js : tab B, What moved.
  *  - apps/web/src/components/shared/ : PageHeader, StatTile, SectionCard, ColumnHeaderBar, EmptyState, Pagination.
  *  - apps/web/src/lib/serverApi.js : serverGet (loud on failure).
  *  - apps/api/src/controllers/stockValue.controller.js : GET /v1/reports/stock/value, the numbers it shows.
@@ -33,11 +35,12 @@ import SectionCard from '../../../../components/shared/SectionCard';
 import ColumnHeaderBar from '../../../../components/shared/ColumnHeaderBar';
 import EmptyState from '../../../../components/shared/EmptyState';
 import Pagination from '../../../../components/shared/Pagination';
+import StockReportTabs from '../../../../components/owner/StockReportTabs';
 import StockReportToolbar from '../../../../components/owner/StockReportToolbar';
 import StockReportRow from '../../../../components/owner/StockReportRow';
 import {
   parseStockReportParams, stockReportApiPath, stockReportHref, stockReportTiles, stockCostNote, stockReportRows, stockReportEmpty,
-  STOCK_REPORT_TABS, STOCK_REPORT_COLUMNS, STOCK_REPORT_GRID,
+  STOCK_REPORT_COLUMNS, STOCK_REPORT_GRID,
 } from '../../../../lib/stockReportView';
 
 export default async function StockReportPage({ searchParams }) {
@@ -61,19 +64,8 @@ export default async function StockReportPage({ searchParams }) {
         <Link href="/stock" className="text-sm font-semibold text-brand-orange hover:underline">Back to Stock</Link>
       </PageHeader>
 
-      {/* THE TABS. Real links; the lit one is orange. More tabs are added to STOCK_REPORT_TABS later. */}
-      <nav aria-label="Choose a report" className="flex gap-2 overflow-x-auto whitespace-nowrap">
-        {STOCK_REPORT_TABS.map((tab) => (
-          <Link
-            key={tab.key}
-            href={tab.href}
-            aria-current={tab.key === 'value' ? 'page' : undefined}
-            className="shrink-0 rounded-full border border-brand-orange bg-brand-orange px-4 py-2 text-sm font-medium text-white"
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      {/* THE TABS (Week 31 Day 2, tab B): the shared bar lights "Money in stock". It was written inline here before and moved to StockReportTabs. */}
+      <StockReportTabs current="value" />
 
       {/* FOUR NUMBER TILES for the whole shop. */}
       <section aria-label="Stock summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

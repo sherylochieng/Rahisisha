@@ -40,3 +40,6 @@ Error page: API off or signed out. Zero everywhere with stock: sizes have no sto
 
 ## IF YOU ONLY READ THIS PART
 Four tiles for the shop, one searchable table, an honest note about missing costs.
+
+## UPDATE (Week 31 Day 2, tab B)
+The tab bar that was written inline in this page was moved to the shared [StockReportTabs.md](../components/owner/StockReportTabs.md) and is drawn as `<StockReportTabs current="value" />`, so the lit tab follows the page you are on. The look of tab A is unchanged. The import of `STOCK_REPORT_TABS` was dropped from this page because the shared bar reads it. The sibling tab is [reports.stock.moved.page.md](reports.stock.moved.page.md).
