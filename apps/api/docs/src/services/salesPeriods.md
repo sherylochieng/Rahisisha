@@ -57,3 +57,8 @@ Start is 6 days before today, and the window has 7 days, so today is the 7th. `m
 
 ## IF YOU ONLY READ THIS PART
 Four words, default 7d, bad words refused, every day is a Nairobi day.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page): the word "all"
+*Added, nothing removed.* `PERIODS` now ends with `all` (All time). Its `PERIOD_SQL` window starts on the Nairobi day of the first counted order (today if there is none) and lasts until today. The four counted statuses are written out in that SQL, because `salesStats.service.js` imports this file (a circle otherwise); test 6 keeps the list equal to `COUNTED_STATUSES`. **Goes wrong:** All time starts on the wrong day -> the status list differs (test 6).

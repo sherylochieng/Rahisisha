@@ -8,6 +8,9 @@
 //             apps/api/src/controllers/sales.controller.js (reads ?period= with parsePeriod)
 //   Tested:   apps/api/tests/salesPeriods.test.js
 //
+// UPDATE (Week 31 Day 1, Sales page): a fifth word, 'all' (All time), was ADDED at the end of PERIODS with its own PERIOD_SQL entry.
+//   Nothing else changed.
+//
 // WHY THIS FILE EXISTS: the Sales page lets the owner pick Today, Last 7 days, Last 30 days or This month. This file
 //   is the ONE place that knows those four words and what each one means in SQL, so the controller and the service
 //   cannot disagree.
@@ -37,7 +40,9 @@
 //   PERIOD_SQL  = for each word, the first day of the window and how many days it has.
 
 // The words the Sales page may send. Real life: the four tabs above the numbers.
-export const PERIODS = ['today', '7d', '30d', 'month'];
+// (Week 31 Day 1, Sales page) 'all' = all time, from the day of the first counted order until today. The word is added at the END,
+// so the order of the four tabs the owner already knows does not change.
+export const PERIODS = ['today', '7d', '30d', 'month', 'all'];
 
 // No word chosen: the last 7 days. Real life: the tab that is lit when the page opens.
 export const DEFAULT_PERIOD = '7d';
@@ -60,9 +65,15 @@ const MONTH_START = `date_trunc('month', now() AT TIME ZONE 'Africa/Nairobi')::d
 // PERIOD_SQL: for each word, `start` (the first Nairobi day in the window) and `days` (how many days it covers).
 // These are fixed strings written by us. The caller's word only picks a key; it is never pasted in.
 // Real life: for "Last 7 days", start = 6 days ago and days = 7, so today is the 7th day.
+const ALL_START = `COALESCE((SELECT MIN((created_at AT TIME ZONE 'Africa/Nairobi')::date) FROM orders WHERE status IN ('paid','packed','sent','delivered')), ${TODAY_LOCAL})`;
+
 export const PERIOD_SQL = {
   today: { start: TODAY_LOCAL,                days: '1' },
   '7d':  { start: `(${TODAY_LOCAL} - 6)`,     days: '7' },
   '30d': { start: `(${TODAY_LOCAL} - 29)`,    days: '30' },
   month: { start: MONTH_START,                days: `(${TODAY_LOCAL} - ${MONTH_START} + 1)` },
+  // (Week 31 Day 1) all time: the window starts on the Nairobi day of the shop's first counted order (today if there is none yet)
+  // and lasts until today. The four counted statuses are written out here because salesStats.service.js imports THIS file
+  // (importing back would be a circle); tests/salesPeriods.test.js checks the list stays equal to COUNTED_STATUSES.
+  all:   { start: ALL_START,                  days: `(${TODAY_LOCAL} - ${ALL_START} + 1)` },
 };
