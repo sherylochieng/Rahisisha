@@ -10,8 +10,8 @@
  * WHY THIS FILE EXISTS: the thin layer between the route and the service. It sends the answer in the same
  *      { data, error } envelope as every other Rahisisha endpoint.
  * WHY IMPORTANT: a consistent envelope lets the web code handle every answer the same way.
- * DANGER: it must pass req.db (the shop-scoped connection) and never the shared pool. It takes no input from the visitor, so
- *      there is nothing to validate; do not add query parameters without validating them.
+ * DANGER: it must pass req.db (the shop-scoped connection) and never the shared pool. (Week 31 Day 1) It now takes query words, but only
+ *      through parseTodayQuery (allow-lists); never hand req.query to the service directly.
  * WHAT IT SOLVES: GET /v1/today -> 200 { data: { counts, items }, error: null }.
  *
  * SYSTEM DESIGN: layer = controller. Flow: route -> [getToday] -> readToday(req.db) -> JSON. Never: SQL, business rules.
@@ -29,10 +29,13 @@
  */
 
 import { readToday } from '../services/today.service.js';
+// (Week 31 Day 1) parseTodayQuery: turns ?filter=&q=&sort=&pill=&category=&page= into safe options (allow-lists, never throws).
+import { parseTodayQuery } from '../services/todayParams.js';
 
 // getToday: Real life: the owner opens the Today page; this answers with the counts and the rows.
 export async function getToday(req, res) {
   // req.db is the connection already tied to this shop by withTenant, so only this shop's rows can come back.
-  const data = await readToday(req.db);
+  // (Week 31 Day 1) The options come from the address, cleaned by parseTodayQuery. An unknown word becomes the default.
+  const data = await readToday(req.db, parseTodayQuery(req.query));
   res.json({ data, error: null });
 }

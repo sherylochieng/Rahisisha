@@ -41,3 +41,8 @@ Ask the service (it only sees this shop because `req.db` is tied to it), then se
 
 ## IF YOU ONLY READ THIS PART
 Two lines: ask the service with `req.db`, send `{ data, error: null }`.
+
+---
+
+## UPDATE (Week 31 Day 1): reads the new address words
+*Added, nothing removed.* `getToday` now runs `readToday(req.db, parseTodayQuery(req.query))`. The controller still never builds SQL and never throws on a bad address, because [todayParams.md](../services/todayParams.md) falls back to defaults. A request with no words returns the same data as before plus `list` and `categories`, so the sidebar badge and the Overview line, which call plain `/today`, keep working.
