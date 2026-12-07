@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   parseCustomersParams, customersHref, customersApiPath, customerApiPath, customersTiles, customersRows, customersEmpty,
-  customerMessage, customerWhatsapp, customerPage, CUSTOMERS_FILTERS, CUSTOMERS_SORTS, CUSTOMER_NEW_DAYS, CUSTOMER_QUIET_DAYS,
+  customerMessage, customerWhatsapp, customerPage, lastPaidOrder, CUSTOMERS_FILTERS, CUSTOMERS_SORTS, CUSTOMER_NEW_DAYS, CUSTOMER_QUIET_DAYS,
 } from '../src/lib/customersView.js';
 
 // REAL LIFE: a hand-edited address must never break the page.
@@ -124,4 +124,74 @@ test('9. the empty words differ by reason', () => {
   assert.equal(customersEmpty({}, { all: 0 }).title, 'No customers yet');
   assert.equal(customersEmpty({ q: 'zz' }, { all: 5 }).title, 'Nobody found');
   assert.equal(customersEmpty({ filter: 'quiet' }, { all: 5 }).title, 'Nobody here');
+});
+
+// REAL LIFE: (message builder) the message names your shop, the last order and your link, and each part can be switched off.
+const lo = { id: '3f9a1cab-0000-0000-0000-000000000000', createdAt: '2026-09-28T08:00:00Z', items: 'Floral dress (M)' };
+const shop = { shopName: 'Zawadi Fashions', shopUrl: 'https://zawadi.rahisisha.com', lastOrder: lo };
+test('10. the message can carry the shop name, the last order and the shop link', () => {
+  const c = { name: 'Mercy Atieno' };
+  const quiet = customerMessage(c, { isQuiet: true }, shop);
+  assert.match(quiet, /^Hi Mercy, this is Zawadi Fashions\. It has been a while since your order #3F9A1C on 28 Sep/);
+  assert.match(quiet, /\(Floral dress \(M\)\)/);
+  assert.match(quiet, /See what is new: https:\/\/zawadi\.rahisisha\.com$/);
+  assert.match(customerMessage(c, { isNew: true }, shop), /Thank you for your order #3F9A1C/);
+  assert.match(customerMessage(c, { isRepeat: true }, shop), /Your latest order was #3F9A1C on 28 Sep/);
+  assert.match(customerMessage(c, {}, shop), /^Hi Mercy, this is Zawadi Fashions\. Thank you for your order #3F9A1C/);
+});
+
+// REAL LIFE: untick the boxes and the parts disappear; with nothing extra the text is the plain one.
+test('11. each part can be switched off, and money never appears', () => {
+  const c = { name: 'Mercy Atieno' };
+  const noOrder = customerMessage(c, { isQuiet: true }, { ...shop, includeOrder: false });
+  assert.doesNotMatch(noOrder, /#3F9A1C/);
+  assert.match(noOrder, /since your last order/);
+  const noLink = customerMessage(c, { isQuiet: true }, { ...shop, includeLink: false });
+  assert.doesNotMatch(noLink, /https:/);
+  assert.match(noLink, /Can I show you what is new\?$/);
+  const long = customerMessage(c, { isQuiet: true }, { lastOrder: { ...lo, items: 'x'.repeat(300) } });
+  assert.ok(long.length < 400);
+  for (const o of [shop, { ...shop, includeOrder: false }, {}]) assert.doesNotMatch(customerMessage({ ...c, spentCents: 987654 }, { isQuiet: true, spentCents: 987654 }, o), /KES|987654/);
+  assert.equal(customerMessage(c, { isQuiet: true }, {}), customerMessage(c, { isQuiet: true }));
+});
+
+// REAL LIFE: every row has its own WhatsApp link, with its own customer's order in it.
+test('12. rows carry their own WhatsApp link', () => {
+  const [a, b] = customersRows([
+    { id: 'u1', name: 'Mercy Atieno', phone: '254701886230', orders: 1, spentCents: 93000, isQuiet: true, lastOrder: lo },
+    { id: 'u2', name: 'No Phone', phone: 'abc', orders: 1, spentCents: 1000 },
+  ], { shopName: 'Zawadi Fashions', shopUrl: 'https://zawadi.rahisisha.com' });
+  assert.ok(a.whatsappHref.startsWith('https://wa.me/254701886230?text='));
+  assert.match(decodeURIComponent(a.whatsappHref), /this is Zawadi Fashions\. It has been a while since your order #3F9A1C/);
+  assert.equal(b.whatsappHref, '');
+  assert.equal(customersRows([{ id: 'u3', name: 'A', phone: '254712345678' }])[0].whatsappHref.startsWith('https://wa.me/254712345678'), true);
+});
+
+// REAL LIFE: the order named in the message must be a real sale, not an unpaid cart or a cancelled order.
+test('13. the last order is the newest one that counts', () => {
+  const orders = [
+    { id: 'o3', status: 'created', createdAt: '2026-12-01T00:00:00Z', items: 'Cart' },
+    { id: 'o2', status: 'cancelled', createdAt: '2026-11-01T00:00:00Z', items: 'Gone' },
+    { id: 'o1', status: 'delivered', createdAt: '2026-10-01T00:00:00Z', items: 'Real' },
+  ];
+  assert.deepEqual(lastPaidOrder(orders), { id: 'o1', createdAt: '2026-10-01T00:00:00Z', items: 'Real' });
+  assert.equal(lastPaidOrder([]), null);
+  assert.equal(lastPaidOrder(undefined), null);
+});
+
+// REAL LIFE: the customer page hands the message box everything it needs, and nothing when there is no number.
+test('14. the customer page gives the message builder its data', () => {
+  const data = {
+    customer: { id: 'u1', name: 'Mercy Atieno', phone: '254701886230', since: '2026-09-01T08:00:00Z' },
+    stats: { orders: 1, spentCents: 93000, isQuiet: true },
+    orders: [{ id: lo.id, status: 'delivered', totalCents: 93000, createdAt: lo.createdAt, items: lo.items }],
+  };
+  const v = customerPage(data, { name: 'Zawadi Fashions', url: 'https://zawadi.rahisisha.com' });
+  assert.equal(v.builder.shopName, 'Zawadi Fashions');
+  assert.equal(v.builder.shopUrl, 'https://zawadi.rahisisha.com');
+  assert.equal(v.builder.lastOrder.id, lo.id);
+  assert.deepEqual(v.builder.stats, { isNew: false, isRepeat: false, isQuiet: true });
+  assert.match(decodeURIComponent(v.whatsapp.href), /this is Zawadi Fashions/);
+  assert.equal(customerPage({ ...data, customer: { ...data.customer, phone: 'abc' } }, {}).builder, null);
+  assert.equal(customerPage(data).builder.shopName, '');
 });

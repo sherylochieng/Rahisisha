@@ -25,3 +25,6 @@ Test 8 fails after someone edited customersParams.js: change the same words or d
 
 ## IF YOU ONLY READ THIS PART
 Tests 5 and 8 protect customers and the numbers.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+Five tests added. Test 10 (urgent): the message carries shop name, last order and link. Test 11 (urgent): each part switches off and money never appears. Test 12 (high): each row has its own WhatsApp link. Test 13 (urgent): the last order named is a real sale, never an unpaid cart or a cancelled order. Test 14 (high): the customer page gives the message box its data, and none when there is no number.
