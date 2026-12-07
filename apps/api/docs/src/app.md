@@ -286,3 +286,6 @@ New route /v1/stock (stock.routes.js): the owner's Stock page (list, Add stock, 
 
 ## UPDATE (Week 31 Day 1, the "Needs you today" page)
 Two lines were ADDED to `app.js`, nothing changed: `import todayRouter from './routes/today.routes.js'` and `app.use('/v1/today', requireAuth, withTenant, todayRouter)` (next to `/v1/sales`). The route is behind the login check and the shop connection, so every request sees only its own shop. See [today.routes.md](routes/today.routes.md), [today.controller.md](controllers/today.controller.md) and [today.service.md](services/today.service.md).
+
+## UPDATE (Week 31 Day 2, Customers page)
+One more route was mounted: `app.use('/v1/customers', requireAuth, withTenant, customersRouter)` (see [customers.routes.md](routes/customers.routes.md)), with its import beside the Reports one. It is read only and behind sign-in and the shop rule. Nothing else changed.
