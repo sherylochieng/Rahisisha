@@ -63,3 +63,9 @@ True on the page itself and its sub-pages; highlights the link in orange.
 
 ## UPDATE (Week 31 Day 1, the "Needs you today" page)
 `MobileNav` takes the same optional `todayBadge` (default `null`) and draws [NavBadge](NavBadge.md) on the Today item, so the phone menu matches the sidebar. The Today item itself comes from the shared `NAV_ITEMS` list in `Sidebar.js`. Nothing else changed.
+
+## UPDATE (Week 31 Day 2, Sidebar groups)
+New optional prop `setupNav`: a "Set up my shop (2 of 4)" chip first in the row until the shop is ready. The row itself still uses the flat `NAV_ITEMS`. A better phone menu (bottom bar) is a later job. Nothing removed.
+
+## UPDATE (Week 31 Day 2, button always visible)
+The setup chip also stays when the shop is ready (quiet style, "Ready").

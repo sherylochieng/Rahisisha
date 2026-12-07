@@ -81,7 +81,8 @@ import { NAV_ITEMS } from './Sidebar';
 import NavBadge from './NavBadge';
 
 // (Week 31 Day 1) todayBadge: the count text for the Today item (null = no badge). Default null, so older callers still work.
-export default function MobileNav({ todayBadge = null }) {
+// (Week 31 Day 2) setupNav = { text, count, href } or null: a first chip "Set up my shop 2 of 4" until the shop is ready. Default null.
+export default function MobileNav({ todayBadge = null, setupNav = null }) {
   // The current page's path, for example "/inbox" (used to highlight the link)
   const pathname = usePathname();
 
@@ -89,6 +90,14 @@ export default function MobileNav({ todayBadge = null }) {
     // aria-label: screen readers announce "Main menu" for this bar
     <nav aria-label="Main menu" className="md:hidden bg-brand-navy overflow-x-auto">
       <ul className="flex gap-1 px-3 py-2 whitespace-nowrap">
+        {/* (Week 31 Day 2) the setup chip, first in the row */}
+        {setupNav && (
+          <li>
+            <Link href={setupNav.href} className={`block rounded-lg border px-3 py-2.5 text-sm font-semibold ${setupNav.complete ? 'border-white/20 text-white/80' : 'border-brand-orange text-brand-orange'}`}>
+              {setupNav.text} ({setupNav.count})
+            </Link>
+          </li>
+        )}
         {NAV_ITEMS.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
 
@@ -123,3 +132,4 @@ export default function MobileNav({ todayBadge = null }) {
     </nav>
   );
 }
+// UPDATE (Week 31 Day 2): new optional prop setupNav draws a "Set up my shop (2 of 4)" chip first in the row until the shop is ready. Nothing else changed.
