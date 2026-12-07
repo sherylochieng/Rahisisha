@@ -32,3 +32,8 @@ Read the test name as a sentence, find its row above, fix the service (not the t
 
 ## IF YOU ONLY READ THIS PART
 11 checks that the shaping rules hold, with no phone numbers and exact counts.
+
+---
+
+## UPDATE (Week 31 Day 1)
+*Added, nothing removed.* `shapeToday` now receives `{ counts:{pack,reply,low,cost}, pack, reply, low, cost }`, so tests 1 to 3 and the order test pass `raw.counts`. Behaviour proved is unchanged: `all` is the sum of the four counts and rows keep their page order. If one fails now, the input shape given to `shapeToday` changed.

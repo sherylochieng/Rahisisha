@@ -27,25 +27,26 @@ describe('shapeToday', () => {
   // REAL LIFE: a brand new shop opens the page; it must say "nothing needs you", not crash.
   test('1. empty input gives zero counts and no items', () => {
     expect(shapeToday()).toEqual({ counts: { all: 0, pack: 0, reply: 0, low: 0, cost: 0 }, items: [] });
-    expect(shapeToday({ pack: [], reply: [], low: [], cost: [] }).counts.all).toBe(0);
+    expect(shapeToday({ counts: {}, pack: [], reply: [], low: [], cost: [] }).counts.all).toBe(0);
   });
 
   // REAL LIFE: the owner sees "9" on the All tile; it must equal the four kinds added up.
+  // (Week 31 Day 1) The exact counts now come in as raw.counts (separate count queries), not from the rows.
   test('2. counts.all is the sum of the four kinds, and counts are numbers even when the database sends text', () => {
-    const out = shapeToday({ pack: [packRow({ total: '3' })], reply: [replyRow({ total: 2 })], low: [lowRow({ total: '3' })], cost: [costRow({ total: 1 })] });
+    const out = shapeToday({ counts: { pack: '3', reply: 2, low: '3', cost: 1 }, pack: [packRow()] });
     expect(out.counts).toEqual({ all: 9, pack: 3, reply: 2, low: 3, cost: 1 });
   });
 
-  // REAL LIFE: 50 paid orders, 20 rows sent: the tile must still say 50 (the true number).
+  // REAL LIFE: 50 paid orders, one page of rows sent: the tile must still say 50 (the true number).
   test('3. the count is the exact total even when fewer rows are sent', () => {
-    const out = shapeToday({ pack: [packRow({ total: 50 })] });
+    const out = shapeToday({ counts: { pack: 50 }, pack: [packRow()] });
     expect(out.items).toHaveLength(1);
     expect(out.counts.pack).toBe(50);
   });
 
   // REAL LIFE: the page shows packing jobs first, then replies, then stock, then costs.
   test('4. items come in the page order: pack, reply, low, cost', () => {
-    const out = shapeToday({ cost: [costRow()], low: [lowRow()], reply: [replyRow()], pack: [packRow()] });
+    const out = shapeToday({ counts: { pack: 1, reply: 1, low: 1, cost: 1 }, cost: [costRow()], low: [lowRow()], reply: [replyRow()], pack: [packRow()] });
     expect(out.items.map((i) => i.kind)).toEqual(['pack', 'reply', 'low', 'cost']);
     expect(KINDS).toEqual(['pack', 'reply', 'low', 'cost']);
   });
