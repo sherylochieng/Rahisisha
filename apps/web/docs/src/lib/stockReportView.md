@@ -63,3 +63,6 @@ Safe address words, honest "No cost yet", defaults left out, same words as the A
 
 ## UPDATE (Week 31 Day 2, tab B)
 `STOCK_REPORT_TABS` gained a second entry: `{ key: 'moved', label: 'What moved', href: '/reports/stock/moved' }`. The tab bar is now drawn by [StockReportTabs.md](../components/owner/StockReportTabs.md). The What moved rules live in [stockMovedView.md](stockMovedView.md). Nothing else changed.
+
+## UPDATE (Week 31 Day 2, tab C)
+`STOCK_REPORT_TABS` gained a third entry: `{ key: 'buy', label: 'What to buy', href: '/reports/stock/buy' }`. The rules of that tab live in [stockBuyView.md](stockBuyView.md). Nothing else changed.

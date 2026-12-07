@@ -60,6 +60,8 @@ export const DEFAULT_STOCK_REPORT_SORT = STOCK_REPORT_SORTS[0].value;
 export const STOCK_REPORT_TABS = [
   { key: 'value', label: 'Money in stock', href: '/reports/stock' },
   { key: 'moved', label: 'What moved', href: '/reports/stock/moved' },
+  // (Week 31 Day 2, tab C) the shopping list.
+  { key: 'buy', label: 'What to buy', href: '/reports/stock/buy' },
 ];
 
 // The reports the hub lists.
