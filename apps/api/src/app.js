@@ -38,6 +38,7 @@ import stockRouter from './routes/stock.routes.js'; // (Day 5, Batch C1) the Sto
 import costsRouter from './routes/costs.routes.js'; // (Week 31 Day 2) the Add costs quick list
 import reportsRouter from './routes/reports.routes.js'; // (Week 31 Day 2) the Reports (Stock report)
 import customersRouter from './routes/customers.routes.js'; // (Week 31 Day 2) the owner's Customers page
+import setupRouter from './routes/setup.routes.js'; // (Week 31 Day 2) the setup checklist
 import tenantsRouter from './routes/tenants.routes.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { withTenant }  from './middleware/withTenant.js';
@@ -160,6 +161,7 @@ app.use('/v1/stock', requireAuth, withTenant, blockWritesWhenSuspended, stockRou
 app.use('/v1/costs', requireAuth, withTenant, blockWritesWhenSuspended, costsRouter); // (Week 31 Day 2) the owner's Add costs quick list
 app.use('/v1/reports', requireAuth, withTenant, reportsRouter); // (Week 31 Day 2) the owner's Reports (read only)
 app.use('/v1/customers', requireAuth, withTenant, customersRouter); // (Week 31 Day 2) the owner's Customers page (read only)
+app.use('/v1/setup', requireAuth, withTenant, blockWritesWhenSuspended, setupRouter); // (Week 31 Day 2) the setup checklist (steps, payment choice, link shared)
 
 // Inbox route (Week 29 Day 4): WhatsApp + USSD in one list. Same double guard.
 app.use('/v1/inbox', requireAuth, withTenant, blockWritesWhenSuspended, inboxRouter);

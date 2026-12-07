@@ -289,3 +289,6 @@ Two lines were ADDED to `app.js`, nothing changed: `import todayRouter from './r
 
 ## UPDATE (Week 31 Day 2, Customers page)
 One more route was mounted: `app.use('/v1/customers', requireAuth, withTenant, customersRouter)` (see [customers.routes.md](routes/customers.routes.md)), with its import beside the Reports one. It is read only and behind sign-in and the shop rule. Nothing else changed.
+
+## UPDATE (Week 31 Day 2, setup checklist)
+One more route was mounted: `app.use('/v1/setup', requireAuth, withTenant, blockWritesWhenSuspended, setupRouter)` (see [setup.routes.md](routes/setup.routes.md)), with its import beside the Customers one. Nothing else changed.
