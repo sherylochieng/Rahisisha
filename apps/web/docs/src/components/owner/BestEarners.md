@@ -88,3 +88,7 @@ Checklist: `BestEarners.js`, `profitView.js`, `salesView.js`, both test files.
 
 ## IF YOU ONLY READ THIS PART
 A thin card: the page fetches, the lib decides, this file draws. Four states, an orange note, rows that link to Products.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look)
+The card now sits in the shared [SectionCard](../shared/SectionCard.md); "This month" is a blue tag; Profit and Margin are shared [StatTile](../shared/StatTile.md)s with orange numbers; the list has the grey title bar (PRODUCT ... PROFIT AND MARGIN, from `EARNERS_COLUMNS` in [overviewView.md](../../lib/overviewView.md)). The words, the rows, the links and the orange note still come from `profitView.js` exactly as before; the `profitCardView` states (unavailable, empty, needsCost, ready) are unchanged. Before: a white shadow card with grey boxes. Tested in `overviewLayout.test.mjs` (test 10) and the old `bestEarnersLayout.test.mjs` (still passes).
+When something goes wrong: no grey bar -> you are on a phone (bars hide below the small breakpoint by design).

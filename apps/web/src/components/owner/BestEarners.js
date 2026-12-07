@@ -66,62 +66,66 @@
 //   list      = THE TOP FIVE, EACH A LINK
 //   note      = THE ORANGE "SOME PRODUCTS HAVE NO COST YET" LINE
 // =============================================================================
+//
+// (Week 31 Day 1, Overview in the shared look) CHANGED, nothing important removed: the card now sits in the shared <SectionCard>
+// (same box as Stock and Products), the period is a blue "This month" tag, Profit and Margin are shared <StatTile>s with orange
+// numbers, and the list has the grey title bar (PRODUCT ... PROFIT AND MARGIN). The words, the rows, the links and the orange
+// note come from profitView.js exactly as before. BEFORE: a white shadow card with grey boxes inside. AFTER: the shared look.
+// =============================================================================
 
 import Link from 'next/link';
 import { profitCardView } from '../../lib/profitView';
+// The shared look: the titled box, the number tile, the coloured tag and the grey title bar.
+import SectionCard from '../shared/SectionCard';
+import StatTile from '../shared/StatTile';
+import TagPill from '../shared/TagPill';
+import ColumnHeaderBar from '../shared/ColumnHeaderBar';
+// EARNERS_COLUMNS and BAR_GRID: the words and layout of the grey title bar (pure, tested).
+import { EARNERS_COLUMNS, BAR_GRID } from '../../lib/overviewView';
 
+// BestEarners({ profit }): the card. profit is the answer of GET /v1/sales/profit (or null when it could not be read).
 export default function BestEarners({ profit }) {
-  // Decide the state and every sentence once, in the lib.
+  // The words and numbers all come from the lib; this component only draws them.
   const view = profitCardView(profit);
-
   return (
-    <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-      {/* Header: title on the left, the period on the right. */}
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-display text-base font-bold text-brand-navy">Best earners</h2>
-        <span className="text-xs text-gray-500">This month</span>
-      </div>
-
+    <SectionCard title="Best earners" aside={<TagPill tag={{ text: 'This month', tone: 'blue' }} />}>
       {/* Quiet message states: no answer, no sales yet, or no costs yet. */}
       {view.message && (
         <p className="py-4 text-center text-sm text-gray-500">{view.message}</p>
       )}
 
-      {/* The two big numbers: only when there is a real answer. */}
+      {/* The two big numbers: only when there is a real answer. Same orange-number tiles as Stock. */}
       {view.state !== 'unavailable' && view.state !== 'empty' && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-lg bg-gray-50 px-3 py-2">
-            <p className="text-xs text-gray-500">Profit</p>
-            <p className="text-lg font-bold text-brand-navy">{view.profitText}</p>
-          </div>
-          <div className="rounded-lg bg-gray-50 px-3 py-2">
-            <p className="text-xs text-gray-500">Margin</p>
-            <p className="text-lg font-bold text-brand-navy">{view.marginText}</p>
-          </div>
+        <div className="grid grid-cols-2 gap-2">
+          <StatTile label="Profit" value={view.profitText} />
+          <StatTile label="Margin" value={view.marginText} />
         </div>
       )}
 
-      {/* The top five. Same peach number circle and row look as Best sellers. */}
+      {/* The top five, under the grey title bar. Same peach number circle and row look as Best sellers. */}
       {view.rows.length > 0 && (
-        <ol className="mt-2 divide-y divide-gray-100">
-          {view.rows.map((row) => (
-            <li key={row.name}>
-              <Link
-                href={row.href}
-                className="flex items-center gap-3 rounded-lg px-1.5 py-2 text-sm transition hover:bg-gray-50"
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700">
-                  {row.rank}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-brand-navy">{row.name}</span>
-                <span className={`shrink-0 font-semibold ${row.isLoss ? 'text-orange-700' : 'text-brand-navy'}`}>
-                  {row.profitText}
-                  <span className="ml-1 text-xs font-normal text-gray-500">{row.marginText}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <div className="mt-3">
+          <ColumnHeaderBar columns={EARNERS_COLUMNS} gridClass={BAR_GRID} />
+          <ol className="mt-1 divide-y divide-gray-100">
+            {view.rows.map((row) => (
+              <li key={row.name}>
+                <Link
+                  href={row.href}
+                  className="flex items-center gap-3 rounded-lg px-1.5 py-2 text-sm transition hover:bg-gray-50"
+                >
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-xs font-bold text-orange-700">
+                    {row.rank}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-brand-navy">{row.name}</span>
+                  <span className={`shrink-0 font-semibold ${row.isLoss ? 'text-orange-700' : 'text-brand-navy'}`}>
+                    {row.profitText}
+                    <span className="ml-1 text-xs font-normal text-gray-500">{row.marginText}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
 
       {/* The orange note: some sold products have no cost yet, so they are left out. */}
@@ -131,6 +135,6 @@ export default function BestEarners({ profit }) {
           <Link href={view.note.href} className="font-semibold underline">{view.note.linkText}</Link>
         </p>
       )}
-    </div>
+    </SectionCard>
   );
 }
