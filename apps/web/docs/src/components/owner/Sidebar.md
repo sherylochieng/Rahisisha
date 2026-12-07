@@ -54,3 +54,9 @@ A new menu row, **Stock** (`/stock`), sits right after Products. The phone menu 
 
 ## UPDATE (Week 31 Day 2, Customers)
 `NAV_ITEMS` has a new item, Customers (`/customers`, ready), between Orders and Wallet. It opens the [customers list](../../app/customers.page.md). The phone menu reuses the same list, so it appears there too. Test 6 in customersLayout.test.mjs guards the position.
+
+## UPDATE (Week 31 Day 2, Sidebar groups)
+The menu now sits under six headings with icons (Your day, Sell to customers, Your products, Track your money, Grow your business, My shop) and an orange "Set up my shop 2 of 4" button on top until the shop is ready. `NAV_ITEMS` (the flat list) is unchanged, so the phone menu works as before. New prop `setupNav` (default null). See [navGroups.md](../../lib/navGroups.md) and [NavIcon.md](NavIcon.md). Nothing removed.
+
+## UPDATE (Week 31 Day 2, button always visible)
+The "Set up my shop" button no longer disappears when the shop is ready: it turns quiet (white outline) and says "Ready", and still opens the setup page so settings can be changed. It is `null` (hidden) only when the setup request failed.

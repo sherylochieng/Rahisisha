@@ -63,6 +63,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 // (Week 31 Day 1) NavBadge: the small count next to Today. todayBadge is made in (authed)/layout.js with navBadge() from lib/todayView.js.
 import NavBadge from './NavBadge';
+// (Week 31 Day 2, Sidebar groups) the headings, the icons and the "Set up my shop" button.
+import NavIcon from './NavIcon';
+import { groupedNav } from '../../lib/navGroups';
 
 // The menu as a list. ready: true = the page exists, false = coming soon
 // Week 29 Day 4: Inbox and Payments added (ready). `export` so MobileNav can
@@ -91,7 +94,8 @@ export const NAV_ITEMS = [
 
 // shopName comes from the layout (the layout already knows the shop)
 // (Week 31 Day 1) todayBadge: the count text for the Today item (null = no badge). Default null, so older callers still work.
-export default function Sidebar({ shopName, todayBadge = null }) {
+// (Week 31 Day 2) setupNav = { text, count, href } or null (the orange "Set up my shop 2 of 4" button; null once the shop is ready). Default null, so older callers still work.
+export default function Sidebar({ shopName, todayBadge = null, setupNav = null }) {
 
   // The current page's path, for example "/dashboard"
   const pathname = usePathname();
@@ -121,45 +125,79 @@ export default function Sidebar({ shopName, todayBadge = null }) {
       </div>
 
       {/* The menu */}
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {NAV_ITEMS.map((item) => {
+      {/* (Week 31 Day 2, Sidebar groups) The menu, in groups. Each heading has an icon; the pages sit underneath. The flat NAV_ITEMS list
+          is still the one list of pages (the phone menu uses it); groupedNav only decides which heading each page sits under. */}
+      <nav aria-label="Main menu" className="flex-1 px-3 py-4">
+        {/* The setup button: always there. Orange with a count while setup is open; quiet and saying Ready once it is done. Lit while you are on the setup pages. */}
+        {setupNav && (
+          <Link
+            href={setupNav.href}
+            className={`mb-3 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm font-semibold ${
+              pathname === '/setup' || pathname.startsWith('/setup/')
+                ? 'border-brand-orange bg-brand-orange text-white'
+                : setupNav.complete
+                  ? 'border-white/20 text-white/80 hover:bg-white/10'
+                  : 'border-brand-orange text-brand-orange hover:bg-white/10'
+            }`}
+          >
+            <span className="flex items-center gap-2"><NavIcon name="rocket" />{setupNav.text}</span>
+            <span className="text-xs">{setupNav.count}</span>
+          </Link>
+        )}
 
-          // Is this the page we are on? (also true for sub-pages like /orders/123)
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+        {groupedNav(NAV_ITEMS).map((group) => (
+          <div key={group.id} className="mb-2">
+            {/* The heading: an icon and the group name in small orange capitals. */}
+            <p className="flex items-center gap-2 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-brand-orange">
+              <NavIcon name={group.icon} />
+              {group.label}
+            </p>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
 
-          // NOT BUILT YET: a greyed-out box with a "soon" tag, no link
-          if (!item.ready) {
-            return (
-              <div
-                key={item.href}
-                className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-white/30 cursor-not-allowed"
-              >
-                <span>{item.label}</span>
-                <span className="text-[10px] uppercase tracking-wide bg-white/10 rounded px-1.5 py-0.5">
-                  soon
-                </span>
-              </div>
-            );
-          }
+                if (!item.ready) {
+                  return (
+                    <div
+                      key={item.href}
+                      className="flex items-center justify-between rounded-lg py-2 pl-9 pr-3 text-sm text-white/30 cursor-not-allowed"
+                    >
+                      <span>{item.label}</span>
+                      <span className="text-[10px] uppercase tracking-wide bg-white/10 rounded px-1.5 py-0.5">
+                        soon
+                      </span>
+                    </div>
+                  );
+                }
 
-          // BUILT: a real link, highlighted when it is the current page
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-brand-orange text-white'
-                  : 'text-white/80 hover:bg-white/10 hover:text-white'
-              }`}
-            >
-              {item.label}
-              {/* (Week 31 Day 1) the count badge, only on Today; it turns white when Today is the lit item */}
-              {item.href === '/today' && <NavBadge text={todayBadge} light={isActive} />}
-            </Link>
-          );
-        })}
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`block rounded-lg py-2 pl-9 pr-3 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-brand-orange text-white'
+                        : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    {item.label}
+                    {/* (Week 31 Day 1) the count badge, only on Today; it turns white when Today is the lit item */}
+                    {item.href === '/today' && <NavBadge text={todayBadge} light={isActive} />}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
     </aside>
   );
 }
+// =============================================================================
+// ADDED IN WEEK 31 DAY 2 (Sidebar groups)
+// =============================================================================
+// The menu now sits under six headings with icons (Your day, Sell to customers, Your products, Track your money, Grow your business, My shop), and an
+// orange "Set up my shop 2 of 4" button on top until the shop is ready. NAV_ITEMS (the flat list of pages) is unchanged, so the phone menu and every
+// existing check still work. New: prop setupNav (default null). See lib/navGroups.js, NavIcon.js and tests/navLayout.test.mjs.
+// RELATED FILES (added): apps/web/src/lib/navGroups.js, apps/web/src/components/owner/NavIcon.js
+// =============================================================================
