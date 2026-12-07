@@ -35,3 +35,6 @@ Error page: `/v1/setup` failed (migration 044 not run on that database, or the A
 
 ## IF YOU ONLY READ THIS PART
 Steps on top, share card below.
+
+## UPDATE (Week 31 Day 2)
+The page keeps showing the four steps when the shop is ready (it uses `setupStepsView`), each with a Change link, instead of a single "You are ready" note. If the setup cannot be read it says so and offers a retry in a moment.

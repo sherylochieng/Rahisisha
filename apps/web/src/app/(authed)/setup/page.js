@@ -28,12 +28,13 @@ import SetupCard from '../../../components/owner/SetupCard';
 import TrackedShopLinkCard from '../../../components/owner/TrackedShopLinkCard';
 import { serverGet } from '../../../lib/serverApi';
 import { ownerShop } from '../../../lib/ownerShop';
-import { SETUP_API_PATH, setupCardView } from '../../../lib/setupView';
+import { SETUP_API_PATH, setupStepsView } from '../../../lib/setupView';
 
 export default async function SetupPage() {
   const setup = await serverGet(SETUP_API_PATH);
   const shop = await ownerShop();
-  const card = setupCardView(setup);
+  // setupStepsView (not setupCardView): the page keeps showing the steps when the shop is ready, so they can be changed.
+  const card = setupStepsView(setup);
 
   return (
     <div className="space-y-6">
@@ -41,8 +42,8 @@ export default async function SetupPage() {
       {card ? (
         <SetupCard card={card} />
       ) : (
-        <SectionCard title="You are ready">
-          <p className="text-sm text-gray-600">All four steps are done. Your shop is ready for customers.</p>
+        <SectionCard title="Set up my shop">
+          <p className="text-sm text-gray-600">We could not read your setup. Try again in a moment.</p>
         </SectionCard>
       )}
       {/* The share step. The id lets /setup#share jump straight here. */}
