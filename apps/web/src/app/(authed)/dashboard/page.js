@@ -127,6 +127,8 @@ import { profitPath } from '../../../lib/profitView';
 // (Week 31 Day 1) the blue "things need you today" line that opens the Today page
 import { TODAY_API_PATH, needYouLine } from '../../../lib/todayView';
 import { THEME } from '../../../lib/theme';
+// (Week 31 Day 2, Setup checklist) the share card that remembers a share (it ticks "Share your shop link"). The setup line itself is drawn by the layout.
+import TrackedShopLinkCard from '../../../components/owner/TrackedShopLinkCard';
 // The words and maths for the cards (money, "more than yesterday", bars, customers). Pure, tested in tests/salesView.test.mjs.
 import {
   kes, moreThanYesterday, barView, customersView, waitingOrdersHint, waitingRepliesHint,
@@ -306,7 +308,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* The shop link card (Copy link, WhatsApp, Share). Hidden if the link could not be built. */}
-      {shopUrl && <ShopLinkCard url={shopUrl} shopName={tenant.name} showOpen={false} />}
+      {shopUrl && <TrackedShopLinkCard url={shopUrl} shopName={tenant.name} showOpen={false} />}
 
       {/* BOTTOM: the five newest products. The status is now a coloured tag (Active green, Draft grey, Archived amber). */}
       <SectionCard title="Latest products">

@@ -41,3 +41,6 @@ A blue line now appears under the title when something needs the owner: "9 thing
 
 ## UPDATE (Week 31 Day 2, Stock report)
 A small **Stock report** card was added in the right-hand column, above "Your shop". It opens `/reports/stock` (see [reports.stock.page.md](reports.stock.page.md)). Nothing else on the page changed.
+
+## UPDATE (Week 31 Day 2, Setup checklist)
+Overview shows no setup card or button of its own: the thin line from the layout appears above it, and it opens /setup. Overview now uses `<TrackedShopLinkCard />` in place of `<ShopLinkCard />` so a share ticks the checklist. The full card lives on the Set up my shop page. See [setup.page.md](setup.page.md). Nothing removed.
