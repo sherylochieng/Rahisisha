@@ -51,3 +51,6 @@ A new menu row, **Stock** (`/stock`), sits right after Products. The phone menu 
 
 ## UPDATE (Week 31 Day 2, Reports)
 `NAV_ITEMS` has a new item, Reports (`/reports`, ready), placed after Wallet. It opens the Reports hub (see [reports.page.md](../../app/reports.page.md)). The phone menu reuses the same list, so it appears there too. Test 8 in stockReportLayout.test.mjs guards it.
+
+## UPDATE (Week 31 Day 2, Customers)
+`NAV_ITEMS` has a new item, Customers (`/customers`, ready), between Orders and Wallet. It opens the [customers list](../../app/customers.page.md). The phone menu reuses the same list, so it appears there too. Test 6 in customersLayout.test.mjs guards the position.

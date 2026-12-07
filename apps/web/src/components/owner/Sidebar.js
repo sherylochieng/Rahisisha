@@ -79,6 +79,8 @@ export const NAV_ITEMS = [
   // (Week 30 Day 5, Batch C1) the Stock page: what you have, add received stock, see its history
   { label: 'Stock',     href: '/stock',     ready: true },
   { label: 'Orders',    href: '/orders',    ready: true },
+  // (Week 31 Day 2) Customers: who has paid you, who is new, who comes back, who has gone quiet, with a WhatsApp button.
+  { label: 'Customers', href: '/customers', ready: true },
   { label: 'Wallet',    href: '/wallet',    ready: true },
   // (Week 31 Day 2) Reports: the hub for the Stock report (and later a Sales report).
   { label: 'Reports',   href: '/reports',   ready: true },
