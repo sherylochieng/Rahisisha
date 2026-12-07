@@ -60,3 +60,6 @@ A sort does nothing: a word is in one list and not the other. A row link opens a
 
 ## IF YOU ONLY READ THIS PART
 Safe address words, honest "No cost yet", defaults left out, same words as the API.
+
+## UPDATE (Week 31 Day 2, tab B)
+`STOCK_REPORT_TABS` gained a second entry: `{ key: 'moved', label: 'What moved', href: '/reports/stock/moved' }`. The tab bar is now drawn by [StockReportTabs.md](../components/owner/StockReportTabs.md). The What moved rules live in [stockMovedView.md](stockMovedView.md). Nothing else changed.

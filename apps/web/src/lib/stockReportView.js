@@ -56,7 +56,11 @@ export const STOCK_REPORT_SORTS = [
 export const DEFAULT_STOCK_REPORT_SORT = STOCK_REPORT_SORTS[0].value;
 
 // The tabs of the Stock report, in order. Only the built ones are listed; What moved and What to buy are added here later.
-export const STOCK_REPORT_TABS = [{ key: 'value', label: 'Money in stock', href: '/reports/stock' }];
+// (Week 31 Day 2, tab B) 'moved' was added: What moved. What to buy is added the same way later.
+export const STOCK_REPORT_TABS = [
+  { key: 'value', label: 'Money in stock', href: '/reports/stock' },
+  { key: 'moved', label: 'What moved', href: '/reports/stock/moved' },
+];
 
 // The reports the hub lists.
 export const REPORTS_HUB = [
