@@ -26,10 +26,11 @@ import { pageWindow, showingText } from '../../lib/pagination';
 // STEP: shared look for Prev and Next. Disabled ones are plain grey text, not links.
 const STEP = 'rounded-lg border px-3 py-1.5 text-sm font-semibold';
 
-export default function Pagination({ page, pages, pageSize, total, hrefFor }) {
+// (Week 31 Day 1) noun: the word for an empty list ("No jobs" on Today); defaults to products.
+export default function Pagination({ page, pages, pageSize, total, hrefFor, noun = 'products' }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
-      <p>{showingText(page, pageSize, total)}</p>
+      <p>{showingText(page, pageSize, total, noun)}</p>
 
       {pages > 1 && (
         <nav aria-label="Pages" className="flex items-center gap-1">

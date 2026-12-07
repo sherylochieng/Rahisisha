@@ -51,3 +51,8 @@ Words plus links; the parent decides the addresses.
 ## UPDATE (6 Dec, shared UI kit v1): moved to shared
 
 This file moved from `components/owner/` to `components/shared/` (with `git mv`, so its history is kept) because other pages will use it. Its code did not change. The Stock page and `StockToolbar` import it from the new place.
+
+---
+
+## UPDATE (Week 31 Day 1)
+*Added.* New optional prop `noun` (default `products`), passed to `showingText`. Today passes `noun="jobs"`. Existing pages are unchanged.
