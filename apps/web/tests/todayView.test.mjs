@@ -20,6 +20,8 @@ import assert from 'node:assert/strict';
 import { TONES } from '../src/lib/theme.js';
 import {
   FILTERS, LABELS, parseFilter, todayHref, todayTiles, todayRows, todaySubtitle, todayEmpty, shownNote, needYouLine, navBadge,
+  parseTodayParams, todayApiPath, todayPills, todayToolbar, todaySortChoices, todayPlaceholder, hasNarrowing, allCappedNote,
+  SORT_CHOICES, PILL_CHOICES,
 } from '../src/lib/todayView.js';
 
 // WHAT THIS IS: one item of each kind, shaped exactly like the API sends them.
@@ -169,4 +171,142 @@ test('17. every tag tone exists in the theme', () => {
 test('18. no row text or link carries a phone number', () => {
   const text = JSON.stringify(todayRows([{ ...pack, phone: '254712345678' }, { ...reply, phone: '254712345678' }]));
   assert.ok(!text.includes('254712345678'));
+});
+
+// REAL LIFE (Week 31 Day 1): the address is typed by anyone; it must never break the page.
+test('19. parseTodayParams keeps good words and replaces bad ones with defaults', () => {
+  assert.deepEqual(parseTodayParams({ filter: 'pack', q: ' mary ', sort: 'newest', pill: 'big', page: '2' }),
+    { filter: 'pack', q: 'mary', sort: 'newest', pill: 'big', category: '', page: 2 });
+  assert.deepEqual(parseTodayParams({ filter: 'low', sort: 'drop table', pill: 'x', page: '-4', category: 'dresses' }),
+    { filter: 'low', q: '', sort: 'emptiest', pill: 'all', category: 'dresses', page: 1 });
+  assert.deepEqual(parseTodayParams({ filter: 'nonsense' }), { filter: 'all', q: '', sort: 'kind', pill: 'all', category: '', page: 1 });
+  assert.equal(parseTodayParams(undefined).filter, 'all');
+});
+
+// REAL LIFE: Next.js gives an array when a word repeats; the page must not crash.
+test('20. a repeated word uses the first one and a long search is cut', () => {
+  assert.equal(parseTodayParams({ filter: ['pack', 'low'] }).filter, 'pack');
+  assert.equal(parseTodayParams({ q: 'a'.repeat(200) }).q.length, 60);
+});
+
+// REAL LIFE: a reply chat has no product, so a category in the address must be ignored there.
+test('21. category counts only on pack, low and cost', () => {
+  assert.equal(parseTodayParams({ filter: 'reply', category: 'dresses' }).category, '');
+  assert.equal(parseTodayParams({ filter: 'cost', category: 'dresses' }).category, 'dresses');
+});
+
+// REAL LIFE: "all" has no sort, pill, category or page, even if someone types them.
+test('22. all ignores category and page, and a kind\'s own sort or pill word (Week 31 Day 1: All has its own words)', () => {
+  assert.deepEqual(parseTodayParams({ q: 'x', sort: 'name', pill: 'old', page: '3', category: 'a' }),
+    { filter: 'all', q: 'x', sort: 'kind', pill: 'all', category: '', page: 1 });
+  assert.deepEqual(parseTodayParams({ sort: 'newest', pill: 'overdue' }),
+    { filter: 'all', q: '', sort: 'newest', pill: 'overdue', category: '', page: 1 });
+});
+
+// REAL LIFE: shared links keep your view; defaults stay out so links stay short.
+test('23. todayHref keeps search, sort, pill, category and page and leaves defaults out', () => {
+  assert.equal(todayHref({ filter: 'pack', q: 'mary', sort: 'newest', pill: 'big', page: 3 }), '/today?filter=pack&q=mary&sort=newest&pill=big&page=3');
+  assert.equal(todayHref({ filter: 'pack', sort: 'oldest', pill: 'all', page: 1 }), '/today?filter=pack');
+  assert.equal(todayHref({ q: 'oil' }), '/today?q=oil');
+  assert.equal(todayHref({ filter: 'low', category: 'oils' }), '/today?filter=low&category=oils');
+});
+
+// REAL LIFE: the page asks the API with the same words the address has.
+test('24. todayApiPath is /today for nothing and carries the words otherwise', () => {
+  assert.equal(todayApiPath({}), '/today');
+  assert.equal(todayApiPath({ filter: 'low', pill: 'out', page: 2 }), '/today?filter=low&pill=out&page=2');
+});
+
+// REAL LIFE: switching tile keeps what you typed but starts that tile fresh.
+test('25. tiles keep the search word but drop sort, pill, category and page', () => {
+  const tiles = todayTiles(counts, 'pack', 'mary');
+  assert.equal(tiles[0].href, '/today?q=mary');
+  assert.equal(tiles[2].href, '/today?filter=reply&q=mary');
+});
+
+// REAL LIFE: each tile offers its own sort and pill words, first is the default.
+test('26. every tile has sort choices and pills starting with the defaults', () => {
+  for (const kind of ['pack', 'reply', 'low', 'cost']) {
+    assert.ok(SORT_CHOICES[kind].length >= 2);
+    assert.equal(PILL_CHOICES[kind][0].value, 'all');
+  }
+  assert.equal(SORT_CHOICES.pack[0].value, 'oldest');
+  assert.equal(SORT_CHOICES.low[0].value, 'emptiest');
+  assert.equal(SORT_CHOICES.cost[0].value, 'units');
+  assert.deepEqual(todaySortChoices('all').map((c) => c.value), ['kind', 'newest', 'oldest']);
+  assert.deepEqual(PILL_CHOICES.all.map((c) => c.value), ['all', 'today', 'overdue', 'big']);
+});
+
+// REAL LIFE: choosing a pill returns to page 1 and keeps the search.
+test('27. todayPills builds links that keep the search and go to page 1', () => {
+  const pills = todayPills({ filter: 'pack', q: 'mary', page: 4 });
+  assert.equal(pills.length, 4);
+  assert.equal(pills[0].href, '/today?filter=pack&q=mary');
+  assert.equal(pills[3].href, '/today?filter=pack&q=mary&pill=big');
+  const allPills = todayPills({ filter: 'all', q: 'x' });
+  assert.equal(allPills[0].href, '/today?q=x');
+  assert.equal(allPills[2].href, '/today?q=x&pill=overdue');
+});
+
+// REAL LIFE: no empty or pointless controls.
+test('28. the toolbar shows sort and pills on a tile, and category only when there are categories', () => {
+  assert.deepEqual(todayToolbar({ filter: 'all' }, []), { showSearch: true, showSort: true, showPills: true, showCategory: false });
+  assert.equal(todayToolbar({ filter: 'low' }, [{ slug: 'a', name: 'A', count: 1 }]).showCategory, true);
+  assert.equal(todayToolbar({ filter: 'low' }, []).showCategory, false);
+  assert.equal(todayToolbar({ filter: 'reply' }, [{ slug: 'a', name: 'A', count: 1 }]).showCategory, false);
+});
+
+// REAL LIFE: the search box tells you what it looks through.
+test('29. each tile has its own search placeholder', () => {
+  const words = ['all', 'pack', 'reply', 'low', 'cost'].map(todayPlaceholder);
+  assert.equal(new Set(words).size, 5);
+});
+
+// REAL LIFE: "No matches" must not be confused with "all caught up".
+test('30. todayEmpty says No matches when filters hide real jobs, and keeps the old words otherwise', () => {
+  assert.equal(todayEmpty('pack', { all: 5, pack: 3 }, true).title, 'No matches');
+  assert.notEqual(todayEmpty('pack', { all: 5, pack: 3 }, false).title, 'No matches');
+  assert.notEqual(todayEmpty('pack', { all: 0, pack: 0 }, true).title, 'No matches');
+});
+
+// REAL LIFE: the Clear/narrowed state is detected from the address.
+test('31. hasNarrowing is true for a search, pill or category', () => {
+  assert.equal(hasNarrowing({ filter: 'pack' }), false);
+  assert.equal(hasNarrowing({ filter: 'pack', q: 'x' }), true);
+  assert.equal(hasNarrowing({ filter: 'pack', pill: 'old' }), true);
+  assert.equal(hasNarrowing({ filter: 'low', category: 'a' }), true);
+});
+
+// REAL LIFE: on All each kind is capped at one page; she must be told to pick a tile.
+test('32. allCappedNote appears only when some kind has more than a page', () => {
+  assert.match(allCappedNote({ pack: 21, reply: 0, low: 0, cost: 0 }, 20), /Pick a tile/);
+  assert.equal(allCappedNote({ pack: 20, reply: 3, low: 1, cost: 2 }, 20), null);
+});
+
+// REAL LIFE: the website and the API must agree on the words, or a sort would silently fall back to the default.
+test('33. the web sort and pill words match the API allow-lists', async () => {
+  const api = await import('../../api/src/services/todayParams.js');
+  for (const kind of ['pack', 'reply', 'low', 'cost']) {
+    assert.deepEqual(SORT_CHOICES[kind].map((c) => c.value), api.SORTS[kind]);
+    assert.deepEqual(PILL_CHOICES[kind].map((c) => c.value), api.PILLS[kind]);
+  }
+  assert.deepEqual(['pack', 'low', 'cost'], api.CATEGORY_KINDS);
+  // (Week 31 Day 1) The All tile's words too.
+  assert.deepEqual(SORT_CHOICES.all.map((c) => c.value), api.ALL_SORTS);
+  assert.deepEqual(PILL_CHOICES.all.map((c) => c.value), api.ALL_PILLS);
+});
+
+// REAL LIFE: the Today page's "No jobs" must not change Stock's "No products".
+test('34. showingText says No jobs only when asked and No products otherwise', async () => {
+  const { showingText } = await import('../src/lib/pagination.js');
+  assert.equal(showingText(1, 20, 0), 'No products');
+  assert.equal(showingText(1, 20, 0, 'jobs'), 'No jobs');
+  assert.equal(showingText(2, 20, 45), 'Showing 21 to 40 of 45');
+});
+
+// REAL LIFE (Week 31 Day 1): choosing a sort on All keeps the search and shows in the address; the default stays out.
+test('35. todayHref on All carries newest or a pill, and leaves the default sort out', () => {
+  assert.equal(todayHref({ filter: 'all', sort: 'newest' }), '/today?sort=newest');
+  assert.equal(todayHref({ filter: 'all', sort: 'kind', pill: 'overdue', q: 'mary' }), '/today?q=mary&pill=overdue');
+  assert.equal(todayApiPath({ sort: 'oldest' }), '/today?sort=oldest');
 });

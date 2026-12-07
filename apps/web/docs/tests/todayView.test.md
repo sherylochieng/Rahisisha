@@ -38,3 +38,13 @@ If you changed a word on purpose, change it in `todayView.js`, here and in the g
 
 ## IF YOU ONLY READ THIS PART
 18 checks that the Today words and links are right and that nothing private appears.
+
+---
+
+## UPDATE (Week 31 Day 1): tests 19 to 34
+*Added, nothing removed.* 19 to 22 parsing (good words kept, bad replaced, repeated words, category only where it applies, All ignores extras). 23 and 24 addresses. 25 tiles keep the search. 26 to 29 sort, pills, toolbar rules, placeholders. 30 "No matches" vs "all caught up". 31 and 32 narrowing and the All note. 33 web and API word lists match (a mismatch means a sort silently does nothing: fix first). 34 "No jobs" does not change Stock's "No products".
+
+---
+
+## UPDATE (Week 31 Day 1, All tile)
+*Adjusted, nothing removed.* Tests 19, 22, 26, 27, 28 and 33 now expect the All words (sort `kind`, pills today/overdue/big, toolbar on All). New 35: addresses on All carry `newest` or a pill and leave the default out. Test 33 failing means the web and API words differ: a button would do nothing.
