@@ -38,3 +38,6 @@ The `<div className="hidden md:flex">` that holds the Sidebar now also has `bg-b
 
 ## UPDATE (Week 31 Day 1, the "Needs you today" page)
 The layout now makes one small request, `serverGet('/today')`, and turns the answer into the sidebar badge with `navBadge()`. It has `.catch(() => null)` on purpose: if it fails, the menu shows no badge and the page the owner asked for still opens (test 3 in [todayLayout.test.md](../../../tests/todayLayout.test.md)). The text is passed to `<Sidebar todayBadge=...>` and `<MobileNav todayBadge=...>`. Tradeoff: this adds four small reads to every page load; the API caps and counts them cheaply. If it ever feels slow, the badge can move to a counts-only endpoint.
+
+## UPDATE (Week 31 Day 2, Setup checklist)
+The layout also asks `GET /setup` (a failed request is caught, so it only hides the line) and draws `<SetupLine />` under the header. See [SetupLine.md](../../components/owner/SetupLine.md). Nothing removed.

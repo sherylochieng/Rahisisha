@@ -66,6 +66,9 @@ import BackToTopButton from '../../components/shared/BackToTopButton';
 // (Week 31 Day 1) the count on the Today menu item: one small API call per page, caught so a failure only hides the badge.
 import { serverGet } from '../../lib/serverApi';
 import { TODAY_API_PATH, navBadge } from '../../lib/todayView';
+// (Week 31 Day 2, Setup checklist) the thin "Finish setting up your shop" line. A failed request only hides the line.
+import SetupLine from '../../components/owner/SetupLine';
+import { SETUP_API_PATH, setupLineView } from '../../lib/setupView';
 
 // children = whichever page the visitor asked for (for example the dashboard)
 export default async function AuthedLayout({ children }) {
@@ -75,6 +78,9 @@ export default async function AuthedLayout({ children }) {
   const { user, tenant } = await requireSession();
   // (Week 31 Day 1) If this request fails the menu simply shows no badge; the page the owner asked for still opens.
   const todayBadge = navBadge((await serverGet(TODAY_API_PATH).catch(() => null))?.counts);
+
+  // (Week 31 Day 2) null when the setup is complete or the request fails: the line is simply not drawn.
+  const setupLine = setupLineView(await serverGet(SETUP_API_PATH).catch(() => null));
 
   // STEP 2: draw the room
   return (
@@ -109,6 +115,9 @@ export default async function AuthedLayout({ children }) {
           <p className="text-sm text-gray-400">{tenant.name}</p>
         </header>
 
+        {/* (Week 31 Day 2) the thin setup reminder; it hides itself on Overview and the setup pages */}
+        <SetupLine line={setupLine} />
+
         {/* The page the visitor asked for */}
         <main className="flex-1 p-4 sm:p-8">{children}</main>
       </div>
@@ -124,4 +133,8 @@ export default async function AuthedLayout({ children }) {
 // =============================================================================
 // <BackToTopButton /> : one line, placed once here so EVERY owner page gets a way back to the top. Nothing removed.
 // RELATED FILES (added): apps/web/src/components/shared/BackToTopButton.js, apps/web/src/hooks/useScrolledPast.js
+// =============================================================================
+// =============================================================================
+// ADDED IN WEEK 31 DAY 2 (Setup checklist): <SetupLine /> under the header, fed by GET /setup (caught, so a failure only hides it). Nothing removed.
+// RELATED FILES (added): apps/web/src/components/owner/SetupLine.js, apps/web/src/lib/setupView.js
 // =============================================================================
