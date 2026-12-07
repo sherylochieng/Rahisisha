@@ -12,6 +12,9 @@
 //   Tested:   apps/api/tests/sales.happy-path.test.js, apps/api/tests/dashboard.overview.test.js,
 //             apps/api/tests/isolation/sales.cross-tenant.test.js
 //
+// UPDATE (Week 31 Day 1, Sales page): readSales also understands period 'all' (All time): the totals, best sellers and the
+//   comparison cover every counted order, the bars show the last 30 days. Added, nothing removed.
+//
 // WHY THIS FILE EXISTS: the owner's Overview and Sales pages need the same numbers (sales, orders, best sellers,
 //   customers). This file counts them once, so the two pages can never disagree.
 // WHY IMPORTANT / DANGER: money. If an unpaid or cancelled order were counted, the owner would think she earned money
@@ -84,8 +87,14 @@ export async function readSales(db, period) {
 
   // ONE ROW PER DAY, zero-filled. generate_series makes every day of the window, then each day gets its orders (or none).
   // Real life: a calendar with every day printed, even the days nothing sold.
+  // (Week 31 Day 1, Sales page) All time: the totals cover every day since the first sale, but the bars would be hundreds of
+  // columns wide, so they show only the last 30 days (the same as the 30d tab). Real life: the owner sees her lifetime total
+  // and the shape of the last month beside it.
+  const barWindow = period === 'all' ? PERIOD_SQL['30d'] : { start, days };
+  const barCte = `WITH w AS (SELECT ${barWindow.start} AS s, (${barWindow.days})::int AS d)`;
+
   const perDay = await db.query(
-    `${windowCte}
+    `${barCte}
      SELECT to_char(g.day, 'YYYY-MM-DD') AS day,
             COALESCE(SUM(o.total_cents), 0)::bigint AS cents,
             COUNT(o.id)::int AS orders
@@ -138,8 +147,17 @@ export async function readSales(db, period) {
     salesCents: Number(r.cents),
     orders: r.orders,
   }));
-  const salesCents = daysList.reduce((sum, d) => sum + d.salesCents, 0);
-  const orders = daysList.reduce((sum, d) => sum + d.orders, 0);
+  let salesCents = daysList.reduce((sum, d) => sum + d.salesCents, 0);
+  let orders = daysList.reduce((sum, d) => sum + d.orders, 0);
+  // (Week 31 Day 1) All time: the totals come from every counted order, not only the 30 bar days.
+  if (period === 'all') {
+    const totals = await db.query(
+      `SELECT COALESCE(SUM(total_cents), 0)::bigint AS cents, COUNT(*)::int AS orders FROM orders WHERE status = ANY($1::text[])`,
+      [COUNTED_STATUSES]
+    );
+    salesCents = Number(totals.rows[0].cents);
+    orders = totals.rows[0].orders;
+  }
 
   return {
     period,
