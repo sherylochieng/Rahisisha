@@ -69,3 +69,13 @@ Error page: the API call failed; check the API log. A tile shows 0 but rows exis
 
 ## IF YOU ONLY READ THIS PART
 `/today`: five filter tiles with exact counts and a list of jobs, each row opening the right page. Loud on failure.
+
+---
+
+## UPDATE (Week 31 Day 1): search, sort, pills, category and pages
+*Added, nothing removed.* The page reads `parseTodayParams(await searchParams)`, asks `serverGet(todayApiPath(params))`, and draws [TodayToolbar](../components/owner/TodayToolbar.md), `FilterPills` (links) and the shared `Pagination` (word "jobs") for a tile. The tiles still show exact counts. On All, a small note says each kind shows its first 20. Empty list with filters on says "No matches". The badge and Overview line are unchanged. **Goes wrong:** page numbers missing -> `list.total` is 0 or the filter is All.
+
+---
+
+## UPDATE (Week 31 Day 1, All tile)
+*Added.* The toolbar and pills now also show on the All tile (sort: By kind, Newest first, Waiting longest; pills: All, New today, Overdue, Big orders). Page numbers still show only on a specific tile.
