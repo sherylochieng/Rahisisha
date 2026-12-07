@@ -54,8 +54,8 @@ test('2. both menus draw the badge only on the Today item', () => {
 // REAL LIFE: if the badge request fails, every page must still open (only the badge disappears).
 test('3. the layout asks for the count with a catch and passes it to both menus', () => {
   assert.match(layout, /serverGet\(TODAY_API_PATH\)\.catch\(\(\) => null\)/);
-  assert.match(layout, /<Sidebar shopName=\{tenant\.name\} todayBadge=\{todayBadge\} \/>/);
-  assert.match(layout, /<MobileNav todayBadge=\{todayBadge\} \/>/);
+  assert.match(layout, /<Sidebar shopName=\{tenant\.name\} todayBadge=\{todayBadge\}( setupNav=\{setupNav\})? \/>/); // (Week 31 Day 2) setupNav added
+  assert.match(layout, /<MobileNav todayBadge=\{todayBadge\}( setupNav=\{setupNav\})? \/>/); // (Week 31 Day 2) setupNav added
 });
 
 // REAL LIFE: the Overview line is a convenience; its failure must never take the Overview down.

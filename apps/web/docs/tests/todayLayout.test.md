@@ -41,3 +41,6 @@ If you renamed something on purpose, update the word in the test and here. Never
 
 ## UPDATE (Week 31 Day 2, Add costs)
 Test 12 now checks the new footnote words ("profit shows, for your next sales and, if you choose, your past ones too") and the `/costs` link. Real life if it fails: the page tells the owner something untrue about what adding a cost does, or the link is gone.
+
+## UPDATE (Week 31 Day 2, Sidebar groups)
+Test 3: the two layout regexes now also accept the new `setupNav` prop on `<Sidebar>` and `<MobileNav>` (an optional group). Nothing else changed.
