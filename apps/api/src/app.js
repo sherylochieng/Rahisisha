@@ -35,6 +35,7 @@ import dashboardRouter from './routes/dashboard.routes.js';
 import salesRouter from './routes/sales.routes.js'; // (Day 5) the Sales page
 import todayRouter from './routes/today.routes.js'; // (Week 31 Day 1) the Needs you today page
 import stockRouter from './routes/stock.routes.js'; // (Day 5, Batch C1) the Stock page
+import costsRouter from './routes/costs.routes.js'; // (Week 31 Day 2) the Add costs quick list
 import tenantsRouter from './routes/tenants.routes.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { withTenant }  from './middleware/withTenant.js';
@@ -154,6 +155,7 @@ app.use('/v1/sales', requireAuth, withTenant, salesRouter); // (Day 5) the owner
 app.use('/v1/today', requireAuth, withTenant, todayRouter); // (Week 31 Day 1) the owner's Needs you today page
 // (Day 5, Batch C1) the owner's Stock page: list, Add stock, history. Writes are blocked while a shop is suspended.
 app.use('/v1/stock', requireAuth, withTenant, blockWritesWhenSuspended, stockRouter);
+app.use('/v1/costs', requireAuth, withTenant, blockWritesWhenSuspended, costsRouter); // (Week 31 Day 2) the owner's Add costs quick list
 
 // Inbox route (Week 29 Day 4): WhatsApp + USSD in one list. Same double guard.
 app.use('/v1/inbox', requireAuth, withTenant, blockWritesWhenSuspended, inboxRouter);
