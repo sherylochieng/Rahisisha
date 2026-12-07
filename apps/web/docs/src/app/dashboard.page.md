@@ -22,3 +22,9 @@ Each row in Latest products is now a link to that product's edit page (/products
 
 ## UPDATE (Week 30 Day 5, clickable Latest products)
 Each row in Latest products is now a link to the Products list searched for that product (productsHref with q), so the owner sees it where it is listed and can edit it from there. It has a faint grey hover and an arrow. The name, price and status tag are the same as before.
+
+## UPDATE (Week 31 Day 1, Batch C3: profit and best earners)
+- **New card:** `<BestEarners profit={profit} />` now sits next to Best sellers in the bottom row ([BestEarners.md](../components/owner/BestEarners.md)).
+- **New request:** `const profit = await serverGet(profitPath()).catch(() => null);` asks the API for this month's profit and the best five ([profitView.md](../lib/profitView.md)). The `.catch` matters: if the profit request fails (for example while a new API version deploys), the card says "not available" and the rest of Overview still opens.
+- **Layout change:** the shop link card moved to its own row below (before, Best sellers and the shop link card shared the row). Nothing was removed.
+- Real life: you open Overview, see what sold most and what earned most side by side.

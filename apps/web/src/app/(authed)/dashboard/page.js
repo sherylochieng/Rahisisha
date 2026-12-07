@@ -72,6 +72,13 @@
 // =============================================================================
 
 // serverGet: calls the API with the visitor's login cookie
+// =============================================================================
+// UPDATE (Week 31 Day 1, Batch C3: profit and best earners): the bottom row now holds Best sellers next to a new Best earners card
+// (this month's profit, margin and the top five earners). The page fetches /sales/profit with profitPath(); if that request fails it
+// becomes null (.catch) and the card says "not available" while the rest of Overview still opens. The shop link card moved to its
+// own row below. See BestEarners.js, profitView.js and tests/bestEarnersLayout.test.mjs. Nothing else was removed.
+// =============================================================================
+
 import { serverGet } from '../../../lib/serverApi';
 
 // ✅ AFTER (NEW): the shared "nothing here yet" box
@@ -98,6 +105,8 @@ import StatCard from '../../../components/owner/StatCard';
 import { productsHref } from '../../../lib/productsHref';
 import SalesBars from '../../../components/owner/SalesBars';
 import BestSellers from '../../../components/owner/BestSellers';
+import BestEarners from '../../../components/owner/BestEarners';   // (Week 31 Day 1, Batch C3) profit and best earners
+import { profitPath } from '../../../lib/profitView';
 // The words and maths for the cards (money, "more than yesterday", bars, customers). Pure, tested in tests/salesView.test.mjs.
 import {
   kes, moreThanYesterday, barView, customersView, waitingOrdersHint, waitingRepliesHint,
@@ -147,6 +156,10 @@ export default async function DashboardPage() {
   // (Batch 4c-3b) stockAttention is { low, soldOut }. The `?? {}` keeps the page working even if the
   // API is an older version that does not send it yet (the card then says "All stocked up").
   const { low = 0, soldOut = 0 } = stockAttention ?? {};
+
+  // (Week 31 Day 1, Batch C3) PROFIT for the Best earners card: this month, the best five. If this request fails for any reason
+  // (for example the API is still deploying) the card says "not available" and the rest of Overview still opens.
+  const profit = await serverGet(profitPath()).catch(() => null);
 
   // STEP 1b (Week 29 Day 4 follow-up): build the shop's public link.
   // The shop word comes from the login session, never from the visitor.
@@ -254,6 +267,8 @@ export default async function DashboardPage() {
       </div>
 
       {/* BOTTOM ROW: best sellers this week, and the shop link (Copy link, WhatsApp, Share, Open: the card we already had). */}
+      {/* (Week 31 Day 1, Batch C3) Best earners now sits NEXT TO Best sellers (what sells most beside what earns most); the shop link card
+          moves to its own row below. Before: Best sellers and the shop link card shared this row. */}
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <h2 className="font-display text-base font-bold text-brand-navy">Best sellers this week</h2>
@@ -261,9 +276,10 @@ export default async function DashboardPage() {
             <BestSellers items={bestSellers} emptyText="Your best sellers appear here after your first paid order." />
           </div>
         </div>
-        {/* Hidden if the link could not be built */}
-        {shopUrl && <ShopLinkCard url={shopUrl} shopName={tenant.name} showOpen={false} />}
+        <BestEarners profit={profit} />
       </div>
+      {/* Hidden if the link could not be built */}
+      {shopUrl && <ShopLinkCard url={shopUrl} shopName={tenant.name} showOpen={false} />}
 
       {/* BOTTOM: the five newest products */}
       <div className="bg-white rounded-2xl border border-gray-100 p-6">
