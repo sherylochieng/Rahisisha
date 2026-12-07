@@ -78,3 +78,11 @@ Nothing was removed. `StatTile` now also takes `hint` (a small line under the nu
 ```
 When something goes wrong: a tag does not show -> `tags` was `[null]`; filter with `.filter(Boolean)`. A tile is orange when it should not be -> `tone="attention"` or `active` was passed.
 Related: [SectionCard.md](SectionCard.md), [overviewView.md](../../lib/overviewView.md), [overviewLayout.test.md](../../../tests/overviewLayout.test.md).
+
+## UPDATE (Week 31 Day 2, link arrow)
+A tile that is a link (it has `href`) now draws a small orange arrow in its top-right corner, so a tappable tile is easy to tell from a plain read-out. The orange OUTLINE still means only "this is the one you chose" (`active`) or "needs you" (`tone="attention"`), never "clickable".
+- New optional prop `linkArrow` (default true). Pass `linkArrow={false}` to hide the arrow on one tile.
+- The arrow is an inline SVG with `aria-hidden="true"`, so no icon font is needed and a screen reader just announces the link.
+- The label gets a little extra right padding on a link tile so a long label never runs under the arrow, and the link gets `relative` so the arrow sits in the corner.
+- When something goes wrong: an arrow on a tile that should be a read-out -> it was given an `href`; remove the `href` or pass `linkArrow={false}`. No arrow on a link -> `linkArrow={false}` was passed.
+- Nothing was removed; existing props and looks are unchanged except the added arrow on linked tiles.

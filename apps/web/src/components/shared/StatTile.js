@@ -47,6 +47,11 @@
  *      page draws exactly as before. This is how Overview's Sales today, Orders waiting, Customers, Wallet, Messages, Needs restocking and
  *      Your shop now look like Stock. Tested in tests/overviewLayout.test.mjs. StatCard is still used by the Sales page until its own mockup.
  *
+ * (Week 31 Day 2, link arrow) ADDED, nothing removed: a tile that is a link (it has href) now draws a small orange arrow in its top-right
+ *      corner, so you can tell a tappable tile from a plain read-out. Orange outline still means only "this is the one you chose" (active) or
+ *      "needs you" (tone attention). New optional prop linkArrow = true; pass linkArrow={false} to hide the arrow on one tile. The arrow is an
+ *      inline SVG (aria-hidden), so it adds no icon font. Tested in tests/overviewLayout.test.mjs (test 8) and tests/stockBuyLayout.test.mjs.
+ *
  * WHEN SOMETHING GOES WRONG: the number is not orange -> the page still uses StatCard. A tile does not light up -> the
  *      page passes active={false}.
  *
@@ -66,13 +71,32 @@ const HINT_CLASS = { up: THEME.hintUp, down: THEME.hintDown, flat: THEME.hint };
 // (Week 31 Day 1) New optional props: hint, hintTone, note, tone, tags (see the header). Defaults draw the same tile as before.
 export default function StatTile({
   label, value, active = false, href = null,
-  hint = '', hintTone = 'flat', note = '', tone = 'plain', tags = [],
+  hint = '', hintTone = 'flat', note = '', tone = 'plain', tags = [], linkArrow = true,
 }) {
   // Show a dash when there is no number yet (never "undefined").
   const shown = value === null || value === undefined ? '-' : value;
+  // showArrow: only a tile that is a link gets the arrow (a read-out tile never does).
+  const showArrow = Boolean(href) && linkArrow;
   const inside = (
     <>
-      <p className={THEME.statLabel}>{label}</p>
+      {/* linkArrow: a small orange arrow top-right says "this tile opens something". aria-hidden: the link itself is already announced. */}
+      {showArrow && (
+        <svg
+          aria-hidden="true"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className="absolute right-2.5 top-2.5 text-brand-orange"
+        >
+          <path d="M7 17L17 7M9 7h8v8" />
+        </svg>
+      )}
+      <p className={showArrow ? `${THEME.statLabel} pr-5` : THEME.statLabel}>{label}</p>
       <p className={`mt-1 ${THEME.statNumber}`}>
         {shown}
         {/* note = a small grey word after the number, like "waiting" or "new this week" */}
@@ -92,7 +116,7 @@ export default function StatTile({
   const lit = active || tone === 'attention';
   const box = `${THEME.statTile} ${lit ? THEME.statTileOn : THEME.statTileOff}`;
   return href ? (
-    <Link href={href} aria-current={active ? 'page' : undefined} className={box}>{inside}</Link>
+    <Link href={href} aria-current={active ? 'page' : undefined} className={`${box} relative`}>{inside}</Link>
   ) : (
     <div className={box}>{inside}</div>
   );
