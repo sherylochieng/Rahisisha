@@ -9,7 +9,7 @@
  * HOW TO USE: node --experimental-vm-modules node_modules/jest-cli/bin/jest.js tests/customers.shape.test.js --runInBand
  * WHEN A TEST FAILS: read the test name as a sentence, its REAL LIFE line, then the shape function.
  */
-import { shapeCustomers, shapeCustomer } from '../src/services/customers.service.js';
+import { shapeCustomers, shapeCustomer, withLastOrders } from '../src/services/customers.service.js';
 
 // WHAT THIS IS: a database-like row. The database sends big numbers as text.
 const row = (o = {}) => ({
@@ -60,4 +60,15 @@ test('5. a customer who never paid has zero stats', () => {
   const r = shapeCustomer({ id: 'c2', name: null, phone: '254700000000', channel: 'ussd', created_at: '2026-12-01T00:00:00Z' }, undefined, undefined);
   expect(r.stats).toEqual({ orders: 0, spentCents: 0, firstOrderAt: null, lastOrderAt: null, isNew: false, isRepeat: false, isQuiet: false });
   expect(r.orders).toEqual([]);
+});
+
+// REAL LIFE: (WhatsApp message) the list button needs each customer's last order; a customer without one must still show.
+test('6. each customer gets their last order, or null', () => {
+  const items = shapeCustomers([row({ id: 'c1' }), row({ id: 'c2', name: 'Mercy' })]);
+  const out = withLastOrders(items, [{ customer_id: 'c1', id: 'o9', created_at: '2026-12-05T08:00:00Z', items: 'Floral dress (M)' }]);
+  expect(out[0].lastOrder).toEqual({ id: 'o9', createdAt: '2026-12-05T08:00:00.000Z', items: 'Floral dress (M)' });
+  expect(out[1].lastOrder).toBeNull();
+  expect(out[0].name).toBe('Wanjiru Kamau');
+  expect(withLastOrders(undefined, undefined)).toEqual([]);
+  expect(withLastOrders(items, [])[0].lastOrder).toBeNull();
 });

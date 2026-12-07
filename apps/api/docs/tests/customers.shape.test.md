@@ -22,3 +22,6 @@ Test 1 first: spent comes from the database as text.
 
 ## IF YOU ONLY READ THIS PART
 Test 1 keeps money as real numbers.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+Test 6 added: "each customer gets their last order, or null". Real life if it fails: the WhatsApp button on a row names the wrong order or crashes for a customer with none. Urgency: medium. It feeds `withLastOrders` database-like rows and checks the match by customer, the null case, and empty input.
