@@ -43,7 +43,7 @@ test('1. the Overview draws number tiles with StatTile and no longer uses the ol
 // REAL LIFE: every card the owner had must still be on the page after a restyle.
 test('2. every Overview card is still there', () => {
   for (const word of ['Sales today', 'Orders waiting for you', 'Customers', 'Wallet balance', 'Messages', '<RestockCard', 'Your shop',
-    'Sales this week', '<BestSellers', '<BestEarners', '<ShopLinkCard', 'Latest products']) {
+    'Sales this week', '<BestSellers', '<BestEarners', '<TrackedShopLinkCard', 'Latest products']) {
     assert.ok(page.includes(word), `missing: ${word}`);
   }
 });

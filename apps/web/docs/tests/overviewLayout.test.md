@@ -33,3 +33,6 @@ If you renamed something on purpose, update the word in the test and in this gui
 
 ## IF YOU ONLY READ THIS PART
 11 checks that Overview keeps every card, uses the shared look, and that the profit card can never take the page down.
+
+## UPDATE (Week 31 Day 2, Setup checklist)
+In test 2 the word list now expects `<TrackedShopLinkCard` where it expected `<ShopLinkCard` (Overview uses the wrapper that remembers a share). Nothing else changed.
