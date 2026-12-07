@@ -1,0 +1,25 @@
+**FILE: apps/web/tests/customersLayout.test.mjs** (Week 31 Day 2)
+
+RELATED FILES: [customersLayout.test.mjs](../../tests/customersLayout.test.mjs), [customers.page.md](../src/app/customers.page.md), [customers.id.page.md](../src/app/customers.id.page.md).
+
+## WHAT THIS IS
+Nine checks that read the source (comment lines dropped) for rules a pure function cannot prove. Run: `node --test tests/customersLayout.test.mjs`
+
+## How to use this when a test fails
+| Test | Real life if it fails | Urgency |
+|---|---|---|
+| 1 loud errors | A failing API shows a calm empty list | Urgent |
+| 2 Not found | A bad id crashes instead of Not found | High |
+| 3 server and client | A page became client-side and heavy | Medium |
+| 4 one link per row | Invalid HTML, broken taps on phones | High |
+| 5 page 1 on change | A search lands on a missing page | Medium |
+| 6 menu | Customers vanished from the menu or moved | Medium |
+| 7 WhatsApp link | The button opens unsafely or shows with no link | High |
+| 8 tiles and grid | Tiles stop filtering, columns misalign | Medium |
+| 9 loading | A blank screen on slow phones | Low |
+
+## WHEN SOMETHING GOES WRONG
+Test 6 fails: check NAV_ITEMS in Sidebar.js (Orders, Customers, Wallet order).
+
+## IF YOU ONLY READ THIS PART
+Tests 1, 4 and 7 matter most.
