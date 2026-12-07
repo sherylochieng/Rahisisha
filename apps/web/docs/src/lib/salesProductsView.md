@@ -80,3 +80,6 @@ const rows = salesProductRows(answer.items);
 
 ## IF YOU ONLY READ THIS PART
 Safe address words in, readable rows and tiles out. No cost price reads "No cost yet", never zero.
+
+## UPDATE (Week 31 Day 2, Add costs)
+`missingCostNote` now points its "Add costs" link at `/costs` (the new quick list, see [costsView.md](costsView.md)) instead of `/today?filter=cost`. Nothing else changed. If the note opens the wrong page, check the `href` in `missingCostNote` and test 11 in salesProductsView.test.mjs.

@@ -176,7 +176,7 @@ export function missingCostNote(profit) {
   return {
     text: `${products} ${products === 1 ? 'product has' : 'products have'} no cost price yet, so ${products === 1 ? 'its' : 'their'} profit is left out.`,
     linkText: 'Add costs',
-    href: '/today?filter=cost',
+    href: '/costs', // (Week 31 Day 2) the Add costs quick list (was /today?filter=cost)
   };
 }
 
