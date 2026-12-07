@@ -32,3 +32,26 @@ Test 5 failing means an older rule changed (`readOrdersWaiting`, `readWaitingRep
 
 ## IF YOU ONLY READ THIS PART
 The page's four lists match the Overview's counts and stay inside the rules above.
+
+---
+
+## UPDATE (Week 31 Day 1): tests 11 to 28 (a second shop, "TodayFilters")
+*Added, nothing removed.* A second shop with 14 jobs (3 orders to pack, 3 waiting chats, 3 low-stock products, 5 missing costs) proves the new features against the real database.
+| # | Proves | Who is hurt if it fails |
+|---|---|---|
+| 11 | order search finds customer or item, any letter case | she cannot find Mary |
+| 12 | searching never changes tile counts | tiles jump while she types |
+| 13, 14 | chat and stock/cost search | same |
+| 15 | `%` and `_` are plain letters | "50%" matches everything |
+| 16, 17 | sort words per kind | wrong job on top |
+| 18 | a dangerous sort word is never run | security |
+| 19 to 21 | every pill | rows under the wrong pill |
+| 22 to 24 | categories, "none", chats ignore, category menu counts | restocking the wrong group |
+| 25, 26 | 20 per page, page past the end moves to the last, two pages hold every order once | jobs missing or doubled |
+| 27, 28 | `all` search and the empty-options answer shape | badge and Overview break |
+Test 8 now also expects `list` and `categories`. **When one fails:** find its row, read the matching builder in [today.service.md](../src/services/today.service.md).
+
+---
+
+## UPDATE (Week 31 Day 1, All tile): tests 29 to 33
+*Added, nothing removed.* 29 pill today (stock and costs hide), 30 pill overdue (Mary, Dan, the sold-out Beta dress), 31 pill big (only Mary), 32 sort newest and oldest mix orders and messages by time with stock and costs last, 33 no sort keeps the old order and a made-up sort or pill falls back. A failure in 32 or 33 means the All list shows the wrong job first. Test 29 avoids depending on the clock by checking Eve (5 minutes ago) and Dan (3 days), never Carol.
