@@ -62,7 +62,8 @@ import { shopShareText, whatsappHref } from '../../lib/shareLinks';
 
 // (Week 30 Day 5) showOpen = false hides the Open button. The Overview page has a View my shop button at the top, so it
 // passes showOpen={false} and the same action is not shown twice. Everywhere else it stays true (nothing changes).
-export default function ShopLinkCard({ url, shopName, showOpen = true }) {
+export default function ShopLinkCard({ url, shopName, showOpen = true, onShared }) {
+  // (Week 31 Day 2) onShared is optional: the setup checklist passes it so a copy or share ticks 'Share your shop link'. Without it nothing changes.
   // (Week 30 Day 3, Products page step 2b) The copy / share / "Copied!" behaviour now lives in ONE
   // hook (hooks/useCopyLink.js) and the WhatsApp words in lib/shareLinks.js, because the Products
   // page needs the same thing on many buttons. The card behaves exactly as before:
@@ -74,8 +75,8 @@ export default function ShopLinkCard({ url, shopName, showOpen = true }) {
   const whatsappLink = whatsappHref(shopShareText(shopName, url));
 
   // Click handlers: tiny wrappers so the buttons below read the same as before.
-  const handleCopy = () => copy(url);
-  const handleShare = () => share({ title: shopName, text: `Visit ${shopName} online`, url });
+  const handleCopy = () => { copy(url); onShared?.(); };
+  const handleShare = () => { share({ title: shopName, text: `Visit ${shopName} online`, url }); onShared?.(); };
 
   // ---- THE PREVIOUS INLINE VERSION, kept for the record (same behaviour, now in the hook) ----
   //   // Short message after a click: '' (nothing), 'Copied!' or a gentle error
@@ -156,6 +157,7 @@ export default function ShopLinkCard({ url, shopName, showOpen = true }) {
 
         <a
           href={whatsappLink}
+          onClick={() => onShared?.()}
           target="_blank"
           rel="noopener noreferrer"
           className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50"

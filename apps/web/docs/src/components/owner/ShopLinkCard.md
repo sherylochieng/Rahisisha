@@ -88,3 +88,6 @@ New optional prop showOpen (default true). The Overview page passes showOpen={fa
 
 ## UPDATE (Week 31 Day 1, Overview in the shared look)
 One class changed: the card border is `border-gray-200` (was `border-gray-100`) so it matches the shared cards next to it on the Overview. Nothing else changed. The same card on other pages gets the slightly darker border too.
+
+## UPDATE (Week 31 Day 2, Setup checklist)
+New optional prop `onShared`. When given, it is called after Copy link, Share on WhatsApp and Share.... Without it nothing changes. Two lines changed to add the call (`handleCopy`, `handleShare` became small blocks); the function signature gained `onShared`. See [TrackedShopLinkCard.md](TrackedShopLinkCard.md).
