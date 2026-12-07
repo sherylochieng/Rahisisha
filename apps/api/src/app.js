@@ -33,6 +33,7 @@ import photosRouter from './routes/photos.routes.js';
 import ordersRouter   from './routes/orders.routes.js';
 import dashboardRouter from './routes/dashboard.routes.js';
 import salesRouter from './routes/sales.routes.js'; // (Day 5) the Sales page
+import todayRouter from './routes/today.routes.js'; // (Week 31 Day 1) the Needs you today page
 import stockRouter from './routes/stock.routes.js'; // (Day 5, Batch C1) the Stock page
 import tenantsRouter from './routes/tenants.routes.js';
 import { requireAuth } from './middleware/requireAuth.js';
@@ -150,6 +151,7 @@ app.use('/v1/orders', requireAuth, withTenant, blockWritesWhenSuspended, ordersR
 // skipped either one
 app.use('/v1/dashboard', requireAuth, withTenant, dashboardRouter);
 app.use('/v1/sales', requireAuth, withTenant, salesRouter); // (Day 5) the owner's Sales page
+app.use('/v1/today', requireAuth, withTenant, todayRouter); // (Week 31 Day 1) the owner's Needs you today page
 // (Day 5, Batch C1) the owner's Stock page: list, Add stock, history. Writes are blocked while a shop is suspended.
 app.use('/v1/stock', requireAuth, withTenant, blockWritesWhenSuspended, stockRouter);
 

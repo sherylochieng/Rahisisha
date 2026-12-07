@@ -283,3 +283,6 @@ Two imports and one line were added to app.js: `marketplaceRouter` and `createPu
 
 ## UPDATE (Week 30 Day 5, Batch C1)
 New route /v1/stock (stock.routes.js): the owner's Stock page (list, Add stock, product history). It is mounted behind requireAuth, withTenant and blockWritesWhenSuspended, right after /v1/sales. Nothing else changed.
+
+## UPDATE (Week 31 Day 1, the "Needs you today" page)
+Two lines were ADDED to `app.js`, nothing changed: `import todayRouter from './routes/today.routes.js'` and `app.use('/v1/today', requireAuth, withTenant, todayRouter)` (next to `/v1/sales`). The route is behind the login check and the shop connection, so every request sees only its own shop. See [today.routes.md](routes/today.routes.md), [today.controller.md](controllers/today.controller.md) and [today.service.md](services/today.service.md).
