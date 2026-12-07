@@ -11,6 +11,8 @@
  *
  * WHY THIS FILE EXISTS: one row of the customer table; tapping it opens that customer's page.
  * WHY IMPORTANT: the grid must equal the header bar's grid or the numbers sit under the wrong titles.
+ * (Week 31 Day 2, clickable rows) LOOKS CLICKABLE: an orange arrow at the end of every row (works on phones, which cannot hover), and on hover the row tints orange,
+ *      gets an orange outline and the name is underlined. The arrow is decoration (aria-hidden); the name is the real link.
  * DANGER: the row's page link covers the whole row (a stretched link); the WhatsApp button is a SEPARATE link sitting on top of it, never inside it
  *      (a link inside a link is invalid HTML). (Week 31 Day 2) Keep it outside the Link.
  * WHAT IT SOLVES: Wanjiru Kamau / 0712 345 678 / 3 / KES 4,500.00 / 5 Dec 2026 in columns; on a phone, a name with tags and one grey line.
@@ -30,11 +32,11 @@ export default function CustomerRow({ row }) {
   // relative: the page link below stretches over this whole box (after:absolute after:inset-0), so a tap anywhere opens the customer.
   // The WhatsApp button is relative z-10, so it sits ABOVE the stretched link and works on its own.
   return (
-    <div className={`relative rounded-lg px-2 py-3 transition hover:bg-gray-50 ${CUSTOMERS_GRID}`}>
+    <div className={`group relative rounded-lg border border-transparent py-3 pl-2 pr-8 transition hover:border-brand-orange hover:bg-orange-50 sm:pr-2 ${CUSTOMERS_GRID}`}>
       {/* Column 1: the name with its tags, and on a phone one grey line with the facts (sm:hidden). The only page link. */}
       <span className="min-w-0">
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <Link href={row.href} className="truncate text-sm font-semibold text-brand-navy after:absolute after:inset-0">{row.name}</Link>
+          <Link href={row.href} className="truncate text-sm font-semibold text-brand-navy group-hover:text-brand-orange group-hover:underline after:absolute after:inset-0">{row.name}</Link>
           {row.tags.map((tag) => <TagPill key={tag.text} tag={tag} />)}
         </span>
         <span className="mt-0.5 block text-xs text-gray-500 sm:hidden">
@@ -60,6 +62,8 @@ export default function CustomerRow({ row }) {
           </a>
         )}
       </span>
+      {/* Column 7: the arrow that says this row opens. On a phone it sits at the right edge (the row has room for it); from sm up it is the last grid column. */}
+      <span aria-hidden="true" className="absolute right-2 top-1/2 -translate-y-1/2 text-lg font-bold leading-none text-brand-orange sm:static sm:translate-y-0 sm:text-right">&rsaquo;</span>
     </div>
   );
 }
