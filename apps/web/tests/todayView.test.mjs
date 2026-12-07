@@ -92,13 +92,12 @@ test('7. low rows say Low or Sold out and open Stock searched for the name', () 
   assert.equal(a.button, 'Restock');
 });
 
-// REAL LIFE: the cost price is typed on the product, so the row opens Products searched for the name.
-test('8. a cost row says profit is unknown and opens Products searched for the name', () => {
+// REAL LIFE: (Week 31 Day 2) costs are typed in one place, so the row opens the Add costs quick list.
+test('8. a cost row says profit is unknown and opens the Add costs list', () => {
   const [row] = todayRows([cost]);
   assert.equal(row.detail, '4 sold, profit unknown');
   assert.equal(row.button, 'Add cost');
-  assert.ok(row.href.startsWith('/products?'));
-  assert.ok(row.href.includes('Linen'));
+  assert.equal(row.href, '/costs');
 });
 
 // REAL LIFE: tapping the Messages tile keeps only chats; the order from the API is kept for All.

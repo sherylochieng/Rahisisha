@@ -48,3 +48,6 @@ If you changed a word on purpose, change it in `todayView.js`, here and in the g
 
 ## UPDATE (Week 31 Day 1, All tile)
 *Adjusted, nothing removed.* Tests 19, 22, 26, 27, 28 and 33 now expect the All words (sort `kind`, pills today/overdue/big, toolbar on All). New 35: addresses on All carry `newest` or a pill and leave the default out. Test 33 failing means the web and API words differ: a button would do nothing.
+
+## UPDATE (Week 31 Day 2, Add costs)
+Test 8 now expects the cost row to open `/costs` (it used to expect Products searched by name). Real life if it fails: the Missing costs row opens the wrong page.
