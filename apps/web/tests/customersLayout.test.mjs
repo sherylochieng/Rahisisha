@@ -26,6 +26,8 @@ const one = code('src/app/(authed)/customers/[id]/page.js');
 const row = code('src/components/owner/CustomerRow.js');
 const bar = code('src/components/owner/CustomersToolbar.js');
 const sidebar = code('src/components/owner/Sidebar.js');
+const builder = code('src/components/owner/CustomerMessageBuilder.js');
+const shopLib = code('src/lib/ownerShop.js');
 const loadings = [code('src/app/(authed)/customers/loading.js'), code('src/app/(authed)/customers/[id]/loading.js')];
 
 // REAL LIFE: a failed API call must show an error page, never a calm empty list.
@@ -47,9 +49,17 @@ test('3. pages and row are server components, the toolbar is the client piece', 
 });
 
 // REAL LIFE: a link inside a link is invalid HTML and breaks taps on phones.
-test('4. a row is one plain link with no other link or button inside', () => {
+// (Week 31 Day 2: the row now has one page link, stretched over the row, plus ONE separate WhatsApp link that is not inside it.)
+test('4. a row has one page link and one separate WhatsApp link, never nested', () => {
   assert.equal((row.match(/<Link/g) || []).length, 1);
-  assert.doesNotMatch(row, /<a\s|<button/);
+  assert.match(row, /after:absolute after:inset-0/);
+  assert.equal((row.match(/<a\s/g) || []).length, 1);
+  assert.ok(row.search(/<a\s/) > row.indexOf('</Link>'));
+  assert.doesNotMatch(row, /<button/);
+  // the WhatsApp link must sit ABOVE the stretched page link, or tapping it would open the customer page instead.
+  assert.match(row, /relative z-10/);
+  assert.match(row, /target="_blank"/);
+  assert.match(row, /rel="noopener noreferrer"/);
 });
 
 // REAL LIFE: every change of search or sort must go back to page 1.
@@ -67,11 +77,15 @@ test('6. Customers is in the menu between Orders and Wallet', () => {
   assert.match(sidebar, /label: 'Customers',\s+href: '\/customers',\s+ready: true/);
 });
 
-// REAL LIFE: the button must open WhatsApp safely in a new tab, and only show when there is a link.
-test('7. the WhatsApp button is a safe external link shown only when it exists', () => {
-  assert.match(one, /view\.whatsapp &&/);
-  assert.match(one, /target="_blank"/);
-  assert.match(one, /rel="noopener noreferrer"/);
+// REAL LIFE: the button must open WhatsApp safely in a new tab, and only show when there is a number.
+// (Week 31 Day 2: the button now lives in the message box component, and the page draws it only when there is a usable number.)
+test('7. the WhatsApp button is a safe external link shown only when it can work', () => {
+  assert.match(one, /view\.builder \?/);
+  assert.match(one, /<CustomerMessageBuilder/);
+  assert.match(builder, /target="_blank"/);
+  assert.match(builder, /rel="noopener noreferrer"/);
+  assert.match(builder, /whatsappHref\(phone, text\)/);
+  assert.match(builder, /^'use client'/);
 });
 
 // REAL LIFE: the four tiles are filters and the table header uses the same grid as the rows.
@@ -87,4 +101,13 @@ test('9. both pages have a loading screen that announces itself', () => {
     assert.match(l, /role="status"/);
     assert.match(l, /aria-busy="true"/);
   }
+});
+
+// REAL LIFE: the shop name and link in a message to a customer must come from the signed-in session, never from the address bar.
+test('10. both pages take the shop name and link from ownerShop, which reads the session', () => {
+  assert.match(list, /await ownerShop\(\)/);
+  assert.match(one, /await ownerShop\(\)/);
+  assert.match(shopLib, /requireSession\(\)/);
+  assert.match(shopLib, /tenant\?\.slug/);
+  assert.doesNotMatch(shopLib, /searchParams|params\b/);
 });
