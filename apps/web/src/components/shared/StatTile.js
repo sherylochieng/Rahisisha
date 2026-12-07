@@ -41,6 +41,12 @@
  *      tailwind.config.js and theme.js). General: all of the structure. Copy checklist: this file, theme.js,
  *      tailwind.config.js brand colours.
  *
+ * (Week 31 Day 1, Overview) ADDED, nothing removed: the tile now also takes hint (a small line under the number), hintTone ('up' green,
+ *      'down' red, 'flat' grey), note (a small word after the number, like "waiting"), tone ('attention' lights the tile soft orange when
+ *      something needs you, WITHOUT the aria-current that active adds), and tags (coloured TagPill list). All default to nothing, so the Stock
+ *      page draws exactly as before. This is how Overview's Sales today, Orders waiting, Customers, Wallet, Messages, Needs restocking and
+ *      Your shop now look like Stock. Tested in tests/overviewLayout.test.mjs. StatCard is still used by the Sales page until its own mockup.
+ *
  * WHEN SOMETHING GOES WRONG: the number is not orange -> the page still uses StatCard. A tile does not light up -> the
  *      page passes active={false}.
  *
@@ -49,20 +55,42 @@
 
 import Link from 'next/link';
 import { THEME } from '../../lib/theme';
+import TagPill from './TagPill';   // (Week 31 Day 1, Overview) draws the optional coloured tags under the number
+
+// HINT_CLASS: the colour of the small line under the number. up = green ("more than yesterday"), down = red, flat = grey.
+// Real life: "KES 2,100 more than yesterday" shows green; "KES 500 less than yesterday" shows red.
+const HINT_CLASS = { up: THEME.hintUp, down: THEME.hintDown, flat: THEME.hint };
 
 // StatTile: a small grey name over a big orange number.
 // Real life: "Running low" over "3". Tap it and the list shows only the low items.
-export default function StatTile({ label, value, active = false, href = null }) {
+// (Week 31 Day 1) New optional props: hint, hintTone, note, tone, tags (see the header). Defaults draw the same tile as before.
+export default function StatTile({
+  label, value, active = false, href = null,
+  hint = '', hintTone = 'flat', note = '', tone = 'plain', tags = [],
+}) {
   // Show a dash when there is no number yet (never "undefined").
   const shown = value === null || value === undefined ? '-' : value;
   const inside = (
     <>
       <p className={THEME.statLabel}>{label}</p>
-      <p className={`mt-1 ${THEME.statNumber}`}>{shown}</p>
+      <p className={`mt-1 ${THEME.statNumber}`}>
+        {shown}
+        {/* note = a small grey word after the number, like "waiting" or "new this week" */}
+        {note && <span className="ml-1.5 text-xs font-medium text-gray-500">{note}</span>}
+      </p>
+      {/* hint = one small line under the number; its colour follows hintTone */}
+      {hint && <p className={`mt-1 ${HINT_CLASS[hintTone] ?? HINT_CLASS.flat}`}>{hint}</p>}
+      {/* tags = coloured pills such as "Needs packing" or "3 running low"; nothing is drawn when the list is empty */}
+      {tags.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {tags.map((tag) => <TagPill key={tag.text} tag={tag} />)}
+        </div>
+      )}
     </>
   );
-  // Lit look when it is the active filter, resting look otherwise.
-  const box = `${THEME.statTile} ${active ? THEME.statTileOn : THEME.statTileOff}`;
+  // Lit look when it is the active filter OR when the tile needs attention; resting look otherwise.
+  const lit = active || tone === 'attention';
+  const box = `${THEME.statTile} ${lit ? THEME.statTileOn : THEME.statTileOff}`;
   return href ? (
     <Link href={href} aria-current={active ? 'page' : undefined} className={box}>{inside}</Link>
   ) : (

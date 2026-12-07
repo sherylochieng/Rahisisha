@@ -68,3 +68,13 @@ With an address the whole tile is a link and tells screen readers when it is the
 
 ## IF YOU ONLY READ THIS PART
 `<StatTile label value active href />`: grey name, orange number, lit when it is the filter. StatCard stays for Overview and Sales until their own batch.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look): five optional props
+Nothing was removed. `StatTile` now also takes `hint` (a small line under the number), `hintTone` (`up` green, `down` red, `flat` grey), `note` (a small word after the number, like "waiting"), `tone` (`attention` lights the tile soft orange **without** `aria-current`, which `active` adds because it means "the page you are on"), and `tags` (a list of `{ text, tone }` drawn as `TagPill`s). All default to nothing, so the Stock page draws exactly as before (test 8 in `overviewLayout.test.mjs`). The Overview now uses it for Sales today, Orders waiting, Customers, Wallet, Messages, Needs restocking and Your shop. `StatCard` is still used by the Sales page until that page has its own mockup.
+
+```jsx
+<StatTile label="Orders waiting for you" value="3" hint="Paid. Pack them next." tone="attention"
+          tags={[{ text: 'Needs packing', tone: 'amber' }]} href="/orders" />
+```
+When something goes wrong: a tag does not show -> `tags` was `[null]`; filter with `.filter(Boolean)`. A tile is orange when it should not be -> `tone="attention"` or `active` was passed.
+Related: [SectionCard.md](SectionCard.md), [overviewView.md](../../lib/overviewView.md), [overviewLayout.test.md](../../../tests/overviewLayout.test.md).
