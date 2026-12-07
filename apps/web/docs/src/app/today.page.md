@@ -79,3 +79,6 @@ Error page: the API call failed; check the API log. A tile shows 0 but rows exis
 
 ## UPDATE (Week 31 Day 1, All tile)
 *Added.* The toolbar and pills now also show on the All tile (sort: By kind, Newest first, Waiting longest; pills: All, New today, Overdue, Big orders). Page numbers still show only on a specific tile.
+
+## UPDATE (Week 31 Day 2, Add costs)
+The grey footnote under the Missing costs rows no longer says costs only help future sales. It now says profit shows for next sales and, if you choose, past ones too, and it carries an orange "Add costs" link to `/costs` (see [costs.page.md](costs.page.md)). The page imports `Link` for it. Test 12 in todayLayout.test.mjs guards both the words and the link.

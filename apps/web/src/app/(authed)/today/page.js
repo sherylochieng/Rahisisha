@@ -37,6 +37,7 @@
  * EXPLAINED PIECE BY PIECE: read the filter, ask the API, build tiles and rows, draw the header, tiles and the list.
  */
 
+import Link from 'next/link'; // (Week 31 Day 2) the Add costs link in the footnote
 import { serverGet } from '../../../lib/serverApi';
 import PageHeader from '../../../components/shared/PageHeader';
 import StatTile from '../../../components/shared/StatTile';
@@ -124,7 +125,9 @@ export default async function TodayPage({ searchParams }) {
             {/* Honest about the cost rows: adding a cost price helps FUTURE sales, not the ones already made. */}
             {(filter === 'cost' || filter === 'all') && counts.cost > 0 && (
               <p className="mt-3 text-xs text-gray-500">
-                Missing costs are sales made without a cost price. Adding one now makes profit show on your next sales.
+                Missing costs are sales made without a cost price. Add them in one go and profit shows, for your next sales and, if you
+                choose, your past ones too.{' '}
+                <Link href="/costs" className="font-semibold text-brand-orange hover:underline">Add costs</Link>
               </p>
             )}
           </>
