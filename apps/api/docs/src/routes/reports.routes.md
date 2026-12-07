@@ -32,3 +32,6 @@ Any app with several reports: one router, one line per report.
 
 ## IF YOU ONLY READ THIS PART
 A list of report URLs; the lock is in app.js.
+
+## UPDATE (Week 31 Day 2, tab B)
+A second line was added: `GET /v1/reports/stock/moved` handled by `getStockMoved` (see [stockMoved.controller.md](../controllers/stockMoved.controller.md)). The file header gained one RELATED FILES line for it. Nothing else changed.
