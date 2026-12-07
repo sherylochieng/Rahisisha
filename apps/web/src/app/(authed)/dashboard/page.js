@@ -124,6 +124,9 @@ import SalesBars from '../../../components/owner/SalesBars';
 import BestSellers from '../../../components/owner/BestSellers';
 import BestEarners from '../../../components/owner/BestEarners';   // (Week 31 Day 1, Batch C3) profit and best earners
 import { profitPath } from '../../../lib/profitView';
+// (Week 31 Day 1) the blue "things need you today" line that opens the Today page
+import { TODAY_API_PATH, needYouLine } from '../../../lib/todayView';
+import { THEME } from '../../../lib/theme';
 // The words and maths for the cards (money, "more than yesterday", bars, customers). Pure, tested in tests/salesView.test.mjs.
 import {
   kes, moreThanYesterday, barView, customersView, waitingOrdersHint, waitingRepliesHint,
@@ -179,6 +182,9 @@ export default async function DashboardPage() {
   // (for example the API is still deploying) the card says "not available" and the rest of Overview still opens.
   const profit = await serverGet(profitPath()).catch(() => null);
 
+  // (Week 31 Day 1) How many things need the owner today (for the blue line under the title). null on failure = no line, page still opens.
+  const needYou = needYouLine((await serverGet(TODAY_API_PATH).catch(() => null))?.counts);
+
   // STEP 1b (Week 29 Day 4 follow-up): build the shop's public link.
   // The shop word comes from the login session, never from the visitor.
   // If the word looks wrong, buildShopUrl returns null and the card is hidden
@@ -216,6 +222,14 @@ export default async function DashboardPage() {
           )}
         </div>
       </PageHeader>
+
+      {/* (Week 31 Day 1) The blue line: only when something needs the owner. It opens the Today page. */}
+      {needYou && (
+        <Link href={needYou.href} className={`flex items-center justify-between gap-3 rounded-b-xl px-4 py-3 text-sm text-blue-900 ${THEME.panel}`}>
+          <span className="font-semibold">{needYou.text}</span>
+          <span className="shrink-0 font-bold text-blue-700 underline">{needYou.linkText}</span>
+        </Link>
+      )}
 
       {/* TOP ROW: four number tiles. Sales today (with the comparison), Orders waiting (lit soft orange with a "Needs packing" tag
           when something waits), Customers, Wallet balance. Two per row on a phone, four on a computer. */}

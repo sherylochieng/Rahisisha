@@ -35,3 +35,6 @@ New small tags: "Needs packing" on Orders waiting and "Reply needed" on Messages
 Not done on purpose: the "Needs you today" page. That is a later step, mockup first.
 Tests: [overviewLayout.test.md](../../tests/overviewLayout.test.md), [overviewView.test.md](../../tests/overviewView.test.md), [bestEarnersLayout.test.md](../../tests/bestEarnersLayout.test.md).
 When something goes wrong: a card missing -> test 2 names it. Numbers navy again -> the old StatCard was pasted back (test 1).
+
+## UPDATE (Week 31 Day 1, the "Needs you today" page)
+A blue line now appears under the title when something needs the owner: "9 things need you today  Open Today", linking to [/today](today.page.md). It comes from `needYouLine()` in [todayView.md](../lib/todayView.md), uses the shared blue panel (`THEME.panel`), and is hidden when the count is 0. The request has `.catch(() => null)`, so a failure only hides the line and the Overview still opens (test 4 in [todayLayout.test.md](../../tests/todayLayout.test.md)).
