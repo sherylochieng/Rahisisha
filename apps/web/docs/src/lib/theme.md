@@ -111,3 +111,6 @@ You asked for one description of the UI that every dashboard page reads. Changes
 - `THEME.panel` is back to the touch of blue (`border-t-2 border-blue-600 bg-blue-50`) from the approved mockup. The open **card** stays orange; the **panel** under it is light blue.
 - New recipe `tabDisabled` (greyed, not clickable) for the Add and Reduce tabs of a product that has not had its first count.
 - Row buttons got an orange focus ring (`focus-visible:ring-brand-orange/40`) instead of the browser's black one.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look)
+Three recipes were ADDED, nothing changed: `sectionCard` (`rounded-2xl border border-gray-200 bg-white p-4`, the titled Overview box, used by [SectionCard](../components/shared/SectionCard.md)), `hintUp` (green small line, "more than yesterday") and `hintDown` (red). Checked by test 7 in `theme.test.mjs`. `StatCard` was NOT changed; it still serves the Sales page.

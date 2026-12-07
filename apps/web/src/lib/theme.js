@@ -8,6 +8,7 @@
  *  - apps/web/src/components/owner/UpdateStockPanel.js, StockRow.js, RecentChanges.js, StockHistory.js : use it for text sizes and the blue panel.
  *  - apps/web/src/app/(authed)/stock/page.js : uses THEME.pill for the filter pills.
  *  - apps/web/src/components/owner/buttonStyles.js : the row buttons (88 x 32) follow THEME.rowButton.
+ *  - apps/web/src/components/shared/SectionCard.js : (Week 31 Day 1) uses THEME.sectionCard and THEME.panelTitle for the Overview boxes.
  *  - apps/web/tailwind.config.js : font-sans (Inter) and font-display (Plus Jakarta Sans) come from here.
  *
  * WHY THIS FILE EXISTS: you asked for one look on every dashboard page, taken from the Orders page. Until now each
@@ -96,6 +97,10 @@ export const THEME = {
   // A tab that cannot be used yet (Add and Reduce before a product has its first count). Greyed, not clickable.
   tabDisabled: 'border-transparent text-gray-400 cursor-not-allowed',
   // The small grey bar of column titles above a list. Always readable: 11px bold capitals.
+  // (Week 31 Day 1, Overview) ADDED: the card used for a titled box on the Overview, and the two hint colours for "more/less than yesterday".
+  sectionCard: 'rounded-2xl border border-gray-200 bg-white p-4',
+  hintUp: 'text-xs font-semibold text-green-700',
+  hintDown: 'text-xs font-semibold text-red-700',
   columnBar: 'rounded-xl border border-gray-200 bg-gray-100 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-600',
 };
 
