@@ -66,7 +66,7 @@ test('the card decides nothing itself: it uses profitCardView', () => {
 
 // REAL LIFE: the old shop link card must still be there after the layout change (nothing removed).
 test('the shop link card and the Best sellers list are still on the Overview', () => {
-  assert.match(page, /<ShopLinkCard/);
+  assert.match(page, /<(Tracked)?ShopLinkCard/); // (Week 31 Day 2) Overview now uses TrackedShopLinkCard, which wraps ShopLinkCard
   assert.match(page, /<BestSellers/);
 });
 

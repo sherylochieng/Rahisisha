@@ -30,3 +30,6 @@ If you renamed something on purpose, update the word in the test and in this gui
 
 ## IF YOU ONLY READ THIS PART
 Eight text checks that keep the card in place, safe, and unable to take the Overview down.
+
+## UPDATE (Week 31 Day 2, Setup checklist)
+One check changed: the Overview may use `<TrackedShopLinkCard` (which wraps `<ShopLinkCard`). The regex is now `/<(Tracked)?ShopLinkCard/`. Nothing else changed.
