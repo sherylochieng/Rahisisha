@@ -28,3 +28,10 @@ Each row in Latest products is now a link to the Products list searched for that
 - **New request:** `const profit = await serverGet(profitPath()).catch(() => null);` asks the API for this month's profit and the best five ([profitView.md](../lib/profitView.md)). The `.catch` matters: if the profit request fails (for example while a new API version deploys), the card says "not available" and the rest of Overview still opens.
 - **Layout change:** the shop link card moved to its own row below (before, Best sellers and the shop link card shared the row). Nothing was removed.
 - Real life: you open Overview, see what sold most and what earned most side by side.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look, "Option A")
+Only the look changed; no card moved and no data changed. The page now uses [PageHeader](../components/shared/PageHeader.md) for the title row, [StatTile](../components/shared/StatTile.md) for the number cards, [SectionCard](../components/shared/SectionCard.md) for Sales this week, Best sellers and Latest products, [TagPill](../components/shared/TagPill.md) for the product status (Active green, Draft grey, Archived amber) and for the blue "This week" and "This month" tags, and [ColumnHeaderBar](../components/shared/ColumnHeaderBar.md) for the grey title bars. Words and colours of the tags come from [overviewView.md](../lib/overviewView.md).
+New small tags: "Needs packing" on Orders waiting and "Reply needed" on Messages, only when something waits. "Best sellers this week" is now "Best sellers" with a "This week" tag. `StatCard` and the `STATUS_STYLES` map are no longer used here (the map is kept as a comment in the page). The profit request is still caught, so the page still opens when it fails.
+Not done on purpose: the "Needs you today" page. That is a later step, mockup first.
+Tests: [overviewLayout.test.md](../../tests/overviewLayout.test.md), [overviewView.test.md](../../tests/overviewView.test.md), [bestEarnersLayout.test.md](../../tests/bestEarnersLayout.test.md).
+When something goes wrong: a card missing -> test 2 names it. Numbers navy again -> the old StatCard was pasted back (test 1).

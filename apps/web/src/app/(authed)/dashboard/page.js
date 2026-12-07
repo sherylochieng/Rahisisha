@@ -79,6 +79,15 @@
 // own row below. See BestEarners.js, profitView.js and tests/bestEarnersLayout.test.mjs. Nothing else was removed.
 // =============================================================================
 
+// =============================================================================
+// UPDATE (Week 31 Day 1, Overview in the shared look, "Option A"): nothing moved and no data changed; only the LOOK. Every card now
+// uses the same pieces as Stock and Products: <PageHeader> for the title row, <StatTile> for number cards (grey name, orange number,
+// coloured tags), <SectionCard> for titled boxes (grey-200 border, no shadow), <TagPill> for the product status and the "This month"
+// tag, and <ColumnHeaderBar> for the grey title bars above the lists. The words of the tags come from lib/overviewView.js (tested).
+// BEFORE: the old <StatCard> (navy numbers, shadow cards) and a hand-written status colour map (STATUS_STYLES, kept below as a comment).
+// A page of its own for "Needs you today" is a LATER step, mockup first. Tested in tests/overviewLayout.test.mjs. Nothing else removed.
+// =============================================================================
+
 import { serverGet } from '../../../lib/serverApi';
 
 // ✅ AFTER (NEW): the shared "nothing here yet" box
@@ -100,7 +109,15 @@ import { headers } from 'next/headers';
 // Link = the Add product button and the cards that open other pages.
 import Link from 'next/link';
 // StatCard = one small number card; SalesBars = the week chart; BestSellers = the top products list
-import StatCard from '../../../components/owner/StatCard';
+// (Week 31 Day 1) StatCard is no longer used on Overview (it still serves the Sales page): import StatCard from '../../../components/owner/StatCard';
+// The shared look (same pieces as Stock and Products)
+import PageHeader from '../../../components/shared/PageHeader';
+import StatTile from '../../../components/shared/StatTile';
+import SectionCard from '../../../components/shared/SectionCard';
+import TagPill from '../../../components/shared/TagPill';
+import ColumnHeaderBar from '../../../components/shared/ColumnHeaderBar';
+// The words and colours of the tags and the grey title bars (pure, tested in tests/overviewView.test.mjs)
+import { productStatusTag, waitingTag, BAR_GRID, SELLERS_COLUMNS, LATEST_COLUMNS } from '../../../lib/overviewView';
 // productsHref = the one place that builds /products?... addresses (here: the list searched for a product's name)
 import { productsHref } from '../../../lib/productsHref';
 import SalesBars from '../../../components/owner/SalesBars';
@@ -124,12 +141,13 @@ function formatKes(cents) {
   });
 }
 
-// STATUS_STYLES: the little colour tag next to each product
-const STATUS_STYLES = {
-  active:   'bg-green-100 text-green-700',
-  draft:    'bg-gray-100 text-gray-600',
-  archived: 'bg-amber-100 text-amber-700',
-};
+// (Week 31 Day 1) STATUS_STYLES is replaced by productStatusTag() in lib/overviewView.js (one tested place). Kept here for reference:
+// // STATUS_STYLES: the little colour tag next to each product
+// const STATUS_STYLES = {
+//   active:   'bg-green-100 text-green-700',
+//   draft:    'bg-gray-100 text-gray-600',
+//   archived: 'bg-amber-100 text-amber-700',
+// };
 
 // -----------------------------------------------------------------------------
 // DashboardPage — a Server Component. "async" lets us await data right here
@@ -172,18 +190,13 @@ export default async function DashboardPage() {
     rootDomain: process.env.ROOT_DOMAIN,
   });
 
-  // STEP 2: draw the page
+  // STEP 2: draw the page (Week 31 Day 1: same layout as before, now in the shared look)
   return (
     <div className="space-y-6">
 
-      {/* (Week 30 Day 5, Overview) HEADER: the title on the left; Add product and View my shop on the right, like the
-          Products page. flex-wrap drops the buttons under the title on a phone. View my shop shows only if the address
-          could be built. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-brand-navy">Overview</h1>
-          <p className="mt-0.5 text-sm text-gray-500">How your shop is doing, at a glance</p>
-        </div>
+      {/* HEADER: the title on the left; Add product and View my shop on the right, like the Products page.
+          PageHeader (shared) draws the title row and wraps the buttons under the title on a phone. */}
+      <PageHeader title="Overview" subtitle="How your shop is doing, at a glance">
         <div className="flex flex-wrap gap-2">
           <Link
             href="/products/new"
@@ -202,62 +215,61 @@ export default async function DashboardPage() {
             </a>
           )}
         </div>
-      </div>
+      </PageHeader>
 
-      {/* TOP ROW: four cards. Sales today (with the comparison), Orders waiting (soft orange when something needs packing),
-          Customers, Wallet balance. Two per row on a phone, four on a computer. */}
+      {/* TOP ROW: four number tiles. Sales today (with the comparison), Orders waiting (lit soft orange with a "Needs packing" tag
+          when something waits), Customers, Wallet balance. Two per row on a phone, four on a computer. */}
       <section aria-label="Your shop today" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard
+        <StatTile
           label="Sales today"
           value={kes(salesToday.salesCents)}
           hint={moreThanYesterday(salesToday.salesCents, salesToday.yesterdayCents).text}
           hintTone={moreThanYesterday(salesToday.salesCents, salesToday.yesterdayCents).tone}
           href="/sales?period=today"
         />
-        <StatCard
+        <StatTile
           label="Orders waiting for you"
           value={String(ordersWaiting)}
           hint={waitingOrdersHint(ordersWaiting)}
+          tags={[waitingTag(ordersWaiting, 'Needs packing')].filter(Boolean)}
           tone={ordersWaiting > 0 ? 'attention' : 'plain'}
           href="/orders"
         />
-        <StatCard
+        <StatTile
           label="Customers"
           value={customersView(customers).value}
           note={customersView(customers).note}
           hint={customersView(customers).hint}
         />
-        <StatCard label="Wallet balance" value={formatKes(balanceCents)} hint="Money you can withdraw" href="/wallet" />
+        <StatTile label="Wallet balance" value={formatKes(balanceCents)} hint="Money you can withdraw" href="/wallet" />
       </section>
 
       {/* MIDDLE: the week bars on the left (two thirds); on the right Messages, Needs restocking and Your shop. */}
       <div className="grid gap-3 lg:grid-cols-3">
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm lg:col-span-2">
-          <h2 className="font-display text-base font-bold text-brand-navy">Sales this week</h2>
-          <div className="mt-3">
-            <SalesBars bars={barView(week.days)} summary="Sales for the last 7 days, one bar for each day" />
-          </div>
+        <SectionCard title="Sales this week" className="lg:col-span-2">
+          <SalesBars bars={barView(week.days)} summary="Sales for the last 7 days, one bar for each day" />
           <p className="mt-3 text-xs text-gray-500">
             Total this week: <strong className="text-brand-navy">{kes(week.salesCents)}</strong> from {week.orders}{' '}
             {week.orders === 1 ? 'order' : 'orders'}.{' '}
             <Link href="/sales" className="font-semibold text-brand-orange hover:underline">See all sales</Link>
           </p>
-        </div>
+        </SectionCard>
 
         <div className="grid gap-3">
           {/* Messages: open chats where the customer spoke last. Opens the Inbox. */}
-          <StatCard
+          <StatTile
             label="Messages"
             value={String(waitingReplies)}
             note="waiting"
             hint={waitingRepliesHint(waitingReplies)}
+            tags={[waitingTag(waitingReplies, 'Reply needed')].filter(Boolean)}
             tone={waitingReplies > 0 ? 'attention' : 'plain'}
             href="/inbox"
           />
-          {/* Needs restocking: the card we already had. */}
+          {/* Needs restocking: the same card, now built on StatTile. */}
           <RestockCard low={low} soldOut={soldOut} />
           {/* Your shop: is it on the marketplace? Opens Shop profile, where it is changed. */}
-          <StatCard
+          <StatTile
             label="Your shop"
             value={shop.onMarketplace ? 'On the marketplace' : 'Not on the marketplace'}
             hint="Change this in Shop profile"
@@ -266,74 +278,53 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      {/* BOTTOM ROW: best sellers this week, and the shop link (Copy link, WhatsApp, Share, Open: the card we already had). */}
-      {/* (Week 31 Day 1, Batch C3) Best earners now sits NEXT TO Best sellers (what sells most beside what earns most); the shop link card
-          moves to its own row below. Before: Best sellers and the shop link card shared this row. */}
+      {/* BOTTOM ROW: best sellers this week, and best earners this month (Batch C3), side by side. */}
       <div className="grid gap-3 lg:grid-cols-2">
-        <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
-          <h2 className="font-display text-base font-bold text-brand-navy">Best sellers this week</h2>
-          <div className="mt-2">
+        <SectionCard title="Best sellers" aside={<TagPill tag={{ text: 'This week', tone: 'blue' }} />}>
+          <ColumnHeaderBar columns={SELLERS_COLUMNS} gridClass={BAR_GRID} />
+          <div className="mt-1">
             <BestSellers items={bestSellers} emptyText="Your best sellers appear here after your first paid order." />
           </div>
-        </div>
+        </SectionCard>
         <BestEarners profit={profit} />
       </div>
-      {/* Hidden if the link could not be built */}
+
+      {/* The shop link card (Copy link, WhatsApp, Share). Hidden if the link could not be built. */}
       {shopUrl && <ShopLinkCard url={shopUrl} shopName={tenant.name} showOpen={false} />}
 
-      {/* BOTTOM: the five newest products */}
-      <div className="bg-white rounded-2xl border border-gray-100 p-6">
-        <h2 className="font-display text-lg font-bold text-brand-navy">Latest products</h2>
-
-        {/* No products yet: the shared EmptyState instead of an empty box.
-            mt-4 keeps the same gap under the heading as before.
-
-            ❌ BEFORE: a plain paragraph written by hand right here:
-              <p className="mt-4 text-sm text-gray-500">
-                No products yet. Add your first product to see it here.
-              </p>
-            ✅ AFTER: same words, split into a title and a hint, in the
-            shared box (dashed outline, role="status" for screen readers). */}
+      {/* BOTTOM: the five newest products. The status is now a coloured tag (Active green, Draft grey, Archived amber). */}
+      <SectionCard title="Latest products">
+        {/* No products yet: the shared EmptyState instead of an empty box. */}
         {latestProducts.length === 0 ? (
-          <EmptyState
-            className="mt-4"
-            title="No products yet"
-            message="Add your first product to see it here."
-          />
+          <EmptyState title="No products yet" message="Add your first product to see it here." />
         ) : (
-          <ul className="mt-4 divide-y divide-gray-100">
-            {latestProducts.map((product) => (
-              <li key={product.id}>
-                {/* (Week 30 Day 5) The whole row is now a link to the Products list searched for that product (where it is listed, with its Edit button),
-                    with a faint grey background on hover and an arrow so it does not look stuck.
-                    Before: <li className="py-3 flex items-center justify-between"> with no link. */}
-                <Link
-                  href={productsHref({ q: product.name })}
-                  className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition hover:bg-gray-50"
-                >
-                  {/* Left: name and price */}
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-brand-navy">{product.name}</p>
-                    <p className="text-xs text-gray-500">{formatKes(product.price_cents)}</p>
-                  </div>
-
-                  {/* Right: status tag (draft, active or archived) and the arrow */}
-                  <span className="flex shrink-0 items-center gap-2">
-                    <span
-                      className={`text-xs font-medium rounded-full px-2.5 py-1 ${
-                        STATUS_STYLES[product.status] || STATUS_STYLES.draft
-                      }`}
-                    >
-                      {product.status}
+          <>
+            <ColumnHeaderBar columns={LATEST_COLUMNS} gridClass={BAR_GRID} />
+            <ul className="mt-1 divide-y divide-gray-100">
+              {latestProducts.map((product) => (
+                <li key={product.id}>
+                  {/* The whole row links to the Products list searched for that product (where it is listed, with its Edit button). */}
+                  <Link
+                    href={productsHref({ q: product.name })}
+                    className="flex items-center justify-between gap-3 rounded-lg px-2 py-3 transition hover:bg-gray-50"
+                  >
+                    {/* Left: name and price */}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-brand-navy">{product.name}</p>
+                      <p className="text-xs text-gray-500">{formatKes(product.price_cents)}</p>
+                    </div>
+                    {/* Right: the status tag and the arrow */}
+                    <span className="flex shrink-0 items-center gap-2">
+                      <TagPill tag={productStatusTag(product.status)} />
+                      <span aria-hidden="true" className="text-gray-400">&rsaquo;</span>
                     </span>
-                    <span aria-hidden="true" className="text-gray-400">&rsaquo;</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 }
