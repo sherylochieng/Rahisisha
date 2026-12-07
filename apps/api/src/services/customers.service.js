@@ -89,6 +89,21 @@ export function shapeCustomers(rows = []) {
   }));
 }
 
+// withLastOrders(items, rows): adds each customer's most recent paid order to their list item, as lastOrder (or null).
+// (Week 31 Day 2, WhatsApp message) The list rows need it so the WhatsApp button can say "your order #3F9A1C on 28 Sep (Floral dress, M)".
+// Pure function: rows are database-like { customer_id, id, created_at, items }. Real life: Mercy -> lastOrder { id, createdAt, items }.
+export function withLastOrders(items = [], rows = []) {
+  const byCustomer = new Map();
+  for (const r of rows ?? []) {
+    byCustomer.set(String(r.customer_id), {
+      id: String(r.id),
+      createdAt: r.created_at ? new Date(r.created_at).toISOString() : null,
+      items: r.items ? String(r.items) : '',
+    });
+  }
+  return (items ?? []).map((i) => ({ ...i, lastOrder: byCustomer.get(i.id) ?? null }));
+}
+
 // readCustomers(db, options): the list answer. Out: { totals: { all, new, repeat, quiet }, items, list }.
 export async function readCustomers(db, { filter = 'all', q = '', sort = 'spent', page = 1 } = {}) {
   const base = [COUNTED_STATUSES, CUSTOMER_NEW_DAYS, CUSTOMER_QUIET_DAYS];
@@ -142,9 +157,22 @@ export async function readCustomers(db, { filter = 'all', q = '', sort = 'spent'
   }
   const total = res.rows[0]?.total ?? 0;
 
+  // 3) (Week 31 Day 2, WhatsApp message) The latest paid order of each customer on this page, in ONE extra query (at most 20 customers).
+  //    DISTINCT ON keeps the newest order per customer; items are the product names, in the order they were added.
+  const pageIds = res.rows.map((r) => r.id);
+  const lastRows = pageIds.length === 0 ? [] : (await db.query(
+    `SELECT DISTINCT ON (o.customer_id) o.customer_id, o.id, o.created_at,
+            (SELECT string_agg(i.product_name || COALESCE(' (' || i.variant_label || ')', ''), ', ' ORDER BY i.created_at, i.id)
+               FROM order_items i WHERE i.order_id = o.id) AS items
+       FROM orders o
+      WHERE o.customer_id = ANY($1::uuid[]) AND o.status = ANY($2::text[])
+      ORDER BY o.customer_id, o.created_at DESC, o.id`,
+    [pageIds, COUNTED_STATUSES],
+  )).rows;
+
   return {
     totals: { all: Number(t.all) || 0, new: Number(t.new) || 0, repeat: Number(t.repeat) || 0, quiet: Number(t.quiet) || 0 },
-    items: shapeCustomers(res.rows),
+    items: withLastOrders(shapeCustomers(res.rows), lastRows),
     list: { total, page: current, pages: Math.max(1, Math.ceil(total / CUSTOMERS_PAGE_SIZE)), pageSize: CUSTOMERS_PAGE_SIZE },
   };
 }

@@ -50,3 +50,9 @@ Empty list for a busy shop: no order is paid yet or the shop connection is missi
 
 ## IF YOU ONLY READ THIS PART
 People with at least one paid order, their totals, and new, repeat and gone quiet flags.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+Each list item now carries `lastOrder` (`{ id, createdAt, items }`, or `null`): the customer's newest paid order (paid, packed, sent, delivered), so the web row button can say "your order #3F9A1C on 28 Sept (Floral dress, M)". It is ONE extra query per page (at most 20 customers) using `DISTINCT ON (customer_id)`, and a pure function `withLastOrders(items, rows)` attaches it. Nothing existing changed: `shapeCustomers` returns exactly what it did, the customer page answer is unchanged. Tests: customers.shape.test.js (6), customers.happy-path.test.js (10). Unpaid carts and cancelled orders are never a customer's last order.
+
+LINE BY LINE: `withLastOrders` builds a map from customer id to `{ id, createdAt (ISO), items }`, then returns each item plus `lastOrder` (or null). In `readCustomers`, step 3 reads `pageIds`, skips the query when the page is empty, and runs `SELECT DISTINCT ON (o.customer_id) ... WHERE o.customer_id = ANY($1::uuid[]) AND o.status = ANY($2::text[]) ORDER BY o.customer_id, o.created_at DESC, o.id`. The items text is built exactly like the customer page's.
+WHEN SOMETHING GOES WRONG: lastOrder is null for someone with orders -> their orders are not in a counted status. A slow list -> check the order index on customer_id.
