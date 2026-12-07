@@ -99,7 +99,10 @@ test('8. markShared sends once, never throws, and refreshes', () => {
 });
 
 // REAL LIFE: the card is accessible: a progress bar with numbers and ticks that are hidden from screen readers.
-test('9. the card has an accessible progress bar', () => {
+test('9. the card has an accessible progress bar and a Change link on done steps', () => {
+  assert.match(card, /step\.done && \(/);
+  assert.match(card, /Change/);
+  assert.match(setupPage, /setupStepsView\(setup\)/);
   assert.match(card, /role="progressbar"/);
   assert.match(card, /aria-valuenow=\{card\.percent\}/);
   assert.match(card, /aria-hidden="true"/);

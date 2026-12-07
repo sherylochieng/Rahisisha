@@ -26,3 +26,6 @@ Test 4: someone removed `.catch(() => null)` from the layout or Overview fetch.
 
 ## IF YOU ONLY READ THIS PART
 Tests 4 and 6 protect every page and every payment choice.
+
+## UPDATE (Week 31 Day 2)
+Test 9 also checks that done steps have a Change link and that the setup page uses `setupStepsView`.
