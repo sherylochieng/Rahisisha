@@ -58,6 +58,10 @@ test('4. a row has one page link and one separate WhatsApp link, never nested', 
   assert.doesNotMatch(row, /<button/);
   // the WhatsApp link must sit ABOVE the stretched page link, or tapping it would open the customer page instead.
   assert.match(row, /relative z-10/);
+  // (clickable rows) every row shows an arrow, and hover lights the row and underlines the name
+  assert.match(row, /aria-hidden="true"[^>]*>&rsaquo;/);
+  assert.match(row, /hover:border-brand-orange/);
+  assert.match(row, /group-hover:underline/);
   assert.match(row, /target="_blank"/);
   assert.match(row, /rel="noopener noreferrer"/);
 });

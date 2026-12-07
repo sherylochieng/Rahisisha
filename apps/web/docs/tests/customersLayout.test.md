@@ -26,3 +26,6 @@ Tests 1, 4 and 7 matter most.
 
 ## UPDATE (Week 31 Day 2, WhatsApp message builder)
 Test 4 changed: a row now has ONE page link plus ONE separate WhatsApp link that must not be inside it and must sit above it (`relative z-10`). Test 7 changed: the button now lives in CustomerMessageBuilder and must open in a new tab with `noopener noreferrer`. Test 10 added (urgent): both pages must take the shop name and link from `ownerShop`, which reads the signed-in session and never the address bar.
+
+## UPDATE (Week 31 Day 2, clickable-looking rows)
+Test 4 now also checks that every row has the aria-hidden arrow, the orange hover outline and the underlined name on hover. Real life if it fails: rows look dead and owners do not realise they can tap them (especially on phones). Urgency: low.
