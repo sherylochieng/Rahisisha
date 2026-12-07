@@ -38,3 +38,6 @@ Test 3 now expects the **light orange** panel (`border-t-2 border-brand-orange b
 ## UPDATE (6 Dec, later): the panel is blue again
 
 Test 3 now expects the blue panel (`border-t-2 border-blue-600 bg-blue-50`); test 4 covers the orange recipes (card, tile, pill, tab) and `tabDisabled`, and no longer includes the panel in the "no navy or blue" check, because the blue panel is the approved design. Still 6 tests.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look)
+Test 7 was ADDED: `THEME.sectionCard` is the grey-200 box with no shadow, and `hintUp` / `hintDown` are green and red. If it fails, someone edited those three recipes in `theme.js`; check [theme.md](../src/lib/theme.md).

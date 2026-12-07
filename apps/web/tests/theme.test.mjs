@@ -76,3 +76,11 @@ test('5. the column title bar is a visible grey box with 11px bold capitals', ()
 test('6. STATUS_TONES has all four stock tones', () => {
   assert.deepEqual(Object.keys(STATUS_TONES).sort(), ['low', 'none', 'ok', 'out']);
 });
+
+// (Week 31 Day 1, Overview) ADDED: the box for titled Overview cards and the two hint colours.
+test('7. the Overview card recipe is the shared grey-200 box (no shadow) and the hints are green and red', () => {
+  assert.match(THEME.sectionCard, /rounded-2xl border border-gray-200 bg-white p-4/);
+  assert.ok(!/shadow/.test(THEME.sectionCard));
+  assert.match(THEME.hintUp, /text-green-700/);
+  assert.match(THEME.hintDown, /text-red-700/);
+});
