@@ -9,17 +9,22 @@
 // SYSTEM DESIGN: route layer. browser -> app.js (/v1/sales, requireAuth, withTenant) -> this router -> getSales.
 // RULES: read only; asyncHandler so a thrown error becomes a normal error reply.
 // REUSE IN FUTURE PROJECTS: copy for any new read-only report route.
+// UPDATE (Week 30 Day 7, Batch C3): also serves GET /v1/sales/profit through profit.controller.js (tests: profit.happy-path.test.js).
 // WHEN SOMETHING GOES WRONG: 404 = the router is not mounted in app.js.
 // =============================================================================
 
 import { Router } from 'express';
 
 import { getSales } from '../controllers/sales.controller.js';
+import { getProfit } from '../controllers/profit.controller.js';   // (Week 30 Day 7, Batch C3) profit and best earners
 import { asyncHandler } from '../middleware/asyncHandler.js';
 
 const router = Router();
 
 // GET /v1/sales?period=7d : the Sales page.
 router.get('/', asyncHandler(getSales));
+
+// (Week 30 Day 7, Batch C3) GET /v1/sales/profit?period=month&limit=5 : profit and the best earners (owner only, same guards).
+router.get('/profit', asyncHandler(getProfit));
 
 export default router;

@@ -29,3 +29,6 @@ Copy for any new read-only report route and change the handler.
 
 ## IF YOU ONLY READ THIS PART
 One line: GET goes to `getSales`. Login and shop are checked in `app.js`.
+
+## UPDATE (Week 30 Day 7, Batch C3: profit and best earners)
+The router also serves `GET /v1/sales/profit?period=month&limit=5` through `getProfit` in [profit.controller.md](../controllers/profit.controller.md). It sits behind the same `requireAuth` and `withTenant` as the rest of `/v1/sales` (mounted once in `app.js`), so it is owner-only and shop-scoped. Tests: [profit.happy-path.test.md](../../tests/profit.happy-path.test.md).
