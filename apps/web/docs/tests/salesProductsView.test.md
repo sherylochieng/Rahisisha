@@ -33,3 +33,6 @@ Copy for any view lib: one example per rule. Run: `node --test tests/salesProduc
 
 ## IF YOU ONLY READ THIS PART
 Sixteen tests guard the money words and address rules of the Sales page. 7, 8 and 10 are the most urgent.
+
+## UPDATE (Week 31 Day 2, Add costs)
+Test 11 now expects the missing-cost note link to be `/costs` (it used to be `/today?filter=cost`).

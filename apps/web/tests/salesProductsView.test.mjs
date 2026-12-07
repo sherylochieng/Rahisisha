@@ -114,7 +114,7 @@ test('11. the missing cost note appears only when products lack a cost', () => {
   const one = missingCostNote({ missingCost: { products: 1, units: 2 } });
   assert.match(one.text, /1 product has no cost price yet, so its profit is left out/);
   assert.match(missingCostNote({ missingCost: { products: 3, units: 4 } }).text, /3 products have no cost price yet, so their profit/);
-  assert.equal(one.href, '/today?filter=cost');
+  assert.equal(one.href, '/costs'); // (Week 31 Day 2) the Add costs quick list
 });
 
 // REAL LIFE: the website and the API must agree on the sort words, or a sort would silently fall back to Most sales.
