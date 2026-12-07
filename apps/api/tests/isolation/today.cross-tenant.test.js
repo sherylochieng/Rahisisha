@@ -63,4 +63,21 @@ describe('the Today page is private to each shop', () => {
       expect(text).toContain(own);
     }
   });
+
+  // (Week 31 Day 1) REAL LIFE: shop B types shop A's secret words into the search and must still get nothing.
+  test('3. shop B searching for shop A\'s words finds nothing, on every tile', async () => {
+    for (const filter of ['all', 'pack', 'reply', 'low', 'cost']) {
+      const res = await request(app).get(`/v1/today?filter=${filter}&q=Secret`).set('Cookie', shopB.cookie);
+      expect(res.status).toBe(200);
+      expect(res.body.data.items).toEqual([]);
+      expect(JSON.stringify(res.body)).not.toContain('Secret');
+    }
+  });
+
+  // (Week 31 Day 1) REAL LIFE: the category menu and the pages are built from shop A's data only.
+  test('4. shop B gets no categories, and page 2 of an empty list is just an empty page 1', async () => {
+    const res = await request(app).get('/v1/today?filter=low&page=2').set('Cookie', shopB.cookie);
+    expect(res.body.data.categories).toEqual([]);
+    expect(res.body.data.list).toEqual({ filter: 'low', total: 0, page: 1, pages: 1, pageSize: 20 });
+  });
 });

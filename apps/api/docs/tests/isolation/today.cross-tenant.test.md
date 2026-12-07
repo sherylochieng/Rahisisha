@@ -20,3 +20,8 @@ A failure is urgent: row-level security or the shop-scoped connection is broken.
 
 ## IF YOU ONLY READ THIS PART
 Shop B gets zeros and none of shop A's words; shop A still sees its own.
+
+---
+
+## UPDATE (Week 31 Day 1): tests 3 and 4
+*Added, nothing removed.* 3) Shop B searching for Shop A's customer, item and message words gets nothing on every tile. 4) Shop B gets no categories and an empty page 2 is just an empty list. If either fails, a new query lost its tenant scope: this is urgent (one shop would see another shop's customers). Check that the route still goes through `withTenant` and that the new builders use `req.db`.
