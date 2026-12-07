@@ -35,3 +35,8 @@ A number repeats or is missing: run `node --test tests/pagination.test.mjs`; the
 
 ## IF YOU ONLY READ THIS PART
 Two small functions, five tests.
+
+---
+
+## UPDATE (Week 31 Day 1)
+*Added.* `showingText(page, pageSize, total, noun = 'products')`: the optional fourth word names the empty list ("No jobs" on Today). Everyone else still gets "No products". Test: web test 34.

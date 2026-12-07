@@ -57,8 +57,9 @@ export function pageWindow(page, pages, span = 1) {
 
 // showingText(page, pageSize, total): "Showing 21 to 40 of 45". Empty list: "No products".
 // Real life: the small grey line at the bottom of the list.
-export function showingText(page, pageSize, total) {
-  if (!Number.isFinite(total) || total <= 0) return 'No products';
+// (Week 31 Day 1) Optional 4th word: the Today page says "No jobs"; everyone else still gets "No products".
+export function showingText(page, pageSize, total, noun = 'products') {
+  if (!Number.isFinite(total) || total <= 0) return `No ${noun}`;
   const size = Number.isFinite(pageSize) && pageSize > 0 ? pageSize : total;
   const from = (Math.max(1, page) - 1) * size + 1;
   const to = Math.min(total, Math.max(1, page) * size);
