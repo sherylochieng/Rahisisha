@@ -38,3 +38,6 @@ If you renamed something on purpose, update the word in the test and here. Never
 
 ## UPDATE (Week 31 Day 1): tests 5 and 8 adjusted, 14 to 18 added
 *Added or adjusted, nothing removed.* Test 5 now expects `await serverGet(todayApiPath(params))` (still no `.catch`, still a server page). Test 8 expects `parseTodayParams(await searchParams)`. New: 14 the toolbar is a client component that replaces the address and returns to page 1, 15 it uses the shared controls, 16 category and sort only when the lib says so, 17 pills and page numbers on a tile only, 18 the layout and Overview still call plain `/today`.
+
+## UPDATE (Week 31 Day 2, Add costs)
+Test 12 now checks the new footnote words ("profit shows, for your next sales and, if you choose, your past ones too") and the `/costs` link. Real life if it fails: the page tells the owner something untrue about what adding a cost does, or the link is gone.

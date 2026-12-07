@@ -111,9 +111,10 @@ test('11. the badge says what the number means for screen readers and draws noth
   assert.match(badge, /sr-only"> waiting/);
 });
 
-// REAL LIFE: the page must be honest that adding a cost fixes future sales only.
-test('12. the page explains that missing costs help future sales', () => {
-  assert.match(page, /Adding one now makes profit show on your next sales/);
+// REAL LIFE: (Week 31 Day 2) the page must be honest that costs help future sales and, if chosen, past ones, and link to Add costs.
+test('12. the page explains that missing costs help future sales and links to Add costs', () => {
+  assert.match(page, /profit shows, for your next sales and, if you/);
+  assert.match(page, /href="\/costs"/);
 });
 
 // REAL LIFE: a blank white screen while the API answers looks broken.
