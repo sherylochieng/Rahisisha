@@ -63,3 +63,6 @@ Added `api.countStock(productId, body)`: `POST /stock/products/:id/count` with `
 - `api.recountStock(variantId, { quantity, note? })` -> `POST /v1/stock/variants/:id/recount`. Answers `{ data: { stock, before, difference, movement } }`; `movement` is `null` when the count equals the page. Real life: page says 12, shelf has 9.
 
 Both use the same `request()` helper and error shape as `addStock`. Nothing existing changed. If either answers 404 the API is not deployed yet (or the size id is from another shop).
+
+## UPDATE (Week 31 Day 2, Add costs)
+New method `api.saveCosts(items, backfill = false)`: POSTs `{ items: [{ name, costCents }], backfill }` to `/v1/costs` and answers `{ data: { results: [{ name, variantsUpdated, linesFilled, futureReady }] } }`. It is called only by [useAddCosts.md](../hooks/useAddCosts.md). A 400 carries `.details` naming the wrong row (for example `items.2.costCents`).

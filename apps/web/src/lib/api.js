@@ -362,5 +362,14 @@ export const api = {
       body: JSON.stringify({ step }),
     });
   },
-};
 
+  // (Week 31 Day 2) The Add costs quick list: save the costs you typed. items is [{ name, costCents }] (whole cents), backfill true means
+  // "also fill in my past sales". Answers { data: { results: [{ name, variantsUpdated, linesFilled, futureReady }] } }.
+  // Real life: you type 1200 for Floral dress and tap Save costs; 24 past sales get a cost. Guide: apps/web/docs/src/hooks/useAddCosts.md.
+  saveCosts(items, backfill = false) {
+    return request('/costs', {
+      method: 'POST',
+      body: JSON.stringify({ items, backfill }),
+    });
+  },
+};
