@@ -38,3 +38,6 @@ Misaligned columns: header and row use different grid classes.
 
 ## IF YOU ONLY READ THIS PART
 One link, one shared grid, tags beside the name.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+The row is no longer one link. It is a box with one stretched page link (the name, with `after:absolute after:inset-0`, so a tap anywhere opens the customer) and a SEPARATE WhatsApp button in a sixth column (`relative z-10`, so it sits above the stretched link). The button opens that customer's own message (shop name, last order, shop link) from `row.whatsappHref`, in a new tab with `noopener noreferrer`. No button when the number cannot be opened in WhatsApp. DANGER: never move the WhatsApp link inside the Link (a link inside a link is invalid HTML), and keep `relative z-10` or a tap on it would open the customer page. Tests: customersLayout.test.mjs 4.
