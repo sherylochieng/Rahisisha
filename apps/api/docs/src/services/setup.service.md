@@ -50,3 +50,6 @@ Product never ticks: it is a draft, has no photo, or every option is at 0 stock.
 
 ## IF YOU ONLY READ THIS PART
 Four steps from real data; payment and share are saved on the shop profile row.
+
+## UPDATE (Week 31 Day 2, contact step)
+Step 1 (`profile`, "how customers reach you") now ticks when a WhatsApp number OR a call number is saved (`call_number` is read too). Before, only the WhatsApp number counted, so a shop with only a call number never finished setup. Two code lines changed; nothing removed.

@@ -18,7 +18,7 @@
  * SYSTEM DESIGN: layer = service (database reads and writes) with a pure shape function. Flow: Overview page -> GET /v1/setup -> controller -> [readSetup] -> Postgres (RLS).
  *      Two small queries per call; the same for 1 shop or 10,000 shops.
  * SYSTEM DESIGN PRINCIPLE: single source of truth (the API decides, the web only draws); functional core (shapeSetup is pure); parameterised queries; defence in depth (RLS plus req.db).
- * RULES: 1) profile is done when a WhatsApp number is saved. 2) product is done when an ACTIVE product has a photo and an option with stock. 3) payment is done when a method is chosen.
+ * RULES: 1) profile ("how customers reach you") is done when a WhatsApp number OR a call number is saved. 2) product is done when an ACTIVE product has a photo and an option with stock. 3) payment is done when a method is chosen.
  *      4) share is done the first time the owner shares the link (it stays done). 5) complete = all four.
  * DECISIONS: the shop name exists from sign-up, so step 1 only asks for the WhatsApp number. A manual payment is only displayed to customers (no Safaricom keys), so we store what the owner typed.
  * WHERE USED: the setup controller. TRADEOFFS: a deleted or hidden product un-ticks step 2 (that is true: the shop has nothing to sell).
@@ -41,7 +41,8 @@ export const STEP_KEYS = ['profile', 'product', 'payment', 'share'];
 export function shapeSetup(row = {}) {
   const r = row ?? {};
   const done = {
-    profile: Boolean(r.whatsapp_number),
+    // (Week 31 Day 2, change after feedback) a shop is reachable by WhatsApp OR a call number, so either one ticks step 1.
+    profile: Boolean(r.whatsapp_number || r.call_number),
     product: Boolean(r.has_product),
     payment: r.pay_method === 'whatsapp' || r.pay_method === 'manual',
     share: Boolean(r.link_shared_at),
@@ -64,7 +65,7 @@ export function shapeSetup(row = {}) {
 export async function readSetup(db) {
   // The profile row (a brand-new shop may have none yet, which is fine).
   const profile = await db.query(
-    'SELECT whatsapp_number, pay_method, pay_kind, pay_number, pay_account, link_shared_at FROM brand_profiles LIMIT 1',
+    'SELECT whatsapp_number, call_number, pay_method, pay_kind, pay_number, pay_account, link_shared_at FROM brand_profiles LIMIT 1',
   );
   // Is there at least one product a customer could really buy: active, with a photo, and an option in stock?
   const product = await db.query(
