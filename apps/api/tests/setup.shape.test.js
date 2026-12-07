@@ -22,6 +22,7 @@ test('1. a new shop has nothing done', () => {
 // REAL LIFE: each step ticks for its own reason only.
 test('2. each step ticks for its own reason', () => {
   expect(done(shapeSetup({ whatsapp_number: '254712345678' }))).toEqual(['profile']);
+  expect(done(shapeSetup({ call_number: '254712345678' }))).toEqual(['profile']); // a call number alone also counts (WhatsApp OR call)
   expect(done(shapeSetup({ has_product: true }))).toEqual(['product']);
   expect(done(shapeSetup({ pay_method: 'whatsapp' }))).toEqual(['payment']);
   expect(done(shapeSetup({ link_shared_at: '2026-12-07T10:00:00Z' }))).toEqual(['share']);

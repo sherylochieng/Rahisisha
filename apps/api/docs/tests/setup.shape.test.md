@@ -19,3 +19,6 @@ Test 2: check `shapeSetup` for the step that ticks wrongly.
 
 ## IF YOU ONLY READ THIS PART
 Test 2 keeps each tick honest.
+
+## UPDATE (Week 31 Day 2)
+Test 2 also proves a call number alone ticks `profile`.
