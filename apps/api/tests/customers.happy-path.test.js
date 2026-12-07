@@ -153,6 +153,18 @@ describe('GET /v1/customers', () => {
     expect(far.body.data.list).toMatchObject({ page: 1, pages: 1, total: 4, pageSize: 20 });
   });
 
+  // REAL LIFE: (WhatsApp message) the button on a row can name the customer's last order: its number, date and items.
+  test('10. each list item carries the last paid order', async () => {
+    const items = (await get()).body.data.items;
+    const by = (n) => items.find((i) => i.name === n);
+    // Wanjiru's newest is the packed order of 2 days ago, bought as Gamma bag (M); Faith's cancelled and unpaid orders are not counted.
+    expect(by('Wanjiru Kamau').lastOrder).toMatchObject({ items: 'Gamma bag (M)' });
+    expect(by('Wanjiru Kamau').lastOrder.id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(new Date(by('Wanjiru Kamau').lastOrder.createdAt).getTime()).toBe(new Date(by('Wanjiru Kamau').lastOrderAt).getTime());
+    expect(by('Faith Njeri').lastOrder.items).toMatch(/\(M\)$/);
+    expect(by('Mercy Atieno').lastOrder).not.toBeNull();
+  });
+
   // REAL LIFE: a new shop sees an empty list, not an error.
   test('9. a shop with no customers gets an empty list', async () => {
     const fresh = await signupTestShop('CustomersEmpty');

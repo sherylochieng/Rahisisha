@@ -35,3 +35,6 @@ Test 4 fails if the day limits or the Nairobi date rule changed.
 
 ## IF YOU ONLY READ THIS PART
 Tests 1, 2 and 11 prove only real, paid orders make a customer.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+Test 10 added: "each list item carries the last paid order". Real life if it fails: a message to a customer names an order they never paid for (an unpaid cart or a cancelled order) or the wrong one. Urgency: high. Wanjiru's last order must be the packed Gamma bag, and Faith's unpaid and cancelled orders must not be chosen.
