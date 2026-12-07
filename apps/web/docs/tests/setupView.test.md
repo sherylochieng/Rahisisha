@@ -28,3 +28,9 @@ Test 9 fails after an API change: update `PAY_METHODS` / `PAY_KINDS` in setupVie
 
 ## IF YOU ONLY READ THIS PART
 Tests 5 and 9 protect the number and the words.
+
+## UPDATE (Week 31 Day 2)
+Test 1 also checks the new step 1 title, "Add how customers reach you".
+
+## UPDATE (Week 31 Day 2)
+New test 2b: the setup page view stays (with "Your shop is ready", 4 of 4) when everything is done. If it fails, a ready shop can no longer open its steps to change them.

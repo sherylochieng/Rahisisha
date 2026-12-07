@@ -14,7 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
-  setupCardView, setupLineView, hideSetupLine, paymentDraft, paymentProblems, paymentBody, apiProblems, payPreview, toLocal,
+  setupCardView, setupStepsView, setupLineView, hideSetupLine, paymentDraft, paymentProblems, paymentBody, apiProblems, payPreview, toLocal,
   PAY_METHODS, PAY_KINDS, PAY_CHOICES,
 } from '../src/lib/setupView.js';
 
@@ -31,6 +31,7 @@ test('1. card: 2 of 4 done is 50% and the first open step is next', () => {
   assert.equal(c.percent, 50);
   assert.deepEqual(c.steps.filter((s) => s.isNext).map((s) => s.key), ['payment']);
   assert.equal(c.steps[2].href, '/setup/payment');
+  assert.equal(c.steps[0].title, 'Add how customers reach you'); // WhatsApp OR a call number (changed after feedback)
 });
 
 // REAL LIFE: a finished shop must not see the card for ever; a broken answer must not crash Overview.
@@ -39,6 +40,19 @@ test('2. no card when complete, missing or broken', () => {
   assert.equal(setupCardView(null), null);
   assert.equal(setupCardView({}), null);
   assert.equal(setupCardView({ steps: 'x' }), null);
+});
+
+// REAL LIFE: a ready shop must still be able to open its four steps and change them.
+test('2b. the setup page view stays when everything is done', () => {
+  const v = setupStepsView(setup(true, true, true, true));
+  assert.equal(v.complete, true);
+  assert.equal(v.title, 'Your shop is ready');
+  assert.equal(v.doneText, '4 of 4 done');
+  assert.equal(v.percent, 100);
+  assert.equal(v.steps.length, 4);
+  assert.ok(v.steps.every((s) => s.done && !s.isNext));
+  assert.equal(setupStepsView(setup(true, false, false, false)).title, 'Get your shop ready');
+  assert.equal(setupStepsView(null), null);
 });
 
 // REAL LIFE: a newer API with a fifth step must not break this page.
