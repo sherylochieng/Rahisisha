@@ -54,3 +54,22 @@ The bars card is now full width. Under it, Best sellers and the new Selling slow
 
 ## UPDATE (Week 30 Day 5, Selling slowly)
 The bars card is now full width. Under it, Best sellers and the new Selling slowly card (id selling-slowly, component SlowSellers, rows from slowSellersView) sit side by side. The What to do box now has a thin orange outline and its not-sold button jumps to the Selling slowly card. Nothing was removed.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page option B)
+*Added or adjusted, nothing important removed.*
+- **Shared look:** `PageHeader`, four `StatTile`s (Total sales, Orders, Average order, **Profit**) and `SectionCard`s.
+- **All time tab:** the fifth tab. Totals cover every counted order; the bars show the last 30 days (the title says so).
+- **What sold:** a products table from `GET /v1/sales/products` with [SalesToolbar](../components/owner/SalesToolbar.md) (search, category, sort), five columns ([SalesProductRow](../components/owner/SalesProductRow.md)), the shared `Pagination` and the orange missing-cost note. Words and rules: [salesProductsView.md](../lib/salesProductsView.md).
+- **Best sellers** moved into the table (it is the same list, now with profit); the component still serves the Overview. **Selling slowly** and **What to do** stay.
+- The page asks `/sales` and `/sales/products` together (`Promise.all`) and still does not swallow errors.
+- **Goes wrong:** the Profit tile shows a dash -> no cost prices are saved yet (see Today, Missing costs); the table is empty but the tiles show sales -> a search or category is hiding rows ("No matches").
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page fixes, same day)
+*Added, nothing removed.*
+- **Best sellers is back**, beside Selling slowly (the owner wanted both). It is the top 5 by units with money; "What sold" is the full table with profit.
+- **"See the list" now always jumps.** A button whose address starts with `#` (a place on this page) is drawn as a plain `<a>`, so the browser scrolls by itself; buttons that go to another page (Restock) stay Next links. The target (Selling slowly) gets an orange ring while it is the target (`target:ring-2`), so you can see where you landed.
+- **Goes wrong:** the jump does nothing -> the button went back to a Next `Link` (layout test 13), or the `id="selling-slowly"` was removed (layout test 10).
