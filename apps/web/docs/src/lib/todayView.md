@@ -102,3 +102,6 @@ Pure rules: five tiles with exact counts, one row builder per kind with its tag,
 
 ## UPDATE (Week 31 Day 1, All tile)
 *Added, nothing removed.* `SORT_CHOICES.all` (By kind, Newest first, Waiting longest) and `PILL_CHOICES.all` (All, New today, Overdue, Big orders). `parseTodayParams` keeps those words on All (default `kind` / `all`). `todayToolbar` now shows sort and pills on every tile. `todayHref` leaves the default sort `kind` out. Web test 33 keeps these lists equal to the API's `ALL_SORTS` and `ALL_PILLS`.
+
+## UPDATE (Week 31 Day 2, Add costs)
+The Missing costs row now opens `/costs` (the Add costs quick list, see [costsView.md](costsView.md)) instead of Products searched by name, because costs are now typed for many products at once and can also fill past sales. The import of `bestSellerHref` was dropped because nothing here uses it any more. If a cost row opens Products, check the `cost` entry of the row builders.

@@ -57,7 +57,7 @@
  *      "narrowed" argument for "No matches". Tiles keep the search word when you switch tile. Tested in tests/todayView.test.mjs (19 to 34).
  */
 
-import { kes, bestSellerHref } from './salesView.js';
+import { kes } from './salesView.js'; // (Week 31 Day 2) bestSellerHref no longer used here: cost rows open /costs
 import { stockHref } from './stockView.js';
 
 // The API path the page and the sidebar both call (written here once).
@@ -314,13 +314,14 @@ const BUILDERS = {
     button: 'Restock',
     href: stockHref({ q: i.name }),
   }),
-  // Sold without a cost price, so profit is unknown. Opens Products searched for the name (the cost is typed there).
+  // Sold without a cost price, so profit is unknown. (Week 31 Day 2) Opens the Add costs quick list, where the cost is typed for
+  // every product at once (it used to open Products searched for the name).
   cost: (i) => ({
     tag: { text: 'Cost', tone: 'indigo' },
     title: i.name,
     detail: `${i.units} sold, profit unknown`,
     button: 'Add cost',
-    href: bestSellerHref(i.name),
+    href: '/costs',
   }),
 };
 
