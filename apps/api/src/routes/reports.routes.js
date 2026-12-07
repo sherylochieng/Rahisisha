@@ -5,6 +5,7 @@
  *  - apps/api/docs/src/routes/reports.routes.md : the guide for this file.
  *  - apps/api/src/controllers/stockValue.controller.js : getStockValue (tab A).
  *  - apps/api/src/controllers/stockMoved.controller.js : getStockMoved (tab B, added Week 31 Day 2).
+ *  - apps/api/src/controllers/stockBuy.controller.js : getStockBuy (tab C, added Week 31 Day 2).
  *  - apps/api/src/app.js : mounts this router at /v1/reports behind requireAuth and withTenant.
  *  - apps/api/src/routes/today.routes.js : the sibling this one is modelled on.
  *
@@ -23,6 +24,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { getStockValue } from '../controllers/stockValue.controller.js';
 import { getStockMoved } from '../controllers/stockMoved.controller.js'; // (Week 31 Day 2) tab B
+import { getStockBuy } from '../controllers/stockBuy.controller.js'; // (Week 31 Day 2) tab C
 
 const router = Router();
 
@@ -31,5 +33,8 @@ router.get('/stock/value', asyncHandler(getStockValue));
 
 // GET /v1/reports/stock/moved : tab B, what moved (added, sold, lost, counted) in a period.
 router.get('/stock/moved', asyncHandler(getStockMoved));
+
+// GET /v1/reports/stock/buy : tab C, what to buy (sold out or running low sizes that sell, with a suggested quantity).
+router.get('/stock/buy', asyncHandler(getStockBuy));
 
 export default router;
