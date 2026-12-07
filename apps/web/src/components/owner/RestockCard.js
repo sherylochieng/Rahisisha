@@ -54,37 +54,31 @@
 //   <RestockCard low={stockAttention.low} soldOut={stockAttention.soldOut} />
 //
 // =============================================================================
+//
+// (Week 31 Day 1, Overview in the shared look) CHANGED, nothing important removed: the card is now a thin wrapper over the shared
+// <StatTile> (grey name, orange number, coloured tags) so it matches Stock and Products. The numbers, the words and the link to
+// /products are the same. The "running low" and "sold out" pills now come from restockTags() in lib/overviewView.js (amber and red).
+// BEFORE: a white box with a navy number (text-4xl) and the two pills written by hand here. AFTER: StatTile draws all of it.
+// Tested in tests/overviewLayout.test.mjs and tests/overviewView.test.mjs.
+// =============================================================================
 
-import Link from 'next/link';
+// StatTile: the shared number tile (apps/web/src/components/shared/StatTile.js).
+import StatTile from '../shared/StatTile';
+// restockTags: the amber "running low" and red "sold out" tags (pure, tested).
+import { restockTags } from '../../lib/overviewView';
 
+// RestockCard: "Needs restocking". Everything fine -> the calm words "All stocked up"; otherwise the total and a tag for each kind.
+// Real life: 2 low and 1 gone -> the number 3, tags "2 running low" (amber) and "1 sold out" (red); tap it to open the Products list.
 export default function RestockCard({ low = 0, soldOut = 0 }) {
+  // allGood: nothing low and nothing sold out, so the card shows the calm wording instead of a "0".
   const allGood = low === 0 && soldOut === 0;
-
   return (
-    <Link
+    <StatTile
+      label="Needs restocking"
+      value={allGood ? 'All stocked up' : low + soldOut}
+      hint={allGood ? 'Nothing you count is low or sold out.' : ''}
+      tags={restockTags(low, soldOut)}
       href="/products"
-      className="block rounded-2xl border border-gray-100 bg-white p-6 transition hover:border-brand-orange"
-    >
-      <p className="text-sm text-gray-500">Needs restocking</p>
-
-      {allGood ? (
-        <>
-          <p className="mt-2 font-display text-2xl font-bold text-brand-navy">All stocked up</p>
-          <p className="mt-1 text-xs text-gray-500">Nothing you count is low or sold out.</p>
-        </>
-      ) : (
-        <>
-          <p className="mt-2 font-display text-4xl font-bold text-brand-navy">{low + soldOut}</p>
-          <p className="mt-1 flex flex-wrap gap-2 text-xs font-semibold">
-            {low > 0 && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">{low} running low</span>
-            )}
-            {soldOut > 0 && (
-              <span className="rounded-full bg-red-100 px-2.5 py-1 text-red-800">{soldOut} sold out</span>
-            )}
-          </p>
-        </>
-      )}
-    </Link>
+    />
   );
 }

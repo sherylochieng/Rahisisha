@@ -37,3 +37,7 @@ Links to the full list rather than a filtered list (a stock filter on Products c
 
 ## 12. PIECE BY PIECE
 Props `low`, `soldOut` (default 0). A `Link` wraps the card; text switches on `low + soldOut === 0`.
+
+## UPDATE (Week 31 Day 1, Overview in the shared look)
+The card is now a thin wrapper over the shared [StatTile](../shared/StatTile.md). Same numbers, same words, same link to `/products`. The "running low" (amber) and "sold out" (red) pills now come from `restockTags()` in [overviewView.md](../../lib/overviewView.md). Before: a white box with a navy `text-4xl` number and hand-written pills. Nothing removed from the rules above: calm "All stocked up" when both numbers are 0, whole card is a link. Tested in `overviewLayout.test.mjs` (test 9) and `overviewView.test.mjs` (tests 4, 5).
+When something goes wrong: pills missing -> `restockTags` returned `[]` because both numbers are 0 or the API did not send `stockAttention`.
