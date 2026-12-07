@@ -112,3 +112,25 @@ The answer: counts first, rows in page order.
 
 ## IF YOU ONLY READ THIS PART
 `readToday(req.db)` returns exact counts and the first 20 rows of four kinds (pack, reply, low, cost), for this shop only. `shapeToday` is pure and tested. Run `tests/today.shape.test.js` first.
+
+---
+
+## UPDATE (Week 31 Day 1): search, sort, pills, category and pages
+*Added, nothing above was removed.*
+- `readToday(db, options)` now takes the options from [todayParams.md](todayParams.md). With no options it behaves as before (all, no search, first page) and the answer gains `list` and `categories`.
+- **Counts stay exact and unfiltered.** The four counts come from the same four builders with `LIMIT 1` and `COUNT(*) OVER ()`, so searching never changes a tile number.
+- **One builder per kind** (`packQuery`, `replyQuery`, `lowQuery`, `costQuery`). Each collects WHERE pieces and bound values together, so the position numbers `$1, $2...` never drift. Sort and pill words come from the allow-lists and map to fixed SQL. The search word (`ILIKE` with `likePattern`) and the category are bound parameters only.
+- **Pills:** pack `old` = 2+ days, `today` = paid today (Africa/Nairobi), `big` = from KES 5,000 (`BIG_ORDER_CENTS`); reply `hour` / `old` (1 day) / `today`; low `out` / `low` / `last`; cost `many` (3+ sold) / `week`.
+- **Category on order lines:** through the size's product, otherwise the product with the same saved name. `none` means no category or an unknown product. Chats take no category.
+- **Pages:** 20 per page on a specific filter. A page past the end re-queries the last page. For `all`, each kind returns its first 20 and `list.total` is null.
+- **Answer:** `{ counts, items, list:{filter,total,page,pages,pageSize}, categories:[{slug,name,count}] }`. Categories are empty on `all` and `reply`.
+- **Goes wrong:** a pill shows nothing -> check its WHERE line in the kind's builder; page numbers off by one -> `offset = (page - 1) * 20`; category menu empty -> `readCategories`.
+
+---
+
+## UPDATE (Week 31 Day 1, All tile): sort and pills on All
+*Added, nothing removed.*
+- **`ALL_PILL_FOR_KIND`** maps each All pill to each kind's own pill (`today` -> pack `today`, reply `today`; `overdue` -> pack `old`, reply `old`, low `out`; `big` -> pack `big`). A kind with no entry returns no rows under that pill (a stock product has no "big").
+- **Sort on All:** `kind` keeps the old order. `newest` / `oldest` run the orders and messages queries with that sort, then **`mixByTime`** merges the two lists by their time (`createdAt` or `at`) and puts stock, then costs, after them. Each kind still shows at most 20 rows, and the tile counts stay exact and unfiltered.
+- **Real life:** "Newest first" puts Brian's message from 5 minutes ago above Mary's order from this morning.
+- **Goes wrong:** order of mixed rows looks wrong -> `mixByTime` reads `createdAt ?? at`; a pill hides a whole kind unexpectedly -> its entry in `ALL_PILL_FOR_KIND`.

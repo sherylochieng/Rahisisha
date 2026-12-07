@@ -59,28 +59,45 @@
  *      A 500 -> read the server log; a column name changed in a migration.
  *
  * EXPLAINED PIECE BY PIECE: constants, then four small SQL reads, then the pure shaping step, then readToday joins them.
+ *
+ * UPDATE (Week 31 Day 1, All tile): ALL_PILL_FOR_KIND and mixByTime give the All tile its sort (kind, newest, oldest) and pills (today, overdue, big).
+ *      Added, nothing removed.
+ * UPDATE (Week 31 Day 1, Today page: search, sort, pills, category and pages): readToday now takes the options from todayParams.js
+ *      (filter, q, sort, pill, category, page). Nothing was removed from the rules above; these were ADDED:
+ *      - Counts are still EXACT and UNFILTERED (the tiles never change when you search). They now come from four small count queries.
+ *      - With a specific filter (say pack) the list is searched, sorted, narrowed by a pill and a category, and paged (20 per page).
+ *        The answer gains list = { filter, total, page, pages, pageSize } and categories = [{ slug, name, count }].
+ *      - With filter=all each kind still shows its first 20 (search applies; sort, pill, category and pages do not).
+ *      - A page past the end moves to the last page. Search words are bound parameters (never joined into SQL text); sort and pill words
+ *        come from fixed lists and are mapped to fixed SQL here.
+ *      - Category on orders, low stock and costs: a line's category is its size's product when known, otherwise the product with the
+ *        same saved name. "none" means no category (or an unknown product). Chats have no product, so no category.
+ *      Tested in tests/todayParams.test.js, today.shape.test.js, today.happy-path.test.js (tests 11 to 22) and the isolation test.
  */
 
 import { COUNTED_STATUSES } from './salesStats.service.js';
 import { LOW_STOCK_AT } from '../utils/stockLabel.js';
+import { PAGE_SIZE, KINDS, SORTS, likePattern } from './todayParams.js';
 
-// LIMIT_PER_KIND: the most rows we send for each kind. Real life: 50 paid orders -> show the 20 that waited longest, say "50".
-export const LIMIT_PER_KIND = 20;
+// LIMIT_PER_KIND: the most rows one page holds (one page is 20). Kept under this name because earlier code and tests import it.
+export const LIMIT_PER_KIND = PAGE_SIZE;
 
 // MESSAGE_PREVIEW_CHARS: how much of the customer's last message we send. Real life: "Is the red dress still available in..."
 export const MESSAGE_PREVIEW_CHARS = 120;
 
-// The same kinds in the same order the page shows them. The web file imports these words too (copied, tested on both sides).
-export const KINDS = ['pack', 'reply', 'low', 'cost'];
+// BIG_ORDER_CENTS: an order is "big" from KES 5,000. Real life: the pill "Big orders" shows the parcels worth packing first.
+export const BIG_ORDER_CENTS = 500000;
+
+// The kinds in the order the page shows them (re-exported so earlier imports keep working).
+export { KINDS };
 
 // -----------------------------------------------------------------------------
-// shapeToday(raw): PURE. Turns the four lists of database rows into the answer. No database, no clock.
-//   raw = { pack: [rows], reply: [rows], low: [rows], cost: [rows] }; every row has a `total` (the exact count of that kind).
-//   Real life: the SQL says "pack total 50, here are 20 rows"; this builds counts.pack = 50 and 20 items.
+// shapeToday(raw): PURE. Turns the exact counts and the database rows into the answer. No database, no clock.
+//   raw = { counts: { pack, reply, low, cost }, pack: [rows], reply: [rows], low: [rows], cost: [rows] }.
+//   Real life: counts say pack 50; the rows are the 20 on this page; this builds counts.pack = 50 and 20 items.
 // -----------------------------------------------------------------------------
 export function shapeToday(raw = {}) {
-  // total(rows): the exact count of a kind is repeated on every row by COUNT(*) OVER (); an empty list means 0.
-  const total = (rows) => (rows && rows.length > 0 ? Number(rows[0].total) || 0 : 0);
+  const c = raw.counts ?? {};
 
   const pack = (raw.pack ?? []).map((r) => ({
     kind: 'pack',
@@ -119,54 +136,130 @@ export function shapeToday(raw = {}) {
     units: Number(r.units) || 0,
   }));
 
-  const counts = { pack: total(raw.pack), reply: total(raw.reply), low: total(raw.low), cost: total(raw.cost) };
-  counts.all = counts.pack + counts.reply + counts.low + counts.cost;
+  const counts = {
+    pack: Number(c.pack) || 0,
+    reply: Number(c.reply) || 0,
+    low: Number(c.low) || 0,
+    cost: Number(c.cost) || 0,
+  };
+  const all = counts.pack + counts.reply + counts.low + counts.cost;
 
-  return { counts: { all: counts.all, pack: counts.pack, reply: counts.reply, low: counts.low, cost: counts.cost }, items: [...pack, ...reply, ...low, ...cost] };
+  return { counts: { all, ...counts }, items: [...pack, ...reply, ...low, ...cost] };
 }
 
 // -----------------------------------------------------------------------------
-// readToday(db): runs the four reads and shapes them. db MUST be the tenant-scoped connection (req.db).
+// SQL pieces. Every sort and pill below is chosen from a FIXED list (todayParams.js); the visitor's search word and category are
+// only ever passed as bound parameters ($1, $2 ...), never joined into the text.
 // -----------------------------------------------------------------------------
-export async function readToday(db) {
-  const [pack, reply, low, cost] = await Promise.all([
-    // PACK: paid orders the owner has not packed. Same rule as readOrdersWaiting (status = 'paid'), oldest first.
-    // item_count adds up the quantities so the page can say "2 items". Real life: Mary's parcel has waited since yesterday.
-    db.query(
-      `SELECT o.id, cu.name AS customer_name, o.total_cents, o.created_at,
-              (SELECT COALESCE(SUM(oi.quantity), 0)::int FROM order_items oi WHERE oi.order_id = o.id) AS item_count,
-              COUNT(*) OVER ()::int AS total
-         FROM orders o
-         JOIN customers cu ON cu.id = o.customer_id
-        WHERE o.status = 'paid'
-        ORDER BY o.created_at ASC
-        LIMIT $1`,
-      [LIMIT_PER_KIND]
-    ),
-    // REPLY: open chats where the newest message came from the customer. Same rule as readWaitingReplies. The one
-    // who has waited longest is first. Real life: a customer asking "is it still there?" an hour ago.
-    db.query(
-      `SELECT c.id, cu.name AS customer_name, lm.body, lm.created_at AS at,
-              COUNT(*) OVER ()::int AS total
-         FROM conversations c
-         JOIN customers cu ON cu.id = c.customer_id
-         JOIN LATERAL (
-               SELECT m.direction, m.body, m.created_at
-                 FROM messages m
-                WHERE m.conversation_id = c.id
-                ORDER BY m.created_at DESC
-                LIMIT 1
-              ) lm ON true
-        WHERE c.status = 'open'
-          AND lm.direction = 'inbound'
-        ORDER BY lm.created_at ASC
-        LIMIT $1`,
-      [LIMIT_PER_KIND]
-    ),
-    // LOW: active products whose TOTAL across sizes is 0 to LOW_STOCK_AT. Same rule as countStockAttention (the threshold is
-    // passed in as $1, never typed here). A product with no size rows is "not counted" and never listed. Emptiest first.
-    db.query(
-      `SELECT p.id, p.name, t.total_stock AS stock, COUNT(*) OVER ()::int AS total
+
+// localDate(column): the Nairobi calendar day of a time. Real life: "today" means today in Nairobi, not in UTC.
+const localDate = (column) => `(${column} AT TIME ZONE 'Africa/Nairobi')::date`;
+
+// bag(): collects the bound values of ONE query and hands out their $n names in order.
+function bag() {
+  const list = [];
+  return { list, add(value) { list.push(value); return `$${list.length}`; } };
+}
+
+// LINE_CATEGORY: joins an order line (alias oi) to its category (alias lc): through its size's product when the size is known,
+// otherwise through the product with the same saved name. Real life: "Kitenge dress" sold from the phone has no size, but the
+// shop has a product called Kitenge dress, so its category is found.
+const LINE_CATEGORY = `
+         LEFT JOIN product_variants lv ON lv.id = oi.variant_id
+         LEFT JOIN products lp ON lp.id = COALESCE(
+                  lv.product_id,
+                  (SELECT px.id FROM products px
+                    WHERE px.name = oi.product_name AND px.deleted_at IS NULL
+                    ORDER BY px.created_at LIMIT 1))
+         LEFT JOIN categories lc ON lc.id = lp.category_id`;
+
+// categoryCondition(b, slug): "none" = no category; otherwise the category's slug (bound).
+const categoryCondition = (b, slug) => (slug === 'none' ? 'lc.id IS NULL' : `lc.slug = ${b.add(slug)}`);
+
+// ORDER BY text for each kind and sort word. Fixed strings only.
+const PACK_ORDER = {
+  oldest: 'o.created_at ASC, o.id ASC',
+  newest: 'o.created_at DESC, o.id ASC',
+  name: 'cu.name ASC NULLS LAST, o.created_at ASC, o.id ASC',
+};
+const REPLY_ORDER = {
+  oldest: 'lm.created_at ASC, c.id ASC',
+  newest: 'lm.created_at DESC, c.id ASC',
+  name: 'cu.name ASC NULLS LAST, lm.created_at ASC, c.id ASC',
+};
+const LOW_ORDER = {
+  emptiest: 't.total_stock ASC, p.name ASC, p.id ASC',
+  name: 'p.name ASC, p.id ASC',
+};
+const COST_ORDER = {
+  units: 'units DESC, oi.product_name ASC',
+  name: 'oi.product_name ASC',
+};
+
+// packQuery(o): paid orders the owner has not packed. o = { q, sort, pill, category, limit, offset }.
+// Real life: "mary" finds Mary's order, or any order with an item called "Mary Janes".
+function packQuery(o) {
+  const b = bag();
+  const where = ["o.status = 'paid'"];
+  if (o.q) {
+    const like = b.add(likePattern(o.q));
+    where.push(`(cu.name ILIKE ${like} OR EXISTS (SELECT 1 FROM order_items oi WHERE oi.order_id = o.id AND oi.product_name ILIKE ${like}))`);
+  }
+  if (o.pill === 'old') where.push("o.created_at <= now() - interval '2 days'");
+  if (o.pill === 'today') where.push(`${localDate('o.created_at')} = ${localDate('now()')}`);
+  if (o.pill === 'big') where.push(`o.total_cents >= ${b.add(BIG_ORDER_CENTS)}`);
+  if (o.category) {
+    where.push(`EXISTS (SELECT 1 FROM order_items oi ${LINE_CATEGORY} WHERE oi.order_id = o.id AND ${categoryCondition(b, o.category)})`);
+  }
+  const limit = b.add(o.limit);
+  const offset = b.add(o.offset);
+  return {
+    text: `SELECT o.id, cu.name AS customer_name, o.total_cents, o.created_at,
+                  (SELECT COALESCE(SUM(oi.quantity), 0)::int FROM order_items oi WHERE oi.order_id = o.id) AS item_count,
+                  COUNT(*) OVER ()::int AS total
+             FROM orders o
+             JOIN customers cu ON cu.id = o.customer_id
+            WHERE ${where.join(' AND ')}
+            ORDER BY ${PACK_ORDER[o.sort] ?? PACK_ORDER.oldest}
+            LIMIT ${limit} OFFSET ${offset}`,
+    values: b.list,
+  };
+}
+
+// replyQuery(o): open chats where the newest message came from the customer. Search looks at the name and that newest message.
+function replyQuery(o) {
+  const b = bag();
+  const where = ["c.status = 'open'", "lm.direction = 'inbound'"];
+  if (o.q) {
+    const like = b.add(likePattern(o.q));
+    where.push(`(cu.name ILIKE ${like} OR lm.body ILIKE ${like})`);
+  }
+  if (o.pill === 'hour') where.push("lm.created_at <= now() - interval '1 hour'");
+  if (o.pill === 'old') where.push("lm.created_at <= now() - interval '1 day'");
+  if (o.pill === 'today') where.push(`${localDate('lm.created_at')} = ${localDate('now()')}`);
+  const limit = b.add(o.limit);
+  const offset = b.add(o.offset);
+  return {
+    text: `SELECT c.id, cu.name AS customer_name, lm.body, lm.created_at AS at, COUNT(*) OVER ()::int AS total
+             FROM conversations c
+             JOIN customers cu ON cu.id = c.customer_id
+             JOIN LATERAL (
+                   SELECT m.direction, m.body, m.created_at
+                     FROM messages m
+                    WHERE m.conversation_id = c.id
+                    ORDER BY m.created_at DESC
+                    LIMIT 1
+                  ) lm ON true
+            WHERE ${where.join(' AND ')}
+            ORDER BY ${REPLY_ORDER[o.sort] ?? REPLY_ORDER.oldest}
+            LIMIT ${limit} OFFSET ${offset}`,
+    values: b.list,
+  };
+}
+
+// LOW_BASE: active products with their TOTAL stock across sizes (the same rule as countStockAttention). A product with no size rows
+// never joins, so it is "not counted", never "sold out".
+const LOW_BASE = `
          FROM products p
          JOIN (
                SELECT v.product_id, SUM(GREATEST(v.stock, 0)) AS total_stock
@@ -174,28 +267,171 @@ export async function readToday(db) {
                 WHERE v.deleted_at IS NULL
                 GROUP BY v.product_id
               ) t ON t.product_id = p.id
-        WHERE p.deleted_at IS NULL
-          AND p.status = 'active'
-          AND t.total_stock <= $1
-        ORDER BY t.total_stock ASC, p.name ASC
-        LIMIT $2`,
-      [LOW_STOCK_AT, LIMIT_PER_KIND]
-    ),
-    // COST: what was SOLD in the last 30 days with no cost price saved on the line. Counts only real sales (COUNTED_STATUSES).
-    // Grouped by the saved product name; most units first. Real life: "Linen set, 4 sold, profit unknown".
-    db.query(
-      `SELECT oi.product_name AS name, SUM(oi.quantity)::int AS units, COUNT(*) OVER ()::int AS total
-         FROM order_items oi
-         JOIN orders o ON o.id = oi.order_id
-        WHERE o.status = ANY($1::text[])
-          AND o.created_at >= now() - interval '30 days'
-          AND oi.cost_cents IS NULL
-        GROUP BY oi.product_name
-        ORDER BY units DESC, oi.product_name ASC
-        LIMIT $2`,
-      [COUNTED_STATUSES, LIMIT_PER_KIND]
-    ),
-  ]);
+         LEFT JOIN categories c ON c.id = p.category_id`;
 
-  return shapeToday({ pack: pack.rows, reply: reply.rows, low: low.rows, cost: cost.rows });
+// lowQuery(o): products at 0 to LOW_STOCK_AT in total. The threshold is a bound value, never typed here.
+function lowQuery(o) {
+  const b = bag();
+  const where = ['p.deleted_at IS NULL', "p.status = 'active'", `t.total_stock <= ${b.add(LOW_STOCK_AT)}`];
+  if (o.q) where.push(`p.name ILIKE ${b.add(likePattern(o.q))}`);
+  if (o.pill === 'out') where.push('t.total_stock <= 0');
+  if (o.pill === 'low') where.push('t.total_stock > 0');
+  if (o.pill === 'last') where.push('t.total_stock = 1');
+  if (o.category) where.push(o.category === 'none' ? 'p.category_id IS NULL' : `c.slug = ${b.add(o.category)}`);
+  const limit = b.add(o.limit);
+  const offset = b.add(o.offset);
+  return {
+    text: `SELECT p.id, p.name, t.total_stock AS stock, COUNT(*) OVER ()::int AS total
+             ${LOW_BASE}
+            WHERE ${where.join(' AND ')}
+            ORDER BY ${LOW_ORDER[o.sort] ?? LOW_ORDER.emptiest}
+            LIMIT ${limit} OFFSET ${offset}`,
+    values: b.list,
+  };
+}
+
+// costQuery(o): items SOLD in the last 30 days with no cost price saved. Only real sales (COUNTED_STATUSES).
+function costQuery(o) {
+  const b = bag();
+  const where = [`o.status = ANY(${b.add(COUNTED_STATUSES)}::text[])`, "o.created_at >= now() - interval '30 days'", 'oi.cost_cents IS NULL'];
+  if (o.q) where.push(`oi.product_name ILIKE ${b.add(likePattern(o.q))}`);
+  if (o.pill === 'week') where.push("o.created_at >= now() - interval '7 days'");
+  if (o.category) where.push(categoryCondition(b, o.category));
+  const having = o.pill === 'many' ? 'HAVING SUM(oi.quantity) >= 3' : '';
+  const limit = b.add(o.limit);
+  const offset = b.add(o.offset);
+  return {
+    text: `SELECT oi.product_name AS name, SUM(oi.quantity)::int AS units, COUNT(*) OVER ()::int AS total
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id ${LINE_CATEGORY}
+            WHERE ${where.join(' AND ')}
+            GROUP BY oi.product_name
+            ${having}
+            ORDER BY ${COST_ORDER[o.sort] ?? COST_ORDER.units}
+            LIMIT ${limit} OFFSET ${offset}`,
+    values: b.list,
+  };
+}
+
+const BUILDERS = { pack: packQuery, reply: replyQuery, low: lowQuery, cost: costQuery };
+
+// CATEGORY_QUERIES: for the category menu. How many jobs of this kind fall in each category (all jobs, not only the searched ones).
+// "none" is "No category". Real life: "Womens fashion (3), Shoes (1), No category (2)".
+const CATEGORY_QUERIES = {
+  pack: {
+    text: `SELECT COALESCE(lc.slug, 'none') AS slug, COALESCE(lc.name, 'No category') AS name, COUNT(DISTINCT o.id)::int AS count
+             FROM orders o
+             JOIN order_items oi ON oi.order_id = o.id ${LINE_CATEGORY}
+            WHERE o.status = 'paid'
+            GROUP BY 1, 2`,
+    values: () => [],
+  },
+  low: {
+    text: `SELECT COALESCE(c.slug, 'none') AS slug, COALESCE(c.name, 'No category') AS name, COUNT(*)::int AS count
+             ${LOW_BASE}
+            WHERE p.deleted_at IS NULL AND p.status = 'active' AND t.total_stock <= $1
+            GROUP BY 1, 2`,
+    values: () => [LOW_STOCK_AT],
+  },
+  cost: {
+    text: `SELECT COALESCE(lc.slug, 'none') AS slug, COALESCE(lc.name, 'No category') AS name, COUNT(DISTINCT oi.product_name)::int AS count
+             FROM order_items oi
+             JOIN orders o ON o.id = oi.order_id ${LINE_CATEGORY}
+            WHERE o.status = ANY($1::text[]) AND o.created_at >= now() - interval '30 days' AND oi.cost_cents IS NULL
+            GROUP BY 1, 2`,
+    values: () => [COUNTED_STATUSES],
+  },
+};
+
+// readCategories(db, kind): the category menu entries for one kind, "No category" last.
+async function readCategories(db, kind) {
+  const q = CATEGORY_QUERIES[kind];
+  const { rows } = await db.query(q.text, q.values());
+  return rows
+    .map((r) => ({ slug: r.slug, name: r.name, count: Number(r.count) || 0 }))
+    .sort((a, b) => (a.slug === 'none') - (b.slug === 'none') || a.name.localeCompare(b.name));
+}
+
+// -----------------------------------------------------------------------------
+// (Week 31 Day 1, All tile) ALL_PILL_FOR_KIND: what each All pill means for each kind. A missing entry means "this kind shows nothing".
+//   Real life: under "Big orders" only orders can match, so messages, stock and costs hide.
+// TIMED_KINDS: the kinds that have a time, so "newest" and "oldest" can mix them.
+// mixByTime(items, sort): orders and messages together by time (newest or oldest first), then stock, then costs.
+//   Real life: "Newest first" shows Brian's message from 10 minutes ago above Mary's order from this morning.
+// -----------------------------------------------------------------------------
+const ALL_PILL_FOR_KIND = {
+  today: { pack: 'today', reply: 'today' },
+  overdue: { pack: 'old', reply: 'old', low: 'out' },
+  big: { pack: 'big' },
+};
+const TIMED_KINDS = ['pack', 'reply'];
+export function mixByTime(items, sort) {
+  const when = (item) => new Date(item.createdAt ?? item.at ?? 0).getTime();
+  const timed = items.filter((i) => TIMED_KINDS.includes(i.kind)).sort((a, b) => (sort === 'newest' ? when(b) - when(a) : when(a) - when(b)));
+  return [...timed, ...items.filter((i) => !TIMED_KINDS.includes(i.kind))];
+}
+
+// -----------------------------------------------------------------------------
+// readToday(db, options): runs the reads and shapes them. db MUST be the tenant-scoped connection (req.db).
+//   options = the result of parseTodayQuery (filter, q, sort, pill, category, page). Missing options mean "all, no search".
+// -----------------------------------------------------------------------------
+export async function readToday(db, options = {}) {
+  const opt = { filter: 'all', q: '', sort: '', pill: 'all', category: '', page: 1, ...options };
+  const run = (kind, o) => {
+    const { text, values } = BUILDERS[kind](o);
+    return db.query(text, values);
+  };
+
+  // STEP 1: the EXACT counts of each kind, never narrowed by search or pills (so the tiles stay steady while you search).
+  // LIMIT 1 is enough: every row repeats the total.
+  const countResults = await Promise.all(
+    KINDS.map((kind) => run(kind, { q: '', sort: SORTS[kind][0], pill: 'all', category: '', limit: 1, offset: 0 }))
+  );
+  const counts = {};
+  KINDS.forEach((kind, i) => { counts[kind] = countResults[i].rows[0]?.total ?? 0; });
+
+  // STEP 2a: filter = all. Each kind shows its first page. The search word applies; so do the All sort and pill (Week 31 Day 1).
+  if (opt.filter === 'all') {
+    const results = await Promise.all(
+      KINDS.map((kind) => {
+        const pill = ALL_PILL_FOR_KIND[opt.pill]?.[kind];
+        // A kind with no matching pill word (stock has no "today" or "big") shows nothing under that pill.
+        if (opt.pill !== 'all' && !pill) return Promise.resolve({ rows: [] });
+        // newest / oldest apply to orders and messages (they have a time); stock and costs keep their own order.
+        const sort = TIMED_KINDS.includes(kind) && opt.sort !== 'kind' ? opt.sort : SORTS[kind][0];
+        return run(kind, { q: opt.q, sort, pill: opt.pill === 'all' ? 'all' : pill, category: '', limit: PAGE_SIZE, offset: 0 });
+      })
+    );
+    const raw = { counts };
+    KINDS.forEach((kind, i) => { raw[kind] = results[i].rows; });
+    const shaped = shapeToday(raw);
+    return { ...shaped, items: opt.sort === 'kind' ? shaped.items : mixByTime(shaped.items, opt.sort), list: { filter: 'all', total: null, page: 1, pages: 1, pageSize: PAGE_SIZE }, categories: [] };
+  }
+
+  // STEP 2b: one kind. Search, sort, pill, category and the page all apply.
+  const kind = opt.filter;
+  const at = (page) => run(kind, {
+    q: opt.q, sort: opt.sort || SORTS[kind][0], pill: opt.pill, category: opt.category, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE,
+  });
+
+  let page = opt.page;
+  let result = await at(page);
+  // A page past the end (an old bookmark, or the list got shorter) moves to the last page that exists.
+  if (result.rows.length === 0 && page > 1) {
+    const firstPage = await at(1);
+    const total = firstPage.rows[0]?.total ?? 0;
+    page = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+    result = page === 1 ? firstPage : await at(page);
+  }
+  const total = result.rows[0]?.total ?? 0;
+
+  const raw = { counts, pack: [], reply: [], low: [], cost: [] };
+  raw[kind] = result.rows;
+  const categories = ['pack', 'low', 'cost'].includes(kind) ? await readCategories(db, kind) : [];
+
+  return {
+    ...shapeToday(raw),
+    list: { filter: kind, total, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), pageSize: PAGE_SIZE },
+    categories,
+  };
 }
