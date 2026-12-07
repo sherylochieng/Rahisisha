@@ -1,0 +1,40 @@
+**FILE: apps/web/src/components/owner/CustomerRow.js** (Week 31 Day 2, Customers page: one table row)
+
+RELATED FILES
+- [CustomerRow.js](../../../../src/components/owner/CustomerRow.js) : the code.
+- [customersView.md](../../lib/customersView.md) : customersRows and CUSTOMERS_GRID.
+- [customers.page.md](../../app/customers.page.md) : draws one per customer.
+- [customersLayout.test.md](../../../tests/customersLayout.test.md) : test 4 keeps it one link.
+
+## WHY THIS FILE EXISTS
+One row of the customer table. Tapping it opens the customer page.
+
+## WHY IMPORTANT
+Its grid must equal the header bar's grid, or numbers sit under the wrong titles.
+
+## DANGER
+The whole row is ONE link. Never put another link or button inside it.
+
+## WHAT IT SOLVES
+Wanjiru Kamau / 0712 345 678 / 3 / KES 4,500.00 / 5 Dec 2026; on a phone, the name with tags and one grey line.
+
+## SYSTEM DESIGN
+Layer: component (presentational, no state). `page -> customersRows -> [row] -> Link`. Never fetches. Principles: thin shell, DRY (shared grid and TagPill), responsive without JavaScript.
+
+## RULES
+Spent is bold navy; tags sit beside the name.
+
+## HOW TO USE
+`<CustomerRow row={row} />` with row from `customersRows`.
+
+## REUSE IN FUTURE PROJECTS
+Any people table: change the columns and the link. First test: customersLayout.test.mjs.
+
+## LINE BY LINE
+The root `Link` uses `CUSTOMERS_GRID` from `sm` up. The first span holds the name, the tags (`TagPill`) and, with `sm:hidden`, the phone/orders/spent/last-order line for phones. The four `hidden sm:block` spans are the columns on bigger screens.
+
+## WHEN SOMETHING GOES WRONG
+Misaligned columns: header and row use different grid classes.
+
+## IF YOU ONLY READ THIS PART
+One link, one shared grid, tags beside the name.
