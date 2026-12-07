@@ -6,6 +6,8 @@
  *  - apps/web/src/app/(authed)/customers/[id]/loading.js : the grey boxes while it waits.
  *  - apps/web/src/app/(authed)/customers/page.js : the list this page comes from (the Back link).
  *  - apps/web/src/lib/customersView.js : customerApiPath, customerPage (stats, orders, WhatsApp link and suggested message).
+ *  - apps/web/src/lib/ownerShop.js : the shop name and link for the message (Week 31 Day 2).
+ *  - apps/web/src/components/owner/CustomerMessageBuilder.js : the editable message and the WhatsApp button (Week 31 Day 2).
  *  - apps/web/src/lib/serverApi.js : serverGetOptional (a missing customer is null, so we show Not found, not a crash).
  *  - apps/web/src/app/(authed)/orders/[id]/page.js : where each order line leads.
  *  - apps/web/src/components/shared/ : PageHeader, StatTile, SectionCard, TagPill.
@@ -33,13 +35,17 @@ import PageHeader from '../../../../components/shared/PageHeader';
 import StatTile from '../../../../components/shared/StatTile';
 import SectionCard from '../../../../components/shared/SectionCard';
 import TagPill from '../../../../components/shared/TagPill';
+import { ownerShop } from '../../../../lib/ownerShop';
+import CustomerMessageBuilder from '../../../../components/owner/CustomerMessageBuilder';
 import { customerApiPath, customerPage } from '../../../../lib/customersView';
 
 export default async function CustomerDetailPage({ params }) {
   const { id } = await params;
 
   // A missing or other-shop customer is null -> the normal Not found page.
-  const view = customerPage(await serverGetOptional(customerApiPath(id)));
+  // (Week 31 Day 2) the shop's name and link, for the message.
+  const shop = await ownerShop();
+  const view = customerPage(await serverGetOptional(customerApiPath(id)), shop);
   if (!view) notFound();
 
   return (
@@ -47,18 +53,8 @@ export default async function CustomerDetailPage({ params }) {
       <Link href="/customers" className="text-sm font-medium text-brand-orange hover:underline">← All customers</Link>
 
       {/* NAME, tags, phone, and the WhatsApp button. */}
-      <PageHeader title={view.name} subtitle={[view.phoneText, view.sinceText].filter(Boolean).join(' · ')}>
-        {view.whatsapp && (
-          <a
-            href={view.whatsapp.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-full bg-brand-orange px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-          >
-            Message on WhatsApp
-          </a>
-        )}
-      </PageHeader>
+      {/* (Week 31 Day 2) the WhatsApp button now lives in the Message card below, with the editable text. */}
+      <PageHeader title={view.name} subtitle={[view.phoneText, view.sinceText].filter(Boolean).join(' · ')} />
       {view.tags.length > 0 && (
         <div className="-mt-3 flex flex-wrap gap-1.5">{view.tags.map((tag) => <TagPill key={tag.text} tag={tag} />)}</div>
       )}
@@ -70,14 +66,13 @@ export default async function CustomerDetailPage({ params }) {
         ))}
       </section>
 
-      {/* WHAT WILL BE SENT: you see the message before you open WhatsApp, and can edit it there. */}
-      <SectionCard title="Suggested message">
-        {view.whatsapp ? (
-          <p className="text-sm text-gray-700">“{view.whatsapp.message}”</p>
+      {/* THE MESSAGE: tick what to include, edit the words, then open WhatsApp (your own WhatsApp; Rahisisha sends nothing). */}
+      <SectionCard title="Message on WhatsApp">
+        {view.builder ? (
+          <CustomerMessageBuilder builder={view.builder} />
         ) : (
           <p className="text-sm text-gray-600">This customer has no phone number WhatsApp can open, so there is no message button.</p>
         )}
-        <p className="mt-2 text-xs text-gray-500">The message opens in your own WhatsApp, where you can change it before sending. It never includes money.</p>
       </SectionCard>
 
       {/* THEIR ORDERS, newest first. Each opens the normal order page. */}

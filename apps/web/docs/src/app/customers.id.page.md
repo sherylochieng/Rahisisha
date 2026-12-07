@@ -41,3 +41,6 @@ Not found for a real customer: it belongs to another shop or the id was edited. 
 
 ## IF YOU ONLY READ THIS PART
 Safe lookup, four numbers, the message you will send, the order list, and one WhatsApp button.
+
+## UPDATE (Week 31 Day 2, WhatsApp message builder)
+The "Message on WhatsApp" button moved from the page header into a Message card that holds [CustomerMessageBuilder](../components/owner/CustomerMessageBuilder.md): two optional boxes (last order, shop link), an editable text, and the button. The page gets the shop name and link from [ownerShop](../lib/ownerShop.md). With no usable number the card says so and shows no button. Tests: customersLayout.test.mjs 7 and 10.
