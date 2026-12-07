@@ -87,3 +87,18 @@ Small word helpers: the line under the title; the calm "You are all caught up" o
 
 ## IF YOU ONLY READ THIS PART
 Pure rules: five tiles with exact counts, one row builder per kind with its tag, words and link, plus the Overview line and the sidebar badge. Run `node --test tests/todayView.test.mjs`.
+
+---
+
+## UPDATE (Week 31 Day 1): address words, pills, sort and toolbar rules
+*Added, nothing removed.*
+- `parseTodayParams(raw)`: the address words become safe options (same rules as the API's `todayParams.js`; web test 33 keeps the lists in step). Numbers count as text so `page: 2` from our own code works.
+- `todayHref(filterOrOptions)`: a word opens a tile; an options object keeps search, sort, pill, category and page. Defaults are left out so links stay short. `todayApiPath(params)` is the API address.
+- `todayTiles(counts, filter, q)`: tiles keep your search word but start each tile fresh.
+- `SORT_CHOICES`, `PILL_CHOICES`, `todaySortChoices`, `todayPills` (links back to page 1), `todayToolbar` (which controls show), `todayPlaceholder`, `hasNarrowing`, `allCappedNote`, and `todayEmpty(filter, counts, narrowed)` which says "No matches" when filters hide real jobs.
+- **Goes wrong:** a pill shows nothing -> its word differs from the API list (test 33); search lost when changing tile -> `todayTiles` was called without `q`.
+
+---
+
+## UPDATE (Week 31 Day 1, All tile)
+*Added, nothing removed.* `SORT_CHOICES.all` (By kind, Newest first, Waiting longest) and `PILL_CHOICES.all` (All, New today, Overdue, Big orders). `parseTodayParams` keeps those words on All (default `kind` / `all`). `todayToolbar` now shows sort and pills on every tile. `todayHref` leaves the default sort `kind` out. Web test 33 keeps these lists equal to the API's `ALL_SORTS` and `ALL_PILLS`.

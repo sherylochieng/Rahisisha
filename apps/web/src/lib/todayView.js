@@ -47,6 +47,14 @@
  *
  * EXPLAINED PIECE BY PIECE: constants, filter parsing, tiles, one builder per kind of row, then the small helpers for the
  *      Overview line and the sidebar badge.
+ *
+ * UPDATE (Week 31 Day 1, All tile): SORT_CHOICES.all and PILL_CHOICES.all; the toolbar and pills now show on All too. Added, nothing removed.
+ * UPDATE (Week 31 Day 1, Today page: search, sort, pills, category and pages): ADDED, nothing removed. The page address can now carry
+ *      ?filter=&q=&sort=&pill=&category=&page=. New pure helpers: parseTodayParams (address -> safe options, the same allow-lists as the
+ *      API's todayParams.js; a test keeps both in step), todayApiPath (options -> the API address), todayHref (now also takes an options
+ *      object and keeps the search word, sort, pill, category and page), SORT_CHOICES and PILL_CHOICES (the words each tile offers),
+ *      todaySortChoices, todayPills, todayToolbar (which controls to show), todayPlaceholder, allCappedNote, and todayEmpty has an extra
+ *      "narrowed" argument for "No matches". Tiles keep the search word when you switch tile. Tested in tests/todayView.test.mjs (19 to 34).
  */
 
 import { kes, bestSellerHref } from './salesView.js';
@@ -57,6 +65,9 @@ export const TODAY_API_PATH = '/today';
 
 // FILTERS: the tiles, in order. 'all' shows every kind.
 export const FILTERS = ['all', 'pack', 'reply', 'low', 'cost'];
+
+// KINDS: the four kinds of job (every tile except All).
+export const KINDS = ['pack', 'reply', 'low', 'cost'];
 
 // LABELS: what each tile says. Real life: the owner reads "Orders to pack" and knows the job.
 export const LABELS = {
@@ -73,21 +84,205 @@ export function parseFilter(value) {
   return FILTERS.includes(first) ? first : 'all';
 }
 
-// todayHref(filter): the address of a tile. 'all' is the plain /today.
-export function todayHref(filter) {
-  return filter === 'all' ? '/today' : `/today?filter=${filter}`;
+// DEFAULT_SORT / the other defaults: left out of addresses to keep them short (the same words the API treats as default).
+const DEFAULT_SORT = { all: 'kind', pack: 'oldest', reply: 'oldest', low: 'emptiest', cost: 'units' };
+
+// SORT_CHOICES: the sort box for each tile: value goes in the address and to the API; label is what the owner reads. The first is the default.
+export const SORT_CHOICES = {
+  // (Week 31 Day 1) The All tile: by kind (the old order), or orders and messages mixed by time (stock and costs last).
+  all: [
+    { value: 'kind', label: 'By kind' },
+    { value: 'newest', label: 'Newest first' },
+    { value: 'oldest', label: 'Waiting longest' },
+  ],
+  pack: [
+    { value: 'oldest', label: 'Waiting longest' },
+    { value: 'newest', label: 'Newest first' },
+    { value: 'name', label: 'Customer A to Z' },
+  ],
+  reply: [
+    { value: 'oldest', label: 'Waiting longest' },
+    { value: 'newest', label: 'Newest first' },
+    { value: 'name', label: 'Name A to Z' },
+  ],
+  low: [
+    { value: 'emptiest', label: 'Emptiest first' },
+    { value: 'name', label: 'Name A to Z' },
+  ],
+  cost: [
+    { value: 'units', label: 'Most sold first' },
+    { value: 'name', label: 'Name A to Z' },
+  ],
+};
+
+// PILL_CHOICES: the small filter pills each tile offers. 'all' is first and means no extra filter.
+export const PILL_CHOICES = {
+  // (Week 31 Day 1) The All tile: pills that cut across every kind.
+  all: [
+    { value: 'all', label: 'All' },
+    { value: 'today', label: 'New today' },
+    { value: 'overdue', label: 'Overdue' },
+    { value: 'big', label: 'Big orders' },
+  ],
+  pack: [
+    { value: 'all', label: 'All' },
+    { value: 'today', label: 'Paid today' },
+    { value: 'old', label: 'Waiting 2+ days' },
+    { value: 'big', label: 'Big orders' },
+  ],
+  reply: [
+    { value: 'all', label: 'All' },
+    { value: 'hour', label: 'Over 1 hour' },
+    { value: 'today', label: 'Wrote today' },
+    { value: 'old', label: 'Over 1 day' },
+  ],
+  low: [
+    { value: 'all', label: 'All' },
+    { value: 'out', label: 'Sold out' },
+    { value: 'low', label: 'Running low' },
+    { value: 'last', label: 'Last one' },
+  ],
+  cost: [
+    { value: 'all', label: 'All' },
+    { value: 'many', label: '3 or more sold' },
+    { value: 'week', label: 'This week' },
+  ],
+};
+
+// CATEGORY_FILTERS: the tiles a category can narrow (a chat has no product).
+export const CATEGORY_FILTERS = ['pack', 'low', 'cost'];
+
+// first(value): Next.js gives an array when a word repeats in the address; take the first.
+const first = (value) => (Array.isArray(value) ? value[0] : value);
+// text: a trimmed string; a number (page: 2 from our own code) counts too.
+const text = (value) => {
+  const v = first(value);
+  return typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '';
+};
+
+// parseTodayParams(raw): the address words -> a safe set of options. Never throws. Same rules as the API's parseTodayQuery.
+// Real life: ?filter=pack&sort=newest&q=mary&page=2 -> { filter:'pack', q:'mary', sort:'newest', pill:'all', category:'', page:2 }.
+export function parseTodayParams(raw = {}) {
+  const r = raw ?? {};
+  const filterWord = text(r.filter);
+  const filter = FILTERS.includes(filterWord) ? filterWord : 'all';
+  const q = text(r.q).slice(0, 60);
+  const sortWord = text(r.sort);
+  const pillWord = text(r.pill);
+  // (Week 31 Day 1) All has its own sort and pill words; category and page still do not apply.
+  if (filter === 'all') {
+    return {
+      filter,
+      q,
+      sort: SORT_CHOICES.all.some((c) => c.value === sortWord) ? sortWord : DEFAULT_SORT.all,
+      pill: PILL_CHOICES.all.some((c) => c.value === pillWord) ? pillWord : 'all',
+      category: '',
+      page: 1,
+    };
+  }
+  const pageNumber = Number(text(r.page));
+  return {
+    filter,
+    q,
+    sort: SORT_CHOICES[filter].some((c) => c.value === sortWord) ? sortWord : DEFAULT_SORT[filter],
+    pill: PILL_CHOICES[filter].some((c) => c.value === pillWord) ? pillWord : 'all',
+    category: CATEGORY_FILTERS.includes(filter) ? text(r.category).slice(0, 80) : '',
+    page: Number.isInteger(pageNumber) && pageNumber >= 1 && pageNumber <= 1000 ? pageNumber : 1,
+  };
 }
 
-// todayTiles(counts, filter): the five tiles with the exact counts from the API. A missing count shows 0.
-export function todayTiles(counts, filter = 'all') {
+// queryString(params, { forApi }): the words of an address. Defaults are left out so addresses stay short.
+function queryString(params) {
+  const p = parseTodayParams(params);
+  const out = new URLSearchParams();
+  if (p.filter !== 'all') out.set('filter', p.filter);
+  if (p.q) out.set('q', p.q);
+  if (p.sort && p.sort !== DEFAULT_SORT[p.filter]) out.set('sort', p.sort);
+  if (p.pill !== 'all') out.set('pill', p.pill);
+  {
+    if (p.category) out.set('category', p.category);
+    if (p.page > 1) out.set('page', String(p.page));
+  }
+  return out.toString();
+}
+
+// todayHref(filterOrParams): the address of the PAGE. A word ('pack') opens that tile; an options object keeps the search word,
+// sort, pill, category and page. 'all' with nothing else is the plain /today.
+export function todayHref(arg = 'all') {
+  const params = typeof arg === 'string' ? { filter: arg } : arg;
+  const query = queryString(params);
+  return query ? `/today?${query}` : '/today';
+}
+
+// todayApiPath(params): the API address for the page's request. The layout and the Overview use TODAY_API_PATH (no words).
+export function todayApiPath(params = {}) {
+  const query = queryString(params);
+  return query ? `${TODAY_API_PATH}?${query}` : TODAY_API_PATH;
+}
+
+// todayTiles(counts, filter, q): the five tiles with the exact counts from the API. A missing count shows 0.
+// Switching tile keeps the search word (like Stock) but starts that tile's sort, pill, category and page from the beginning.
+export function todayTiles(counts, filter = 'all', q = '') {
   const c = counts ?? {};
   return FILTERS.map((key) => ({
     key,
     label: LABELS[key],
     value: Number(c[key]) || 0,
     active: key === filter,
-    href: todayHref(key),
+    href: todayHref({ filter: key, q }),
   }));
+}
+
+// todaySortChoices(filter): the sort box words for a tile ([] on "all", where there is no sort).
+export function todaySortChoices(filter) {
+  return SORT_CHOICES[filter] ?? [];
+}
+
+// todayPills(params): the pills under the search row: [{ key, label, href }]. Choosing a pill goes back to page 1.
+// Nothing on "all".
+export function todayPills(params) {
+  const p = parseTodayParams(params);
+  return (PILL_CHOICES[p.filter] ?? []).map((choice) => ({
+    key: choice.value,
+    label: choice.label,
+    href: todayHref({ ...p, pill: choice.value, page: 1 }),
+  }));
+}
+
+// todayToolbar(params, categories): which controls the page draws. Search always. Sort and pills on a specific tile. The category
+// menu only on a tile a category can narrow, and only when the API sent categories.
+export function todayToolbar(params, categories = []) {
+  const p = parseTodayParams(params);
+  // (Week 31 Day 1) Sort and pills show on every tile now, All included.
+  return {
+    showSearch: true,
+    showSort: true,
+    showPills: true,
+    showCategory: CATEGORY_FILTERS.includes(p.filter) && (categories ?? []).length > 0,
+  };
+}
+
+// todayPlaceholder(filter): what the search box says it looks through.
+export function todayPlaceholder(filter) {
+  return {
+    all: 'Search customers, messages or products',
+    pack: 'Search by customer or item',
+    reply: 'Search by name or message',
+    low: 'Search by product name',
+    cost: 'Search sold items by name',
+  }[filter] ?? 'Search';
+}
+
+// hasNarrowing(params): true when a search word, pill or category is limiting the list.
+export function hasNarrowing(params) {
+  const p = parseTodayParams(params);
+  return Boolean(p.q) || p.pill !== 'all' || Boolean(p.category);
+}
+
+// allCappedNote(counts, pageSize): on "All" each kind shows only its first page. Say so, so she picks a tile to see more.
+export function allCappedNote(counts, pageSize = 20) {
+  const capped = KINDS.some((kind) => (Number(counts?.[kind]) || 0) > pageSize);
+  return capped ? `Each kind shows its first ${pageSize} here. Pick a tile to see them all.` : null;
 }
 
 // plural(n, one, many): "1 item", "2 items".
@@ -150,7 +345,12 @@ export function todaySubtitle(counts) {
 }
 
 // todayEmpty(filter, counts): what to say when the list is empty. Calm and specific.
-export function todayEmpty(filter, counts) {
+export function todayEmpty(filter, counts, narrowed = false) {
+  // (Week 31 Day 1) Jobs exist but a search, pill or category hides them all: say so, and how to get them back.
+  const jobs = filter === 'all' ? Number(counts?.all) || 0 : Number(counts?.[filter]) || 0;
+  if (narrowed && jobs > 0) {
+    return { title: 'No matches', message: 'Nothing fits that search or filter. Try another word, or clear the filters.' };
+  }
   if (filter === 'all' || (Number(counts?.all) || 0) === 0) {
     return { title: 'You are all caught up', message: 'Orders to pack, messages and low stock will show here when they need you.' };
   }
