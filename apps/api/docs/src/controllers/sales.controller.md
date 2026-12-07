@@ -49,3 +49,8 @@ Check the word, ask the service, return the numbers. Nothing else.
 
 ## UPDATE (Week 30 Day 5, Selling slowly)
 GET /v1/sales now also returns slowSellers (from readSlowSellers) for the same period word, next to bestSellers. It is its own query because it must include products with no sales at all. All other fields are unchanged.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page)
+*Added, nothing removed.* The answer of `GET /v1/sales` gains `profit: { profitCents, marginPercent, missingCost }` (from `readProfit`, the same rule as the profit endpoint), for the Profit tile. The 400 message now says "Use today, 7d, 30d, month or all". **Goes wrong:** the Profit tile shows nothing -> `profit` missing from the answer.

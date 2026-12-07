@@ -8,6 +8,8 @@
 //   Imports:  apps/api/src/services/salesPeriods.js (parsePeriod), apps/api/src/services/salesStats.service.js (readSales),
 //             apps/api/src/services/stockSummary.service.js (countStockAttention, for the "What to do" box),
 //             apps/api/src/services/salesStats.service.js (readNotSelling)
+//   (Week 31 Day 1, Sales page) Also imports readProfit from apps/api/src/services/profit.service.js for the Profit tile; the answer gains
+//             profit { profitCents, marginPercent, missingCost }; the period word 'all' (All time) is accepted. Added, nothing removed.
 //   Tested:   apps/api/tests/sales.happy-path.test.js, apps/api/tests/isolation/sales.cross-tenant.test.js
 //
 // WHY THIS FILE EXISTS: the owner's Sales page asks one question: "how did I sell in this period?" This controller
@@ -30,6 +32,8 @@
 import { parsePeriod } from '../services/salesPeriods.js';
 import { readSales, readNotSelling, readSlowSellers } from '../services/salesStats.service.js';
 import { countStockAttention } from '../services/stockSummary.service.js';
+// (Week 31 Day 1, Sales page) the Profit tile: the same numbers the profit endpoint and the Overview already use.
+import { readProfit } from '../services/profit.service.js';
 
 // getSales(req, res): GET /v1/sales
 // Real life: the owner taps a period tab on the Sales page.
@@ -39,7 +43,7 @@ export async function getSales(req, res) {
   if (period === null) {
     return res.status(400).json({
       data: null,
-      error: { code: 'validation', message: 'Request validation failed', details: { period: 'Use today, 7d, 30d or month' } },
+      error: { code: 'validation', message: 'Request validation failed', details: { period: 'Use today, 7d, 30d, month or all' } },
     });
   }
 
@@ -53,5 +57,9 @@ export async function getSales(req, res) {
   // STEP 3: the "What to do" box: stock that needs you and products that have not sold. Both are plain counts.
   const [stockAttention, notSelling] = await Promise.all([countStockAttention(req.db), readNotSelling(req.db)]);
 
-  res.json({ data: { ...sales, slowSellers, attention: { ...stockAttention, notSelling } }, error: null });
+  // (Week 31 Day 1, Sales page) The Profit tile: profit and margin for the same period, plus how many products lack a cost price.
+  // Sales made without a cost are left out of profit, never guessed.
+  const { profitCents, marginPercent, missingCost } = await readProfit(req.db, period, 1);
+
+  res.json({ data: { ...sales, slowSellers, attention: { ...stockAttention, notSelling }, profit: { profitCents, marginPercent, missingCost } }, error: null });
 }
