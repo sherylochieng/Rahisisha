@@ -88,8 +88,10 @@ export const CUSTOMERS_COLUMNS = [
   { key: 'last', label: 'Last order', align: 'right' },
   // (Week 31 Day 2, message builder) a sixth, untitled column: the WhatsApp button on each row.
   { key: 'action', label: '', align: 'right' },
+  // (Week 31 Day 2, clickable rows) a seventh, untitled, narrow column: the orange arrow that says "this row opens".
+  { key: 'go', label: '' },
 ];
-export const CUSTOMERS_GRID = 'sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem_8rem_7rem_6.5rem] sm:items-center sm:gap-3';
+export const CUSTOMERS_GRID = 'sm:grid sm:grid-cols-[minmax(0,1fr)_8rem_4rem_8rem_7rem_6.5rem_1.25rem] sm:items-center sm:gap-3';
 
 // PIECE 2: parseCustomersParams. Address words -> safe values. Never throws.
 // Real life: { filter: 'zzz', sort: '', page: 'abc' } -> { filter:'all', q:'', sort:'spent', page:1 }.

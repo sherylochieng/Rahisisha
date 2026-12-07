@@ -63,3 +63,6 @@ Four safe words, four tiles, one row per customer, one message per segment, and 
 - A sixth, untitled column was added to `CUSTOMERS_COLUMNS` and `CUSTOMERS_GRID` for the row button.
 - Related: [ownerShop.md](ownerShop.md), [CustomerMessageBuilder.md](../components/owner/CustomerMessageBuilder.md). Tests 10 to 14 in [customersView.test.md](../../tests/customersView.test.md).
 WHEN SOMETHING GOES WRONG: no shop name in the message -> the page did not pass `shop`. No link -> ROOT_DOMAIN missing. The row button names no order -> the API's lastOrder is null.
+
+## UPDATE (Week 31 Day 2, clickable-looking rows)
+`CUSTOMERS_COLUMNS` gained a seventh untitled column (`go`) and `CUSTOMERS_GRID` a narrow `1.25rem` column for the row arrow. Header bar and rows share both, so they stay aligned.
