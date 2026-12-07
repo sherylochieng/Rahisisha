@@ -149,3 +149,17 @@ describe('POST /v1/setup/shared', () => {
     expect(keys(await getSetup(fresh.cookie))).toEqual(['share']);
   });
 });
+
+// (Week 31 Day 2, change after feedback) a second shop that only has a call number.
+describe('step 1: how customers reach you', () => {
+  // REAL LIFE: a shop that gives only a phone number to call (no WhatsApp) must still tick step 1, or the setup card never goes away.
+  test('11. a call number alone ticks the profile step', async () => {
+    const other = await signupTestShop('SetupCall');
+    const before = await request(app).get('/v1/setup').set('Cookie', other.cookie);
+    expect(before.body.data.steps.find((s) => s.key === 'profile').done).toBe(false);
+    const save = await request(app).put('/v1/shop/profile').set('Cookie', other.cookie).send({ callNumber: '0712345678' });
+    expect(save.status).toBe(200);
+    const after = await request(app).get('/v1/setup').set('Cookie', other.cookie);
+    expect(after.body.data.steps.find((s) => s.key === 'profile').done).toBe(true);
+  });
+});

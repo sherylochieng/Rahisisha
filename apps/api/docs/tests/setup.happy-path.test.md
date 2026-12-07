@@ -26,3 +26,6 @@ Any failure with "column pay_method does not exist": run migration 044 on the da
 
 ## IF YOU ONLY READ THIS PART
 Tests 4 and 5 protect the profile and the payment details.
+
+## UPDATE (Week 31 Day 2)
+New test 11 (second shop): a call number alone ticks the profile step. If it fails, a shop with no WhatsApp can never finish setup.
