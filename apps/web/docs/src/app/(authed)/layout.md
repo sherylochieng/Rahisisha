@@ -41,3 +41,6 @@ The layout now makes one small request, `serverGet('/today')`, and turns the ans
 
 ## UPDATE (Week 31 Day 2, Setup checklist)
 The layout also asks `GET /setup` (a failed request is caught, so it only hides the line) and draws `<SetupLine />` under the header. See [SetupLine.md](../../components/owner/SetupLine.md). Nothing removed.
+
+## UPDATE (Week 31 Day 2, Sidebar groups)
+The one `GET /setup` answer now feeds the thin line AND the "Set up my shop" button in both menus (`setupNav` passed to `Sidebar` and `MobileNav`). Nothing removed.

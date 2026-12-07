@@ -68,7 +68,7 @@ import { serverGet } from '../../lib/serverApi';
 import { TODAY_API_PATH, navBadge } from '../../lib/todayView';
 // (Week 31 Day 2, Setup checklist) the thin "Finish setting up your shop" line. A failed request only hides the line.
 import SetupLine from '../../components/owner/SetupLine';
-import { SETUP_API_PATH, setupLineView } from '../../lib/setupView';
+import { SETUP_API_PATH, setupLineView, setupNavView } from '../../lib/setupView';
 
 // children = whichever page the visitor asked for (for example the dashboard)
 export default async function AuthedLayout({ children }) {
@@ -80,7 +80,10 @@ export default async function AuthedLayout({ children }) {
   const todayBadge = navBadge((await serverGet(TODAY_API_PATH).catch(() => null))?.counts);
 
   // (Week 31 Day 2) null when the setup is complete or the request fails: the line is simply not drawn.
-  const setupLine = setupLineView(await serverGet(SETUP_API_PATH).catch(() => null));
+  const setupData = await serverGet(SETUP_API_PATH).catch(() => null);
+  const setupLine = setupLineView(setupData);
+  // (Week 31 Day 2, Sidebar groups) the same data feeds the small "Set up my shop" button in both menus.
+  const setupNav = setupNavView(setupData);
 
   // STEP 2: draw the room
   return (
@@ -97,7 +100,7 @@ export default async function AuthedLayout({ children }) {
           scroll), so it is only one screen tall; this wrapper is as tall as the whole page and paints the navy behind it.
           Real life: the wall is painted navy top to bottom, and the menu sign stays at eye level as you walk past. */}
       <div className="hidden md:flex bg-brand-navy">
-        <Sidebar shopName={tenant.name} todayBadge={todayBadge} />
+        <Sidebar shopName={tenant.name} todayBadge={todayBadge} setupNav={setupNav} />
       </div>
 
       {/* RIGHT: header on top, the page below */}
@@ -105,7 +108,7 @@ export default async function AuthedLayout({ children }) {
         {/* min-w-0 — lets long content shrink instead of pushing the layout wide */}
 
         {/* Phones only: the menu bar (Sidebar is hidden on small screens) */}
-        <MobileNav todayBadge={todayBadge} />
+        <MobileNav todayBadge={todayBadge} setupNav={setupNav} />
 
         {/* Header: who is logged in */}
         <header className="bg-white border-b border-gray-100 px-4 sm:px-8 py-4 flex items-center justify-between gap-2">
