@@ -9,6 +9,8 @@
 //   - apps/api/src/routes/sales.routes.js .................. GET /v1/sales/profit
 //   - apps/api/tests/profit.happy-path.test.js ............. tested through the real route
 //
+// UPDATE (Week 31 Day 1, Sales page): the period word 'all' (All time) is valid now; the 400 message says so. Nothing else changed.
+//
 // WHY THIS FILE EXISTS
 //   It is the doorman of GET /v1/sales/profit: it checks the two things the owner can ask for (period and how many
 //   products), refuses bad ones with a normal 400, and sends the service's answer in the usual { data, error } shape.
@@ -37,7 +39,7 @@
 //   Copy this file and the service; change the names.
 //
 // WHEN SOMETHING GOES WRONG
-//   - 400 "Use today, 7d, 30d or month": the period in the address is misspelled.
+//   - 400 "Use today, 7d, 30d, month or all": the period in the address is misspelled.
 //   - 400 on limit: it was 0, above 50, or not a whole number.
 //   - 401: not signed in. 500: see the server log (often migration 043 not run).
 // =============================================================================
@@ -63,7 +65,7 @@ export async function getProfit(req, res) {
   if (period === null) {
     return res.status(400).json({
       data: null,
-      error: { code: 'validation', message: 'Request validation failed', details: { period: 'Use today, 7d, 30d or month' } },
+      error: { code: 'validation', message: 'Request validation failed', details: { period: 'Use today, 7d, 30d, month or all' } },
     });
   }
 

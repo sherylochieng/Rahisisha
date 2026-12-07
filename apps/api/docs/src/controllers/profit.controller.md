@@ -65,3 +65,8 @@ Salon app: `GET /v1/bookings/profit`. Farm marketplace: `GET /v1/sales/profit` p
 
 ## IF YOU ONLY READ THIS PART
 Check the two inputs, call the service, send `{ data, error }`. Never touch tenant ids or SQL here.
+
+---
+
+## UPDATE (Week 31 Day 1, Sales page)
+*Adjusted.* The 400 message now says "Use today, 7d, 30d, month or all", because the period `all` is valid (the profit rule is the same, over every counted order).
