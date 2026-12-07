@@ -61,6 +61,12 @@ export default function SetupCard({ card }) {
                 <p className="text-xs text-gray-500">{step.done ? 'Done' : step.hint}</p>
               </div>
             </div>
+            {/* A finished step offers a quiet Change link, so a ready shop can still be edited. */}
+            {step.done && (
+              <Link href={step.href} className="shrink-0 text-xs font-semibold text-gray-500 underline hover:text-brand-navy">
+                Change
+              </Link>
+            )}
             {!step.done && (
               <Link
                 href={step.href}

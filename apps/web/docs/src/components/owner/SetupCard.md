@@ -39,3 +39,6 @@ Bar stuck at 0: the API says nothing is done. A step will not tick: setup.servic
 
 ## IF YOU ONLY READ THIS PART
 Draws what the lib decides; null draws nothing.
+
+## UPDATE (Week 31 Day 2)
+Done steps now show a quiet "Change" link (same address as the step), so a ready shop can still edit its contact, products, payment or share link. The title reads "Your shop is ready" when everything is done.
