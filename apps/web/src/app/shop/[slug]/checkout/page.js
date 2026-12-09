@@ -80,7 +80,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { fetchStorefront } from '../../../../lib/publicApi';
+import { fetchStorefront, fetchStorefrontBuying } from '../../../../lib/publicApi';
+// (Week 31 Day 3, How customers buy) a shop may take orders by WhatsApp or phone only; then there is no web checkout.
+import { canOrder, contactButtons } from '../../../../lib/shopperBuying';
+import ContactButtons from '../../../../components/shop/ContactButtons';
 import { CartProvider } from '../../../../components/shop/CartProvider';
 // (Week 30 Day 3, baskets) "You also have items from N other shops" reminder
 import OtherBasketsNote from '../../../../components/shop/OtherBasketsNote';
@@ -112,6 +115,10 @@ export default async function CheckoutPage({ params }) {
   // Unknown or closed shop: the not-found screen.
   if (!shop) notFound();
 
+  // (Week 31 Day 3) which doors are open: never throws; falls back to the old behaviour (Order now only).
+  const buying = await fetchStorefrontBuying(slug);
+  const orderingOpen = canOrder(buying);
+
   return (
     // The same basket the customer built on the shelves (same slug).
     <CartProvider slug={slug} shopName={shop.name}>
@@ -126,7 +133,7 @@ export default async function CheckoutPage({ params }) {
               ← Back to the shop
             </Link>
             <h1 className="mt-3 font-display text-2xl font-bold">{shop.name}</h1>
-            <p className="mt-1 text-sm text-gray-300">Checkout. Pay with M-Pesa.</p>
+            <p className="mt-1 text-sm text-gray-300">{orderingOpen ? 'Checkout. Pay with M-Pesa.' : 'Contact the shop to order.'}</p>
           </div>
         </header>
 
@@ -135,7 +142,15 @@ export default async function CheckoutPage({ params }) {
 
         {/* THE PAY COUNTER: the cashier component does all the work */}
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6">
-          <CheckoutFlow slug={slug} />
+          {orderingOpen ? (
+            <CheckoutFlow slug={slug} whatsappNumber={buying.inquiry ? buying.whatsappNumber : null} />
+          ) : (
+            <div className="rounded-2xl border border-gray-200 bg-white p-5">
+              <p className="font-display text-lg font-bold text-brand-navy">This shop takes orders by chat or phone</p>
+              <p className="mt-2 text-sm text-gray-600">{shop.name} does not take orders on the website. Reach the shop directly and agree how to pay.</p>
+              <ContactButtons buttons={contactButtons(buying, { shopName: shop.name })} className="mt-4" />
+            </div>
+          )}
         </main>
 
         <ShopFooter clearBar="always" />
