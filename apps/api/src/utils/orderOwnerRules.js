@@ -21,6 +21,21 @@
 // HOW TO USE: const f = parseListFilters(req.query); if (!f.ok) return 400 with f.message; const { sql, params } = buildOrderFilter(f.value, 4); put sql after WHERE and spread params after your own. Courier: const c = parseCourier(req.body); if (!c.ok) return 400; save c.value.courierName and c.value.courierRef. Step: const s = parseMessageStep(req.body); if (!s.ok) return 400; save s.value.
 // REUSE IN FUTURE PROJECTS: a salon booking app (filter bookings by status and "new", search by client name or phone), a school fee tracker (filter payments by class and "unread", search by pupil name or admission number). Copy the file, rename the statuses and the step names, keep buildOrderFilter's habit of returning { sql, params } so values never touch the SQL text. First test to run: the escapeLike tests.
 // WHEN SOMETHING GOES WRONG: a search for "50%" returns every order -> escapeLike was skipped. A chip count and the list disagree -> one of them stopped using NEW_ORDER_SQL / NEEDS_FEE_MESSAGE_SQL. A valid phone search finds nothing -> the shop stores numbers as 2547XXXXXXXX, the search turns a typed 07... into 2547... (see phoneDigitsFor). A customer's M-Pesa code finds nothing -> the order has no PAID attempt with that code, or the code was typed with a space or a typo (only an exact code matches).
+//
+// WHY IT IS USED
+//   The shared order rules (SQL fragments) for owner screens. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// PRACTICAL EXAMPLE
+//   Example: PAID_ORDER_SQL decides which orders count as money received everywhere.
+//
+// DECISIONS
+//   Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// TRADEOFFS
+//   Gain: one place to change and one place to test. Cost: a reader must follow one import to see the whole picture. Change this only when the behaviour itself changes.
 // =============================================================================
 //
 // EXPLAINED PIECE BY PIECE (simple words, real life)
@@ -60,6 +75,10 @@ export const NEEDS_FEE_MESSAGE_SQL = "(o.status IN ('paid','packed') AND NOT ('f
 // owner has not confirmed it yet (status is still 'created'). An abandoned basket never has awaiting_payment_at, so it never shows.
 // Real life: the customer has said "I will pay your till"; the slip sits in the "waiting" tray until the owner sees the M-Pesa message.
 export const WAITING_PAYMENT_SQL = "(o.status = 'created' AND o.awaiting_payment_at IS NOT NULL)";
+
+// (Week 31 Day 4) "Paid" = money was received: the order has moved past 'created' and is not cancelled. One definition shared by the Payments list, the Payments summary and the dashboard, so the three can never disagree about what counts as paid.
+// Real life: Paid, Packed, Sent and Delivered orders all count as received money; a cancelled order never does.
+export const PAID_ORDER_SQL = "o.status IN ('paid','packed','sent','delivered')";
 
 // escapeLike(text) -> the same text where %, _ and \ are made harmless inside a LIKE pattern.
 // Real life: a customer called "50%_off" must be found as that exact text, not as "50 then anything".

@@ -176,3 +176,7 @@ When something goes wrong: a customer's code finds nothing. Likely cause: the or
 - New constant **WAITING_PAYMENT_SQL** and a third list view **'waiting'** (`GET /v1/orders?view=waiting`): the "Waiting for payment" tab.
 - The order search now also matches an M-Pesa code the owner typed when marking paid (`orders.mpesa_code`), next to the existing match on the paid attempt's receipt.
 - Nothing was removed; the error message for a bad view now lists three words instead of two.
+
+## Week 31 Day 4 update
+
+Added `PAID_ORDER_SQL` (status in paid, packed, sent, delivered), the one definition of a paid order, used by the payments list, summary and dashboard. Change the paid statuses here only.
