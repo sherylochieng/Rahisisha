@@ -122,7 +122,9 @@ test('5. Payments shows paid orders by default and reads the API loudly', () => 
 // REAL LIFE: Wallet left the menu, so the wallet view must stay reachable from Payments.
 test('6. the wallet ledger stays reachable and Wallet is not in the menu', () => {
   assert.match(pay, /\/wallet\/entries/);
-  assert.match(pay, /<PaymentsTabs view="wallet"/);
+  // (Week 31 Day 4) widened: the tabs now come through the shared PaymentsHeader, which draws PaymentsTabs.
+  assert.match(pay, /<PaymentsHeader summary=\{summary\} view="wallet"/);
+  assert.match(code('src/components/owner/payments/PaymentsHeader.js'), /<PaymentsTabs view=\{view\}/);
   assert.doesNotMatch(side, /label: 'Wallet'/);
   assert.match(side, /How customers buy/);
 });
@@ -132,7 +134,9 @@ test('7. paid rows draw the confirmed label and an empty state', () => {
   assert.match(list, /confirmedLabel/);
   assert.match(list, /<EmptyState/);
   assert.match(tabs, /METHOD_CHIPS\.map/);
-  assert.match(tabs, /aria-current/);
+  // (Week 31 Day 4) widened: the pills are the shared FilterPills, which sets aria-current itself.
+  assert.match(tabs, /<FilterPills/);
+  assert.match(code('src/components/shared/FilterPills.js'), /aria-current/);
 });
 
 // REAL LIFE: Overview nudges the owner about orders waiting, and a failure must not block the page.

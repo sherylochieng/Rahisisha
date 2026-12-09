@@ -134,3 +134,7 @@ Test 1 was widened (not weakened). It used to say "no `catch` anywhere in the bu
 ## Week 31 Day 4 update
 
 Test 4 widened: the panel shows WaitingPaymentNote and the MarkPaidBox now lives in WaitingList. The old expectation was replaced because the form moved, not because the rule was relaxed.
+
+## Week 31 Day 4 update: shared pills and one header
+
+Tests 6 and 7 widened again: the tabs reach the page through PaymentsHeader and the pills come from the shared FilterPills (which sets aria-current). Same rules, new place.
