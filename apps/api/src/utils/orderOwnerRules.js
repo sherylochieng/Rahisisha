@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/api/src/utils/orderOwnerRules.js   (Week 30 Day 4, owner orders screen)
+// (Week 31 Day 3) ALSO RELATED: WAITING_PAYMENT_SQL and the 'waiting' view are used by apps/api/src/controllers/ownerOrders.controller.js and tested in apps/api/tests/manualPayment.happy-path.test.js
 // =============================================================================
 //
 // RELATED FILES
@@ -37,8 +38,8 @@ export const ORDER_STATUSES = ['created', 'paid', 'packed', 'sent', 'delivered',
 // ask_place = "where should we deliver?", fee = "the delivery fee is...", the other four follow the status.
 export const MESSAGE_STEPS = ['ask_place', 'fee', 'packed', 'sent', 'delivered', 'cancelled'];
 
-// The two quick views behind the overview cards.
-export const LIST_VIEWS = ['new', 'needs_fee_message'];
+// The quick views behind the overview cards. (Week 31 Day 3) 'waiting' = customers shown the shop's "Pay to" card who have not been confirmed yet.
+export const LIST_VIEWS = ['new', 'needs_fee_message', 'waiting'];
 
 // The longest search text we accept. Real life: nobody types a 60-character name; the limit keeps one request cheap.
 export const MAX_SEARCH_LENGTH = 60;
@@ -54,6 +55,11 @@ export const NEW_ORDER_SQL = "(o.opened_at IS NULL AND o.status NOT IN ('created
 // "Needs fee message" = a paid or packed order where the owner has not yet opened the fee message.
 // Real life: the customer has paid, but nobody has told them the delivery fee yet.
 export const NEEDS_FEE_MESSAGE_SQL = "(o.status IN ('paid','packed') AND NOT ('fee' = ANY(o.messages_sent)))";
+
+// (Week 31 Day 3) "Waiting for payment" = the customer was shown the shop's "Pay to" card (awaiting_payment_at is set) and the
+// owner has not confirmed it yet (status is still 'created'). An abandoned basket never has awaiting_payment_at, so it never shows.
+// Real life: the customer has said "I will pay your till"; the slip sits in the "waiting" tray until the owner sees the M-Pesa message.
+export const WAITING_PAYMENT_SQL = "(o.status = 'created' AND o.awaiting_payment_at IS NOT NULL)";
 
 // escapeLike(text) -> the same text where %, _ and \ are made harmless inside a LIKE pattern.
 // Real life: a customer called "50%_off" must be found as that exact text, not as "50 then anything".
@@ -159,6 +165,7 @@ export function buildOrderFilter(filters, firstParam = 1) {
   if (f.status) parts.push(`o.status = ${add(f.status)}`);
   if (f.view === 'new') parts.push(NEW_ORDER_SQL);
   if (f.view === 'needs_fee_message') parts.push(NEEDS_FEE_MESSAGE_SQL);
+  if (f.view === 'waiting') parts.push(WAITING_PAYMENT_SQL);
 
   if (f.search) {
     // One search box, four ways to match: the customer name, a phone number, the order number, the M-Pesa code.
@@ -185,6 +192,9 @@ export function buildOrderFilter(filters, firstParam = 1) {
         `EXISTS (SELECT 1 FROM payment_attempts pa WHERE pa.order_id = o.id AND pa.status = 'paid' AND pa.mpesa_reference = ${add(receipt)})`
       );
     }
+
+    // (Week 31 Day 3) A code the OWNER typed when marking an order paid lives on the order itself (orders.mpesa_code).
+    if (receipt) alternatives.push(`o.mpesa_code = ${add(receipt)}`);
 
     parts.push(`(${alternatives.join(' OR ')})`);
   }

@@ -171,3 +171,8 @@ EXISTS (SELECT 1 FROM payment_attempts pa WHERE pa.order_id = o.id AND pa.status
 - Row-level security on `payment_attempts` keeps the lookup inside the signed-in shop, so shop B can never find shop A's order by a code (test 27b).
 
 When something goes wrong: a customer's code finds nothing. Likely cause: the order has no PAID attempt with that code, or the code was typed with a space or a typo. Look at the order's detail panel (it shows the M-Pesa code) and compare.
+
+## Week 31 Day 3 addition (how customers buy)
+- New constant **WAITING_PAYMENT_SQL** and a third list view **'waiting'** (`GET /v1/orders?view=waiting`): the "Waiting for payment" tab.
+- The order search now also matches an M-Pesa code the owner typed when marking paid (`orders.mpesa_code`), next to the existing match on the paid attempt's receipt.
+- Nothing was removed; the error message for a bad view now lists three words instead of two.
