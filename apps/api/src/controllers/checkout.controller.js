@@ -236,7 +236,7 @@ import {
 import { normalizeOrderSource } from '../utils/orderSource.js';
 import { readContacts } from '../services/shopProfile.service.js';
 // (Week 31 Day 3, how customers buy) the shop's switches and manual "Pay to" card.
-import { isCheckoutOn, hasMpesaKeys } from '../services/buying.service.js';
+import { isCheckoutOn, hasMpesaKeys, hasManualPay } from '../services/buying.service.js';
 import { showPayTo, saidPaid } from '../services/manualPayment.service.js';
 
 // ── SETTINGS ─────────────────────────────────────────────────────────────────
@@ -532,9 +532,10 @@ export async function payCheckoutOrder(req, res) {
   // Which phone gets the prompt? The one typed just now, otherwise the one saved
   // on the order. Real life: Amina can pay from her sister's number if she wants.
   // (Week 31 Day 3) A shop with NO M-Pesa keys cannot send a prompt. If it has saved a till, paybill or number, show the
-  // customer the "Pay to" card instead (and start "Waiting for payment"). A shop with keys keeps the prompt below, unchanged.
+  // customer the "Pay to" card instead (and start "Waiting for payment"). A shop with keys and NO saved till keeps the prompt below, unchanged.
   // Real life: no card machine on the counter, so the shopkeeper writes the till number on a slip.
-  if (!(await hasMpesaKeys(req.db))) {
+  // (Week 31 Day 3, follow-up) The owner's saved till / paybill / number now WINS even when the shop also has M-Pesa keys: she chose it on purpose.
+  if ((await hasManualPay(req.db)) || !(await hasMpesaKeys(req.db))) {
     try {
       await req.db.query('BEGIN');
       const holdProblems = await ensureOrderHold(req.db, orderId);

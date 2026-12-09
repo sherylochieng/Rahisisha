@@ -97,3 +97,7 @@ Three small additions (the old behaviour for shops with M-Pesa keys is unchanged
 3. **JOB 6 sayCheckoutPaid:** POST .../said-paid leaves a note for the owner; it never marks the order paid.
 - **Where tested:** apps/api/tests/manualPayment.happy-path.test.js (tests 1 to 5, 15) and buying.happy-path.test.js (test 10).
 - **If something goes wrong:** a shopper stuck on "not set up" means the owner has no till saved (How customers buy). A 409 `checkout_off` means the owner turned Order now off on purpose.
+
+## Week 31 Day 3 follow-up (the saved till wins over M-Pesa keys)
+
+The pay step (`payCheckoutOrder`) now shows the Pay to card when the shop has saved manual pay details (`hasManualPay`) OR has no M-Pesa keys. A shop with keys and no saved till keeps the M-Pesa prompt unchanged. Tested by test 17 in tests/manualPayment.happy-path.test.js.
