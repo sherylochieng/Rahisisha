@@ -119,3 +119,7 @@ a chip does nothing -> its id is not in METHOD_CHIPS; the page falls back to All
 ## Week 31 Day 4 update
 
 Tabs now come from visibleTabs(hasWallet); Waiting for payment is first and shows a count badge.
+
+## Week 31 Day 4 update: shared pills and one header
+
+The tab row and the method chips are now two shared FilterPills (the same orange-outline pills as Orders and Stock) instead of hand-styled links. The Waiting tab shows its count in the label, for example Waiting for payment (3).

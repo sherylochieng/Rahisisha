@@ -1,5 +1,6 @@
 /**
  * FILE: apps/web/src/components/owner/payments/PaymentsTabs.js   (Week 31 Day 3, How customers buy: Payments tabs and method chips)
+ * ALSO (Week 31 Day 4): the tabs and the chips are drawn by apps/web/src/components/shared/FilterPills.js (shared pills with THEME.pill); the first version used hand-styled links.
  * ALSO RELATED (Week 31 Day 4): apps/web/src/lib/paymentsView.js visibleTabs: the Wallet tab shows only when the shop has wallet lines; the Waiting for payment tab shows a count.
  *
  * RELATED FILES:
@@ -38,46 +39,24 @@
  *      Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
  */
 
-import Link from 'next/link';
+import FilterPills from '../../shared/FilterPills';
 import { visibleTabs, METHOD_CHIPS, paymentsHref } from '../../../lib/paymentsView';
 
-// (Week 31 Day 4) hasWallet hides the Wallet tab for shops with no wallet lines; waitingCount adds a small number to the Waiting for payment tab.
+// (Week 31 Day 4) Both rows are the shared FilterPills (the same pills as Orders and Stock: orange outline on the chosen one), not hand-styled links.
+// Real life: Waiting for payment (3) | Paid orders on one row, and under Paid orders the chips All | Till | Paybill | Send money.
 export default function PaymentsTabs({ view, method, hasWallet = false, waitingCount = 0 }) {
+  // The tabs. The waiting count goes in the label so it reads "Waiting for payment (3)".
+  const tabs = visibleTabs(hasWallet).map((t) => ({
+    key: t.id,
+    label: t.id === 'waiting' && waitingCount > 0 ? `${t.label} (${waitingCount})` : t.label,
+    href: paymentsHref({ view: t.id, explicit: true }),
+  }));
+  // The method chips (only for paid orders).
+  const chips = METHOD_CHIPS.map((c) => ({ key: c.id, label: c.label, href: paymentsHref({ view: 'orders', method: c.id, explicit: true }) }));
   return (
     <div className="space-y-3">
-      {/* The two tabs. */}
-      <nav aria-label="Payments views" className="flex gap-2">
-        {visibleTabs(hasWallet).map((t) => (
-          <Link
-            key={t.id}
-            href={paymentsHref({ view: t.id, explicit: true })}
-            aria-current={view === t.id ? 'page' : undefined}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
-              view === t.id ? 'bg-brand-navy text-white' : 'border border-gray-300 bg-white text-brand-navy hover:bg-gray-50'
-            }`}
-          >
-            {t.label}
-            {t.id === 'waiting' && waitingCount > 0 && <span className="ml-1.5 rounded-full bg-brand-orange px-1.5 text-xs text-white">{waitingCount}</span>}
-          </Link>
-        ))}
-      </nav>
-      {/* The method chips (only for paid orders). */}
-      {view === 'orders' && (
-        <nav aria-label="Filter by how customers paid" className="flex flex-wrap gap-2">
-          {METHOD_CHIPS.map((c) => (
-            <Link
-              key={c.id}
-              href={paymentsHref({ view: 'orders', method: c.id, explicit: true })}
-              aria-current={method === c.id ? 'true' : undefined}
-              className={`rounded-full px-3 py-1 text-xs font-medium ${
-                method === c.id ? 'bg-brand-orange text-white' : 'border border-gray-300 bg-white text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              {c.label}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <FilterPills label="Payments views" items={tabs} current={view} />
+      {view === 'orders' && <FilterPills label="Filter by how customers paid" items={chips} current={method} />}
     </div>
   );
 }
