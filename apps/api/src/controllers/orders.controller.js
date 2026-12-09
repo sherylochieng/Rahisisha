@@ -157,6 +157,7 @@ export async function listOrders(req, res) {
   const { rows } = await req.db.query(
     `SELECT o.id, o.customer_id, o.status, o.channel, o.total_cents, o.created_at,
             o.opened_at, o.messages_sent, o.delivery_fee_cents, o.courier_name, o.courier_ref,
+            o.awaiting_payment_at, o.customer_said_paid_at, o.paid_method, o.paid_confirmed_by, o.mpesa_code,
             c.name  AS customer_name,
             c.phone AS customer_phone,
             ${CURSOR_TS_SQL('o.created_at')} AS cursor_ts

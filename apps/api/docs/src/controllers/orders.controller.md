@@ -202,3 +202,6 @@ A bad value is a 400 `validation` with `details.<field>`. Each row now also carr
 **2. `updateOrderStatus` fills `opened_at` and can save a courier.** Changing an order's status means the owner has seen it, so a still-empty `opened_at` is filled (`COALESCE` keeps an earlier time). The body may carry `courierName` and `courierRef`; they are saved **only** when the order moves to `sent`, and only the parts the owner typed (`COALESCE($3, courier_name)` keeps an earlier value). A too-long or non-text courier is a 400 before anything is saved.
 
 **3. When something goes wrong.** 500 `column "opened_at" does not exist` means migration 041 is not on that database. A search for `50%` returning everything means `escapeLike` was skipped. Proved by `tests/ownerOrders.routes.test.js` and `tests/orderOwnerRules.test.js`.
+
+## Week 31 Day 3 addition (how customers buy)
+listOrders now also returns `awaiting_payment_at`, `customer_said_paid_at`, `paid_method`, `paid_confirmed_by` and `mpesa_code` on every order, so the Orders page can show "Customer says paid" and "Confirmed by you" without a second request. Added columns only; nothing removed.
