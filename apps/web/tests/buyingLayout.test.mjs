@@ -34,7 +34,10 @@ const dash = code('src/app/(authed)/dashboard/page.js');
 // REAL LIFE: a failed API call must show an error page, never a calm form with wrong switches.
 test('1. the buying page reads through serverGet and swallows nothing', () => {
   assert.match(page, /serverGet\(BUYING_API_PATH\)/);
-  assert.doesNotMatch(page, /catch/);
+  // (Week 31 Day 4) widened: the page now also reads the setup answer for the next-step button, and ONLY that read may fail softly. The buying read itself must still never be caught.
+  assert.doesNotMatch(page, /serverGet\(BUYING_API_PATH\)[^;]*catch/);
+  assert.equal((page.match(/catch/g) ?? []).length, 1, 'exactly one catch: the soft setup read');
+  assert.match(page, /serverGetOptional\(SETUP_API_PATH\)\.catch/);
   assert.doesNotMatch(page, /'use client'/);
   assert.match(page, /ownerShop\(\)/);
 });

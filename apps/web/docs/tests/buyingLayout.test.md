@@ -126,3 +126,7 @@ see the guide; tests 1 and 6 matter most (errors swallowed, wallet unreachable).
 
 - **Why This File Exists:** layout and wiring rules that pure functions cannot prove; it reads the source without comment lines.
 - **How To Use:** node --test tests/buyingLayout.test.mjs
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+Test 1 was widened (not weakened). It used to say "no `catch` anywhere in the buying page". The page now also reads the setup answer for the next-step button, and that read alone may fail softly. The test now says: the buying read is never caught, there is exactly one `catch`, and it belongs to the setup read. A new catch added by mistake fails this test.
