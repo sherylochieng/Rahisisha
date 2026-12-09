@@ -104,3 +104,7 @@ Every server-rendered page that needs private data from a separate API.
 - `json.nextCursor ?? null`: the bookmark for the next page, or `null`.
 
 **Used by:** `inbox/page.js` and `payments/page.js`. **Known gap:** it repeats `serverGet`'s cookie code (a shared helper would remove the repetition).
+
+## Week 31 Day 3 additions (How customers buy)
+
+`serverGetPage` now also returns `totals` (null unless the API sends it). Only GET /v1/payments sends `totals: { count, totalCents }`; existing callers ignore it.

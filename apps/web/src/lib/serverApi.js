@@ -119,7 +119,8 @@ export async function serverGetPage(path) {
 
   // STEP 4: return the list AND the bookmark
   const json = await res.json();
-  return { data: json.data, nextCursor: json.nextCursor ?? null };
+  // (Week 31 Day 3) totals is sent only by GET /v1/payments ({ count, totalCents }); every other list gets null, so older callers are unchanged.
+  return { data: json.data, nextCursor: json.nextCursor ?? null, totals: json.totals ?? null };
 }
 
 // -----------------------------------------------------------------------------
