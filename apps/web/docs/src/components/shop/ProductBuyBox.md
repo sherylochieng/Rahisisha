@@ -65,3 +65,7 @@ The big price now lives in this component (moved from the product page, because 
 ## CHANGED IN THE SINGLE-SHOP FLOW (Batch 1)
 
 After the first add, "Add to basket" becomes a - n + stepper (edits this product and size only). A bold "View basket" with "N in your basket" sits under the buttons and opens the pop-up. "Buy now" still adds the item and goes to checkout.
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+New props `buying` (default: Order now only) and `shopName`. When Order now is on the bar is as before, with the orange button now reading **Order now** (it said Buy now). Ask on WhatsApp and Call shop are outline buttons (`ContactButtons`) under it, side by side. When Order now is off the basket buttons and View basket are hidden. The page link typed into the WhatsApp message is read in the browser after load.

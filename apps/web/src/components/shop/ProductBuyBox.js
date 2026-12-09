@@ -95,12 +95,14 @@
 //   panelOpen (state) = whether the basket is lifted onto the counter to review.
 // ═══════════════════════════════════════════════════════════
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from './CartProvider';
 import BasketPanel from './BasketPanel';
 import StockBadge from '../shared/StockBadge';
 import { formatKes } from '../../lib/format';
+import ContactButtons from './ContactButtons';
+import { DEFAULT_BUYING, canOrder, contactButtons } from '../../lib/shopperBuying';
 import { addItem, hasLine, quantityOf, saveCart } from '../../lib/cart';
 import { minusAction, plusDisabled, productCountNote } from '../../lib/basketPanel';
 import {
@@ -115,7 +117,8 @@ import {
   stockNote,
 } from '../../lib/productPage';
 
-export default function ProductBuyBox({ slug, product }) {
+// (Week 31 Day 3, How customers buy) buying = the shop's switches (see lib/shopperBuying.js). Default keeps older callers working: Order now only.
+export default function ProductBuyBox({ slug, product, buying = DEFAULT_BUYING, shopName = '' }) {
   const router = useRouter();
   const { items, add, setQty, remove } = useCart();
 
@@ -126,6 +129,13 @@ export default function ProductBuyBox({ slug, product }) {
   const [justAdded, setJustAdded] = useState(false);
   // (Feature 3b) The basket panel, opened by "View basket".
   const [panelOpen, setPanelOpen] = useState(false);
+
+  // (Week 31 Day 3, How customers buy) which doors are open, and the page link typed into the WhatsApp message.
+  // The link is read in the browser after the page loads, so the server and the browser draw the same first screen.
+  const ordering = canOrder(buying);
+  const [pageUrl, setPageUrl] = useState('');
+  useEffect(() => { setPageUrl(window.location.href); }, []);
+  const contacts = contactButtons(buying, { shopName, productName: product.name, url: pageUrl });
 
   // The rails and the verdicts, all decided by the pure rules.
   const choices = sizeChoices(product.options);
@@ -230,7 +240,7 @@ export default function ProductBuyBox({ slug, product }) {
       {soldOut && <StockBadge label="sold_out" className="mt-3" />}
 
       {/* (Feature 3b) On a phone this room keeps the page from ending UNDER the fixed bar below. */}
-      <div aria-hidden="true" className="h-28 md:hidden" />
+      <div aria-hidden="true" className={`${ordering ? (contacts.length > 0 ? 'h-44' : 'h-28') : 'h-24'} md:hidden`} />
 
       {/* THE BUY BAR. On a phone it is bolted to the bottom of the screen, so the buttons are
           always in thumb reach however far the shopper scrolls; from a laptop width (md) it
@@ -249,6 +259,8 @@ export default function ProductBuyBox({ slug, product }) {
           ) : null}
         </div>
 
+        {/* (Week 31 Day 3) the basket and Order now buttons show only when the shop takes web orders. */}
+        {ordering && (
         <div className="flex items-center gap-2 sm:gap-3">
           {/* The price stays in view on a phone (hidden on very narrow screens and on a laptop,
               where it is already shown big above). */}
@@ -298,12 +310,16 @@ export default function ProductBuyBox({ slug, product }) {
             disabled={soldOut}
             className="h-12 flex-1 rounded-lg bg-brand-orange px-3 text-sm font-semibold text-white transition hover:bg-brand-orange-dark active:scale-95 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-500 disabled:active:scale-100 sm:text-base"
           >
-            {soldOut ? 'Sold out' : 'Buy now'}
+            {soldOut ? 'Sold out' : 'Order now'}
           </button>
         </div>
+        )}
+
+        {/* (Week 31 Day 3) Ask on WhatsApp and Call shop: outline buttons under Order now, side by side. */}
+        <ContactButtons buttons={contacts} className={ordering ? 'mt-2' : ''} />
 
         {/* (Batch 1) Bold "View basket" with this product's count under it; opens the pop-up. */}
-        {inBasket > 0 && (
+        {ordering && inBasket > 0 && (
           <button
             type="button"
             onClick={() => setPanelOpen(true)}
