@@ -43,6 +43,9 @@ import { statusTag } from '../../../lib/ownerOrdersView';
 import OrderFeeForm from './OrderFeeForm';
 import OrderMessageSteps from './OrderMessageSteps';
 import OrderStatusActions from './OrderStatusActions';
+// (Week 31 Day 3, How customers buy) Mark as paid for orders waiting on a till / paybill / number payment.
+import MarkPaidBox from './MarkPaidBox';
+import { showMarkPaid, paymentFacts } from '../../../lib/markPaid';
 
 // Fee box only makes sense while the order is alive and paid.
 const FEE_STATUSES = ['paid', 'packed', 'sent'];
@@ -109,6 +112,8 @@ export default function OrderDetailPanel({ orderId, number, shop, onBack, onChan
   const links = ownerContactLinks(order);
   const tag = statusTag(order.status);
   const customer = order.customer || {};
+  // (Week 31 Day 3) payment facts: who confirmed, the code, and whether the customer says they paid.
+  const facts = paymentFacts(order);
 
   // PIECE 4
   return (
@@ -158,6 +163,16 @@ export default function OrderDetailPanel({ orderId, number, shop, onBack, onChan
           </a>
         )}
       </section>
+
+      {showMarkPaid(order) && <MarkPaidBox orderId={order.orderId} saidPaid={facts.saidPaid} onPaid={() => moved({ status: 'paid' })} />}
+
+      {facts.lines.length > 0 && (
+        <dl className="rounded-2xl border border-gray-200 bg-white p-4 text-sm">
+          {facts.lines.map((l) => (
+            <div key={l.label} className="flex justify-between gap-3 py-0.5"><dt className="text-gray-500">{l.label}</dt><dd className="font-semibold text-brand-navy">{l.value}</dd></div>
+          ))}
+        </dl>
+      )}
 
       {FEE_STATUSES.includes(order.status) && (
         <section className="rounded-2xl border border-gray-200 bg-white p-4">

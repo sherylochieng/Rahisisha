@@ -256,3 +256,7 @@ export default function OrderDetailPanel({ orderId, number, shop, onBack, onChan
 ---
 
 *Written by AI at Sheryl's request, Week 30 Day 4 (owner Orders screen).*
+
+## Week 31 Day 3 additions (How customers buy)
+
+Shows `MarkPaidBox` when `showMarkPaid(order)` (unpaid order that was shown Pay to), and a small box of payment facts (Paid by, Confirmed by you / M-Pesa) from `paymentFacts(order)`. The detail now carries `order.payment`, added in apps/api/src/controllers/orderDelivery.controller.js.
