@@ -182,3 +182,7 @@ export async function listPayments(req, res) {
 - **Danger:** If a paid order with NULL paid_method (every order before migration 045) were dropped from the list, the owner's old sales would vanish from Payments. The query reads NULL as 'stk' / 'mpesa' on purpose.
 - **Rules:** Only orders that are paid, packed, sent or delivered appear. method and confirmedBy are optional filters. NULL columns read as stk and mpesa. The M-Pesa code shown is the owner's typed code, else the M-Pesa receipt of the paid attempt.
 - **If something goes wrong:** Symptom: 400 on method. Cause: unknown word. Fix: use all, stk, till, paybill or send. Symptom: old sales missing. Cause: someone removed the COALESCE. Fix: restore it.
+
+## Week 31 Day 4 update
+
+Rows now carry `customerPhone` and `items` (name, label, quantity) so the Paid orders list can build a WhatsApp receipt. The paid-status rule is the shared PAID_ORDER_SQL, not a second copy. If a receipt shows no items, check the json_agg join on order_items.

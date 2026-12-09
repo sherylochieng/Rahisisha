@@ -69,6 +69,7 @@
 import { parsePaymentsFilter } from '../services/manualPaymentParams.js';
 import { CURSOR_TS_SQL, decodeCursor, encodeCursor } from '../utils/keysetCursor.js';
 import { orderRef } from '../services/manualPayment.service.js';
+import { PAID_ORDER_SQL } from '../utils/orderOwnerRules.js';
 
 const refuse = (res, message, details) =>
   res.status(400).json({ data: null, error: { code: 'validation', message, ...(details ? { details } : {}) } });
@@ -76,7 +77,8 @@ const refuse = (res, message, details) =>
 // The two readings of an old (NULL) order, written once and used in the SELECT and the filters.
 const METHOD_SQL = "COALESCE(o.paid_method, 'stk')";
 const BY_SQL = "COALESCE(o.paid_confirmed_by, 'mpesa')";
-const PAID_SQL = "o.status IN ('paid','packed','sent','delivered')";
+// (Week 31 Day 4) the paid definition now lives in orderOwnerRules.js so the summary and the dashboard share it.
+const PAID_SQL = PAID_ORDER_SQL;
 
 export async function listPayments(req, res) {
   // PIECE 1: the filters. Real life: the chips at the top of the Payments page.
@@ -102,6 +104,9 @@ export async function listPayments(req, res) {
                      (SELECT pa.mpesa_reference FROM payment_attempts pa
                        WHERE pa.order_id = o.id AND pa.status = 'paid' ORDER BY pa.created_at DESC LIMIT 1)) AS code,
             c.name AS customer_name,
+            c.phone AS customer_phone,
+            (SELECT COALESCE(json_agg(json_build_object('name', oi.product_name, 'label', oi.variant_label, 'quantity', oi.quantity) ORDER BY oi.id), '[]'::json)
+               FROM order_items oi WHERE oi.order_id = o.id) AS items,
             ${CURSOR_TS_SQL('o.created_at')} AS cursor_ts
        FROM orders o
        LEFT JOIN customers c ON c.id = o.customer_id
@@ -134,6 +139,9 @@ export async function listPayments(req, res) {
     orderId: r.id,
     orderRef: orderRef(r.id),
     customerName: r.customer_name,
+    // (Week 31 Day 4) what the WhatsApp receipt needs. Owner-only endpoint: these are the shop's own customers.
+    customerPhone: r.customer_phone ?? null,
+    items: Array.isArray(r.items) ? r.items : [],
     amountCents: Number(r.total_cents),
     method: r.method,
     confirmedBy: r.confirmed_by,
