@@ -84,3 +84,7 @@ Paid orders is now the default view (GET /v1/payments with a method filter, who 
 ## Week 31 Day 4 update
 
 Now reads /payments/summary (errors become null so the page still opens), shows three top cards on every tab, opens on Waiting for payment when something is waiting, and hides the Wallet tab unless the shop has wallet lines.
+
+## Week 31 Day 4 update: shared pills and one header
+
+The title, cards and tabs are drawn once by PaymentsHeader for all three tabs (it was repeated three times). The page still reads the summary to choose the default tab.

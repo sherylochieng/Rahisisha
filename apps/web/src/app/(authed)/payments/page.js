@@ -115,11 +115,10 @@ import { serverGet, serverGetPage } from '../../../lib/serverApi';
 import { formatKes, formatKesSigned, formatNairobiDay, formatNairobiTime } from '../../../lib/format';
 import EmptyState from '../../../components/shared/EmptyState';
 // (Week 31 Day 3, How customers buy) the default view is now Paid orders (by method, with who confirmed). The wallet ledger below is untouched and opens at ?view=wallet.
-import PaymentsTabs from '../../../components/owner/payments/PaymentsTabs';
+import PaymentsHeader from '../../../components/owner/payments/PaymentsHeader';   // (Week 31 Day 4) one top block (title, cards, tab pills) for every tab
 import PaidOrdersList from '../../../components/owner/payments/PaidOrdersList';
 import { parsePaymentsSearch, paymentsQuery, PAYMENTS_API_PATH, summaryCardsView, waitingPath } from '../../../lib/paymentsView';
 // (Week 31 Day 4) the three cards on top, the Waiting for payment list with Mark as paid, and the shop name for the WhatsApp receipt.
-import PaymentsCards from '../../../components/owner/payments/PaymentsCards';
 import WaitingList from '../../../components/owner/payments/WaitingList';
 import { ownerShop } from '../../../lib/ownerShop';
 
@@ -175,9 +174,7 @@ export default async function PaymentsPage({ searchParams }) {
     const shop = await ownerShop();
     return (
       <div className="space-y-6">
-        <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
-        <PaymentsCards cards={cards} />
-        <PaymentsTabs view="waiting" method="all" hasWallet={hasWallet} waitingCount={waitingCount} />
+        <PaymentsHeader summary={summary} view="waiting" hasWallet={hasWallet} />
         <WaitingList rows={res.data} shopName={shop.name} />
       </div>
     );
@@ -188,9 +185,7 @@ export default async function PaymentsPage({ searchParams }) {
     const shop = await ownerShop();
     return (
       <div className="space-y-6">
-        <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
-        <PaymentsCards cards={cards} />
-        <PaymentsTabs view="orders" method={choice.method} hasWallet={hasWallet} waitingCount={waitingCount} />
+        <PaymentsHeader summary={summary} view="orders" method={choice.method} hasWallet={hasWallet} />
         <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method={choice.method} cursor={choice.cursor} shopName={shop.name} />
       </div>
     );
@@ -211,9 +206,7 @@ export default async function PaymentsPage({ searchParams }) {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
-      <PaymentsCards cards={cards} />
-      <PaymentsTabs view="wallet" method="all" hasWallet={hasWallet} waitingCount={waitingCount} />
+      <PaymentsHeader summary={summary} view="wallet" hasWallet={hasWallet} />
 
       {showBalance && (
         <div className="bg-white rounded-2xl border border-gray-100 p-6">
