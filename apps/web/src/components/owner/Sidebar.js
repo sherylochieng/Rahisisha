@@ -84,11 +84,12 @@ export const NAV_ITEMS = [
   { label: 'Orders',    href: '/orders',    ready: true },
   // (Week 31 Day 2) Customers: who has paid you, who is new, who comes back, who has gone quiet, with a WhatsApp button.
   { label: 'Customers', href: '/customers', ready: true },
-  { label: 'Wallet',    href: '/wallet',    ready: true },
   // (Week 31 Day 2) Reports: the hub for the Stock report (and later a Sales report).
   { label: 'Reports',   href: '/reports',   ready: true },
   // (Week 30 Day 3, Batch 4b) the owner's business card
   { label: 'Shop profile', href: '/shop-profile', ready: true },
+  // (Week 31 Day 3) How customers buy: the three switches (Order now, Ask on WhatsApp, Call shop) and the pay details.
+  { label: 'How customers buy', href: '/setup/buying', ready: true },
   { label: 'Settings',  href: '/settings',  ready: false },
 ];
 

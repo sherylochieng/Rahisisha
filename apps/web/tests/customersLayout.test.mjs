@@ -72,11 +72,12 @@ test('5. the toolbar goes back to page 1 on every change', () => {
   assert.match(bar, /router\.replace\(customersHref/);
 });
 
-// REAL LIFE: the menu item exists and sits between Orders and Wallet.
-test('6. Customers is in the menu between Orders and Wallet', () => {
+// REAL LIFE: the menu item exists and sits between Orders and Reports.
+// (Week 31 Day 3: Wallet left the menu, folded into Payments, so Reports is the next neighbour.)
+test('6. Customers is in the menu between Orders and Reports', () => {
   const o = sidebar.indexOf("label: 'Orders'");
   const c = sidebar.indexOf("label: 'Customers'");
-  const w = sidebar.indexOf("label: 'Wallet'");
+  const w = sidebar.indexOf("label: 'Reports'");
   assert.ok(o > 0 && c > o && w > c);
   assert.match(sidebar, /label: 'Customers',\s+href: '\/customers',\s+ready: true/);
 });

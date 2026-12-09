@@ -60,3 +60,7 @@ The menu now sits under six headings with icons (Your day, Sell to customers, Yo
 
 ## UPDATE (Week 31 Day 2, button always visible)
 The "Set up my shop" button no longer disappears when the shop is ready: it turns quiet (white outline) and says "Ready", and still opens the setup page so settings can be changed. It is `null` (hidden) only when the setup request failed.
+
+## Week 31 Day 3 additions (How customers buy)
+
+NAV_ITEMS: added 'How customers buy' (/setup/buying) after Shop profile; removed 'Wallet' (it opens from Payments > Wallet; /wallet still redirects to /payments). tests/customersLayout.test.mjs test 6 now compares Customers with Reports.
