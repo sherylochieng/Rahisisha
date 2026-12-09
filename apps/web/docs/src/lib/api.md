@@ -66,3 +66,7 @@ Both use the same `request()` helper and error shape as `addStock`. Nothing exis
 
 ## UPDATE (Week 31 Day 2, Add costs)
 New method `api.saveCosts(items, backfill = false)`: POSTs `{ items: [{ name, costCents }], backfill }` to `/v1/costs` and answers `{ data: { results: [{ name, variantsUpdated, linesFilled, futureReady }] } }`. It is called only by [useAddCosts.md](../hooks/useAddCosts.md). A 400 carries `.details` naming the wrong row (for example `items.2.costCents`).
+
+## Week 31 Day 3 additions (How customers buy)
+
+Added `api.markOrderPaid(id, body)` -> POST /orders/:id/mark-paid with `{}` or `{ code }`. Used by useMarkPaid.js.

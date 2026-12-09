@@ -330,6 +330,11 @@ export const api = {
   // (Week 30 Day 4) Optional third argument: extra words for the SAME request, spread into the body.
   // Used for the courier typed on the Sent step: updateOrderStatus(id, 'sent', { courierName, courierRef }).
   // Called with two arguments it sends exactly { status }, as before. The API saves the courier only when moving to 'sent'.
+  // (Week 31 Day 3, How customers buy) the owner confirms a till / paybill / send-money payment. body = {} or { code }.
+  markOrderPaid(id, body = {}) {
+    return request(`/orders/${encodeURIComponent(id)}/mark-paid`, { method: 'POST', body: JSON.stringify(body) });
+  },
+
   updateOrderStatus(id, status, extra = {}) {
     return request(`/orders/${encodeURIComponent(id)}`, {
       method: 'PATCH',
