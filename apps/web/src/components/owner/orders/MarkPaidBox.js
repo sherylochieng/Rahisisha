@@ -2,6 +2,7 @@
 
 /**
  * FILE: apps/web/src/components/owner/orders/MarkPaidBox.js   (Week 31 Day 3, How customers buy: "Mark as paid" inside the order panel)
+ * ALSO RELATED (Week 31 Day 4): apps/web/src/components/owner/payments/WaitingList.js : the Payments Waiting for payment tab uses the compact layout of this box (compact prop); apps/web/src/lib/paymentReceipt.js : the receipt button shown after a confirmation.
  *
  * RELATED FILES:
  *  - apps/web/docs/src/components/owner/orders/MarkPaidBox.md : the guide for this file.
@@ -21,14 +22,67 @@
  * HOW TO USE: <MarkPaidBox orderId={order.orderId} saidPaid={facts.saidPaid} onPaid={moved} />
  * REUSE IN FUTURE PROJECTS: 1) School fees: "Mark fee as received". 2) Farm marketplace: "Mark transfer received".
  * WHEN SOMETHING GOES WRONG: button does nothing -> a red message is showing under the box.
+ *
+ * WHY IT IS USED:
+ *      The one Mark as paid form, with an optional M-Pesa code. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+ *
+ * PRACTICAL EXAMPLE:
+ *      Real life: Wanjiru confirms KES 3,500 in the Waiting row and types the code QK12ABC.
+ *
+ * DECISIONS:
+ *      Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+ *
+ * WHERE USED:
+ *      See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+ *
+ * TRADEOFFS:
+ *      Gain: one place to change and one place to test. Cost: a reader must follow one import to see the whole picture. Change this only when the behaviour itself changes.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
  */
 
 import { useMarkPaid } from '../../../hooks/useMarkPaid';
 import { THEME } from '../../../lib/theme';
 import FormError from '../../shared/FormError';
 
-export default function MarkPaidBox({ orderId, saidPaid, onPaid }) {
+// (Week 31 Day 4) compact: the one-line layout used inside the Payments list (code box and button side by side, no amber card, no long help words).
+// Same hook, same checks, same button: only the layout differs, so there is still ONE Mark as paid.
+// The box id carries the order id in compact mode because a list has many boxes on one page and ids must be unique.
+export default function MarkPaidBox({ orderId, saidPaid, onPaid, compact = false }) {
   const m = useMarkPaid(orderId, onPaid);
+  const boxId = compact ? `mark-code-${orderId}` : 'mark-code';
+  if (compact) {
+    return (
+      <form onSubmit={m.submit} noValidate className="flex flex-wrap items-start gap-2">
+        <div>
+          <label htmlFor={boxId} className="sr-only">M-Pesa code (optional)</label>
+          <input
+            id={boxId}
+            autoComplete="off"
+            autoCapitalize="characters"
+            maxLength={16}
+            placeholder="M-Pesa code (optional)"
+            value={m.code}
+            onChange={(e) => m.setCode(e.target.value)}
+            aria-invalid={m.problem ? 'true' : 'false'}
+            aria-describedby={m.problem ? `${boxId}-error` : undefined}
+            className={`w-44 ${THEME.field}`}
+          />
+          <FormError id={`${boxId}-error`} message={m.problem} className="mt-1" />
+          <FormError message={m.error} className="mt-1" />
+        </div>
+        <button
+          type="submit"
+          disabled={m.loading}
+          aria-busy={m.loading}
+          className="rounded-lg bg-brand-orange px-3 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {m.loading ? 'Saving...' : 'Mark as paid'}
+        </button>
+      </form>
+    );
+  }
   return (
     <form onSubmit={m.submit} noValidate className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
       <p className="text-sm font-bold text-brand-navy">Waiting for payment</p>

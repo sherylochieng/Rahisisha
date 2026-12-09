@@ -113,3 +113,7 @@ button does nothing -> a red message is showing under the box.
 - **Why This File Exists:** the owner sees the money in her M-Pesa and confirms the order here, with an optional code.
 - **What It Solves:** Zawadi checks her phone, sees KES 1,500, pastes the code, taps the button.
 - **How To Use:** <MarkPaidBox orderId={order.orderId} saidPaid={facts.saidPaid} onPaid={moved} />
+
+## Week 31 Day 4 update
+
+New `compact` prop: the same form drawn inline inside a Waiting row on Payments, with a unique box id per order. One form, two layouts, no copy.
