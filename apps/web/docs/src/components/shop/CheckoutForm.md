@@ -122,3 +122,7 @@ The order lines are editable here via [BasketLines](BasketLines.md), folded afte
 ## ADDED (Delivery tracker)
 
 The one sentence "Delivery is arranged with the shop after you pay." is now `<CheckoutDeliveryNote slug />`, which names the shop and points to the receipt. Nothing else in the checkout changed. See [CheckoutDeliveryNote.md](CheckoutDeliveryNote.md).
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+After the pay request, `isManualAnswer(started.data)` tells the page whether this shop wants a hand payment; the third argument of `onStarted` is `{ manual }`. The M-Pesa prompt path is unchanged.

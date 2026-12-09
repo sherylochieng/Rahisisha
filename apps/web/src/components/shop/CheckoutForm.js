@@ -101,6 +101,8 @@ import { FOLD_AFTER } from '../../lib/basketPanel';
 import { formatKes } from '../../lib/format';
 import { loadCustomer, saveCustomer, toCheckoutItems, lineKey } from '../../lib/cart';
 import { createOrder, startPayment } from '../../lib/checkoutApi';
+// (Week 31 Day 3, How customers buy) a shop without automatic M-Pesa answers the pay request with a "Pay to" card instead of a phone prompt.
+import { isManualAnswer } from '../../lib/manualPay';
 // (Batch 4c-5b) lines for the "sold out / only 2 left" answer, and which errors get the shop link
 import { outOfStockLines, needsShopLink } from '../../lib/checkoutErrors';
 
@@ -233,7 +235,8 @@ export default function CheckoutForm({ slug, onStarted }) {
 
     // 4. Tell the page: the request is on its way, show the waiting screen.
     setBusy(false);
-    onStarted(orderId, prettyPhone(phoneCheck.msisdn));
+    // (Week 31 Day 3) the third argument tells the page whether to show the Pay to card or the M-Pesa prompt waiting screen.
+    onStarted(orderId, prettyPhone(phoneCheck.msisdn), { manual: isManualAnswer(started.data) });
   }
 
   return (
