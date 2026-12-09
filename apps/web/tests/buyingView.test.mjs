@@ -66,6 +66,16 @@ test('7. the body carries pay details only while Order now is on', () => {
   assert.equal(bill.pay.account, 'Zawadi');
 });
 
+// REAL LIFE: a shop with automatic M-Pesa has no till to type; Order now must still save, and a typed till is still checked.
+test('7b. M-Pesa keys make the till optional', () => {
+  const d = buyingDraft({ checkout: true });
+  const keys = { hasWhatsapp: true, hasCallNumber: true, hasMpesaKeys: true };
+  assert.deepEqual(buyingProblems(d, keys), {});
+  assert.deepEqual(buyingBody(d, keys), { checkout: true, inquiry: false, call: false });
+  assert.ok(buyingProblems({ ...d, number: '12' }, keys).number);
+  assert.ok(buyingProblems(d, ok).number, 'without keys the till is still required');
+});
+
 // REAL LIFE: the API names a box; the red note goes there.
 test('8. API details land under the right box', () => {
   assert.deepEqual(buyingApiProblems({ 'pay.number': 'bad', inquiry: 'x', other: 'y' }), { number: 'bad', inquiry: 'x' });

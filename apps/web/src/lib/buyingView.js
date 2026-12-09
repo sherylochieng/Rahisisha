@@ -132,7 +132,9 @@ export function buyingProblems(draft, facts) {
   if (d.call && f.hasCallNumber === false) out.call = 'Add a call number in your shop profile first.';
 
   // Rule 2: Order now needs somewhere to pay. The rules come from the setup page (reused, not copied).
-  if (d.checkout) {
+  // (Week 31 Day 3, shopper side) a shop with automatic M-Pesa may leave the till empty; a typed till is still checked.
+  const tillOptional = f.hasMpesaKeys === true && String(d.number ?? '').trim() === '';
+  if (d.checkout && !tillOptional) {
     const pay = paymentProblems({ choice: 'manual', kind: d.kind, number: d.number, account: d.account });
     if (pay.number) out.number = pay.number;
     if (pay.account) out.account = pay.account;
@@ -142,10 +144,12 @@ export function buyingProblems(draft, facts) {
 
 // PIECE 4: buyingBody(draft) -> what the page sends to PUT /v1/buying.
 // Real life: the clerk copies only the filled boxes onto the envelope. With Order now off, no pay details go (rule 4).
-export function buyingBody(draft) {
+export function buyingBody(draft, facts) {
   const d = draft && typeof draft === 'object' ? draft : {};
   const body = { checkout: d.checkout === true, inquiry: d.inquiry === true, call: d.call === true };
-  if (body.checkout) {
+  const f = facts && typeof facts === 'object' ? facts : {};
+  const skipPay = f.hasMpesaKeys === true && String(d.number ?? '').trim() === '';
+  if (body.checkout && !skipPay) {
     body.pay = { kind: d.kind, number: String(d.number ?? '').trim() };
     if (d.kind === 'paybill') body.pay.account = String(d.account ?? '').trim();
   }

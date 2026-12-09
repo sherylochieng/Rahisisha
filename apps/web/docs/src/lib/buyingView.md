@@ -228,3 +228,7 @@ Symptom: Save shows "Turn on at least one way for customers to buy" but a switch
 - **Why This File Exists:**   The owner chooses how customers buy from her shop: Order now, Ask on WhatsApp, Call shop, or any mix. Everything the form needs to DECIDE (what the draft looks like, what is wrong with it, what to send to the API, which buttons the shopper will see) is pure logic. It lives here, away from React, so it can be tested in milliseconds and reused.
 - **What It Solves:**   Real life: Mama Mboga has no WhatsApp. She switches on only Call shop. This file says "fine, and the shopper will see one button". Zawadi switches on Order now but leaves the till box empty: "A till number is 5 to 7 digits" appears under the box before anything is sent.
 - **How To Use:**   import { buyingDraft, buyingProblems, buyingBody, buyingApiProblems, buttonsPreview } from '../lib/buyingView';   const draft = buyingDraft(apiData);                       // initial state of the form   const problems = buyingProblems(draft, apiData);          // { checkout?, inquiry?, call?, pay?, kind?, number?, account? }   const body = buyingBody(draft);                           // what to PUT   const buttons = buttonsPreview(draft);                    // what the shopper will see
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+`buyingProblems(draft, facts)` and `buyingBody(draft, facts)` now read `facts.hasMpesaKeys`: a shop with automatic M-Pesa may leave the till empty (a typed till is still checked). Test 7b in tests/buyingView.test.mjs.
