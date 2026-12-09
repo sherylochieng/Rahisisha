@@ -220,3 +220,15 @@ Symptom: a card test fails. Cause: summary shape changed in the API. Look at pay
 - **Why This File Exists:**   The Payments page now opens with three cards and a Waiting for payment tab. These tests pin what each card says and which tab opens.
 - **What It Solves:**   Real life: Wanjiru has 3 orders waiting worth KES 4,200. The card must say "3 orders", "KES 4,200", and link to the Waiting tab.
 - **How To Use:**   cd apps/web ; node --test tests/paymentsSummaryView.test.mjs
+
+## Week 31 Day 4 fix: receipt link disappearing
+
+Tests 10 and 11 added: keepConfirmedRows keeps a confirmed order after the API stops sending it (the bug where Send receipt vanished too fast to tap), and WaitingList must hold that state in the list, not in Row. If test 10 fails, open paymentsView.js keepConfirmedRows; if test 11 fails, someone moved useState back into Row.
+
+## Week 31 Day 4 update: shared tile for the Payments cards
+
+Test 12 added: PaymentsCards must use the shared StatTile (no copied border colours), and theme.js and StatTile must carry the dashed tone. If it fails, someone drew a custom tile again.
+
+## Week 31 Day 4 update: shared pills and one header
+
+Tests 13 and 14 added: the card of the current tab is active; tabs use FilterPills; one PaymentsHeader draws the top block three times in the page.
