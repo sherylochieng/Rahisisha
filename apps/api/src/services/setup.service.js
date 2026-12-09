@@ -83,12 +83,18 @@ export async function readSetup(db) {
 // Real life: you pick "My till" and type 5123456 -> pay_method manual, pay_kind till, pay_number 5123456.
 export async function savePayment(db, tenantId, value) {
   await db.query(
-    `INSERT INTO brand_profiles (tenant_id, pay_method, pay_kind, pay_number, pay_account)
-     VALUES ($1, $2, $3, $4, $5)
+    // (Week 31 Day 3) The checklist's answer also sets the Order now switch, so the setup page and the
+    // "How customers buy" page never disagree: WhatsApp = Order now off and Ask on WhatsApp on; own till/paybill/number = Order now on
+    // (the other two switches are left as the owner set them).
+    `INSERT INTO brand_profiles (tenant_id, pay_method, pay_kind, pay_number, pay_account, buy_checkout, buy_inquiry)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (tenant_id) DO UPDATE SET
        pay_method = EXCLUDED.pay_method, pay_kind = EXCLUDED.pay_kind,
-       pay_number = EXCLUDED.pay_number, pay_account = EXCLUDED.pay_account, updated_at = NOW()`,
-    [tenantId, value.method, value.kind, value.number, value.account],
+       pay_number = EXCLUDED.pay_number, pay_account = EXCLUDED.pay_account,
+       buy_checkout = EXCLUDED.buy_checkout,
+       buy_inquiry = CASE WHEN EXCLUDED.pay_method = 'whatsapp' THEN TRUE ELSE brand_profiles.buy_inquiry END,
+       updated_at = NOW()`,
+    [tenantId, value.method, value.kind, value.number, value.account, value.method === 'manual', value.method === 'whatsapp'],
   );
   return (await readSetup(db)).payment;
 }

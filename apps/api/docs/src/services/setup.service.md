@@ -53,3 +53,6 @@ Four steps from real data; payment and share are saved on the shop profile row.
 
 ## UPDATE (Week 31 Day 2, contact step)
 Step 1 (`profile`, "how customers reach you") now ticks when a WhatsApp number OR a call number is saved (`call_number` is read too). Before, only the WhatsApp number counted, so a shop with only a call number never finished setup. Two code lines changed; nothing removed.
+
+## Week 31 Day 3 addition (how customers buy)
+savePayment also writes the Order now switch so the setup page and the How customers buy page never disagree: choosing WhatsApp sets buy_checkout false and buy_inquiry true; choosing your own till, paybill or number sets buy_checkout true (the other two switches stay as the owner set them). Tested in buying.happy-path.test.js (tests 11 and 12). No existing column or answer shape changed.
