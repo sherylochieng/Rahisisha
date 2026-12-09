@@ -173,6 +173,10 @@ CREATE TABLE IF NOT EXISTS brand_profiles (
   pay_number      TEXT,                   -- till, paybill or phone number (max 20)
   pay_account     TEXT,                   -- a paybill's account name (max 30)
   link_shared_at  TIMESTAMPTZ,            -- first time the owner shared the shop link
+  -- Week 31 Day 3, how customers buy (migration 045): the three buying switches
+  buy_checkout    BOOLEAN NOT NULL DEFAULT TRUE,   -- the "Order now" button is shown
+  buy_inquiry     BOOLEAN NOT NULL DEFAULT FALSE,  -- the "Ask on WhatsApp" button is shown
+  buy_call        BOOLEAN NOT NULL DEFAULT FALSE,  -- the "Call shop" button is shown (also the owner's yes to showing the call number before payment)
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT brand_profiles_pay_method_chk CHECK (pay_method IS NULL OR pay_method IN ('whatsapp', 'manual')),
@@ -182,6 +186,8 @@ CREATE TABLE IF NOT EXISTS brand_profiles (
     (pay_method = 'manual' AND pay_kind IS NOT NULL AND pay_number IS NOT NULL)
     OR (pay_method IS DISTINCT FROM 'manual' AND pay_kind IS NULL AND pay_number IS NULL AND pay_account IS NULL)
   ),
+  CONSTRAINT brand_profiles_buy_one_chk CHECK (buy_checkout OR buy_inquiry OR buy_call),
+  CONSTRAINT brand_profiles_buy_pay_chk CHECK (buy_checkout OR pay_method IS DISTINCT FROM 'manual'),
   CONSTRAINT brand_profiles_town_len_chk CHECK (town IS NULL OR char_length(town) <= 60),
   CONSTRAINT brand_profiles_desc_len_chk CHECK (short_description IS NULL OR char_length(short_description) <= 160),
   CONSTRAINT brand_profiles_call_len_chk CHECK (call_number IS NULL OR char_length(call_number) <= 20),
@@ -518,6 +524,22 @@ CREATE TABLE IF NOT EXISTS orders (
   -- (migration 041) the WhatsApp steps the owner has opened: ask_place, fee, packed, sent, delivered, cancelled
   messages_sent TEXT[]      NOT NULL DEFAULT '{}' CONSTRAINT orders_messages_sent_chk
                             CHECK (messages_sent <@ ARRAY['ask_place','fee','packed','sent','delivered','cancelled']::text[]),
+  -- (migration 045) when the customer was shown the shop's "Pay to" card = "Waiting for payment" (NULL = never shown)
+  awaiting_payment_at   TIMESTAMPTZ,
+  -- (migration 045) when the customer tapped "I have paid" (NULL = not said)
+  customer_said_paid_at TIMESTAMPTZ,
+  -- (migration 045) how it was paid: stk (M-Pesa prompt), till, paybill or send (NULL = old order, read as stk)
+  paid_method           TEXT        CONSTRAINT orders_paid_method_chk
+                            CHECK (paid_method IS NULL OR paid_method IN ('stk', 'till', 'paybill', 'send')),
+  -- (migration 045) who confirmed it: mpesa (the callback) or owner (Mark as paid) (NULL = old order, read as mpesa)
+  paid_confirmed_by     TEXT        CONSTRAINT orders_paid_by_chk
+                            CHECK (paid_confirmed_by IS NULL OR paid_confirmed_by IN ('mpesa', 'owner')),
+  paid_marked_by        UUID        REFERENCES users(id) ON DELETE SET NULL,
+  paid_marked_at        TIMESTAMPTZ,
+  -- (migration 045) the M-Pesa code the owner typed when marking paid (optional, max 20)
+  mpesa_code            TEXT        CONSTRAINT orders_mpesa_code_len_chk
+                            CHECK (mpesa_code IS NULL OR char_length(mpesa_code) <= 20),
+  CONSTRAINT orders_paid_owner_chk CHECK (paid_confirmed_by IS DISTINCT FROM 'owner' OR paid_marked_at IS NOT NULL),
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -528,6 +550,9 @@ CREATE INDEX orders_customer_idx
   ON orders (customer_id);
 CREATE INDEX orders_tenant_created_idx
   ON orders (tenant_id, created_at DESC);
+CREATE INDEX orders_tenant_waiting_idx
+  ON orders (tenant_id, awaiting_payment_at DESC)
+  WHERE status = 'created' AND awaiting_payment_at IS NOT NULL;
 
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders FORCE  ROW LEVEL SECURITY;
