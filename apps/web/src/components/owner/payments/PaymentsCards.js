@@ -7,7 +7,7 @@
 //   apps/web/src/lib/paymentsView.js  summaryCardsView decides every word and link on the cards
 //   apps/web/src/app/(authed)/payments/page.js  reads GET /v1/payments/summary and draws this above every Payments view
 //   apps/api/src/services/paymentsSummary.service.js  the numbers behind the cards
-//   apps/web/src/components/shared/StatTile.js  the shared tile style (this file keeps the Orders look but needs a dashed and an attention state)
+//   apps/web/src/components/shared/StatTile.js  the shared tile this file now draws with (new tone dashed added Week 31 Day 4)
 //   apps/web/tests/setupLayout2.test.mjs, apps/web/tests/paymentsPage.test.mjs  check the wiring
 //
 // WHY THIS FILE EXISTS
@@ -42,13 +42,13 @@
 //   <PaymentsCards cards={summaryCardsView(summary)} />
 //
 // DECISIONS
-//   One shared component above all three views so the cards never disappear when the owner switches tabs. A custom tile (not StatTile) because the pay-to card needs a dashed state and a second line of words; the border, radius and text sizes match the Orders cards.
+//   One shared component above all three views so the cards never disappear when the owner switches tabs. Uses the shared StatTile (the same tile as Orders and Overview) so the cards match the theme. (Week 31 Day 4) The first version drew its own tile with copied colours; it now uses StatTile, with a new tone 'dashed' added to StatTile and THEME.statTileDashed for the Not set yet card.
 //
 // WHERE USED
 //   apps/web/src/app/(authed)/payments/page.js.
 //
 // TRADEOFFS
-//   Gain: one place for the cards. Cost: a second tile style beside StatTile; if more screens need the dashed state, move it into StatTile.
+//   Gain: one place for the cards. Cost: StatTile gained one small tone ('dashed'); other screens can use it too.
 //
 // HOW TO USE
 //   const cards = summaryCardsView(await serverGet('/payments/summary').catch(() => null));
@@ -64,20 +64,17 @@
 //   Card draws one linked box with title, value and sub-line. PaymentsCards puts three of them in a grid: two columns on a small screen, three on a larger one.
 // =============================================================================
 
-import Link from 'next/link';
+import StatTile from '../../shared/StatTile';
 
-// Card: one tile. dashed = "not set yet"; attention = the orange outline for "money is waiting for you".
+// Card: one tile, drawn by the shared StatTile so it follows the theme (borders, radius, number size).
+// dashed = "not set yet" (tone dashed); attention = the orange tile for "money is waiting for you" (tone attention).
+// title becomes the label, value the big number, sub the small line under it.
 function Card({ card }) {
-  const border = card.attention ? 'border-brand-orange border-2' : card.dashed ? 'border-dashed border-gray-300 border' : 'border-gray-200 border';
-  return (
-    <Link href={card.href} className={`block rounded-xl bg-white p-4 hover:bg-gray-50 ${border}`}>
-      <p className="text-xs text-gray-500">{card.title}</p>
-      <p className="mt-1 font-display text-xl font-bold text-brand-navy">{card.value}</p>
-      <p className="mt-0.5 text-xs text-gray-500">{card.sub}</p>
-    </Link>
-  );
+  const tone = card.attention ? 'attention' : card.dashed ? 'dashed' : 'plain';
+  return <StatTile label={card.title} value={card.value} hint={card.sub} href={card.href} tone={tone} active={card.active === true} />;
 }
 
+// PaymentsCards: the three cards in a grid, one column on a phone and three on a larger screen. Draws nothing when the summary failed.
 export default function PaymentsCards({ cards }) {
   if (!cards) return null;
   return (
