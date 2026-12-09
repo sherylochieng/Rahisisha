@@ -22,6 +22,21 @@
  * HOW TO USE: pass show (true after save), savedText (what was saved) and next (from nextStepView, may be null).
  * REUSE IN FUTURE PROJECTS: 1) Salon app: after "Hours saved" offer "Next: Set deposits". 2) School fee app: after "Fee items saved" offer "Next: Invite parents". Copy the file; supply other words.
  * WHEN SOMETHING GOES WRONG: banner never shows -> `saved` stays false (the save failed, check the red message). Banner shows an old next step -> the page was not refreshed after saving (router.refresh).
+ *
+ * WHY IT IS USED:
+ *      BuyingForm renders it under Save so a good save ends with a next action.
+ *
+ * DECISIONS:
+ *      One button only (the restraint rule: one primary action). It lives beside the saved message instead of a toast so it cannot vanish before it is read.
+ *
+ * WHERE USED:
+ *      apps/web/src/components/owner/BuyingForm.js. Other setup forms can use it the same way.
+ *
+ * TRADEOFFS:
+ *      Gain: a clear path through setup. Cost: only the buying form shows it so far; the contact and product forms need the same one-line addition later.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      If show is false nothing is drawn. Otherwise a status box with the saved words and, when there is a next step, its title, hint and one link button.
  */
 
 import Link from 'next/link';

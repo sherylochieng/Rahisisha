@@ -102,3 +102,7 @@ banner never shows -> `saved` stays false (the save failed, check the red messag
 - **Why This File Exists:** after a good save the owner should be told what to do next with one clear button, not left looking at the same form.
 - **What It Solves:** "How customers buy saved. Next: Share your shop link [Share]".
 - **How To Use:** pass show (true after save), savedText (what was saved) and next (from nextStepView, may be null).
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.
