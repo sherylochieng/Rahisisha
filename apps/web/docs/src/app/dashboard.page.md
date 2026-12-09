@@ -48,3 +48,7 @@ Overview shows no setup card or button of its own: the thin line from the layout
 ## Week 31 Day 3 additions (How customers buy)
 
 Added an amber line above the blue one: '3 orders are waiting for payment (KES 4,500). Check your M-Pesa.' linking to /orders?filter=waiting. It reads GET /orders/overview and is skipped (null) if that request fails.
+
+## Week 31 Day 4 update
+
+The fourth tile is Money received (this week) for shops with no wallet lines, and still Wallet balance for shops that have wallet lines. Both read from GET /v1/dashboard.

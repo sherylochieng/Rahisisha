@@ -1,5 +1,7 @@
 // =============================================================================
 // (authed)/dashboard/page.js — the dashboard home: the owner's morning summary
+// FILE: apps/web/src/app/(authed)/dashboard/page.js
+// ALSO RELATED (Week 31 Day 4): the fourth tile is Money received (or the Wallet tile when the shop has wallet lines), from GET /v1/dashboard receivedWeek and hasWallet (apps/api/src/services/paymentsSummary.service.js).
 // =============================================================================
 //
 // WHY THIS FILE EXISTS:
@@ -86,6 +88,28 @@
 // tag, and <ColumnHeaderBar> for the grey title bars above the lists. The words of the tags come from lib/overviewView.js (tested).
 // BEFORE: the old <StatCard> (navy numbers, shadow cards) and a hand-written status colour map (STATUS_STYLES, kept below as a comment).
 // A page of its own for "Needs you today" is a LATER step, mockup first. Tested in tests/overviewLayout.test.mjs. Nothing else removed.
+//
+// WHY IT IS USED
+//   The owner's home page. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// DECISIONS
+//   Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// EXPLAINED PIECE BY PIECE
+//   Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
+//
+// REUSE IN FUTURE PROJECTS
+//   A salon booking app or a school fee tracker can copy this shape: keep the rule in one shared helper, keep this file thin, and rename the shop words. First test to run: the matching test file.
+//
+// WHEN SOMETHING GOES WRONG
+//   Symptom: the screen or number looks wrong. Cause: usually the data this file reads or a shared helper it calls. Look at RELATED FILES, run the matching test, fix the shared helper, not a copy.
+//
+// RELATED FILES
+//   apps/web/docs/src/app/dashboard.page.md  its guide
+//   apps/api/src/controllers/dashboard.controller.js  the API this page reads
 // =============================================================================
 
 import { serverGet } from '../../../lib/serverApi';
@@ -176,6 +200,9 @@ export default async function DashboardPage() {
     ordersWaiting = 0,
     waitingReplies = 0,
     shop = { onMarketplace: false },
+    // (Week 31 Day 4) money received this week (same figure as the Payments card) and whether this shop has any wallet lines.
+    receivedWeek = { cents: 0, orders: 0 },
+    hasWallet = false,
   } = await serverGet('/dashboard');
   // (Batch 4c-3b) stockAttention is { low, soldOut }. The `?? {}` keeps the page working even if the
   // API is an older version that does not send it yet (the card then says "All stocked up").
@@ -269,7 +296,12 @@ export default async function DashboardPage() {
           note={customersView(customers).note}
           hint={customersView(customers).hint}
         />
-        <StatTile label="Wallet balance" value={formatKes(balanceCents)} hint="Money you can withdraw" href="/wallet" />
+        {/* (Week 31 Day 4) Shops that take payment to their own till have no wallet lines, so a Wallet balance of KES 0 would read as "I earned nothing". They see Money received instead; shops with wallet lines keep the Wallet tile. */}
+        {hasWallet ? (
+          <StatTile label="Wallet balance" value={formatKes(balanceCents)} hint="Money you can withdraw" href="/wallet" />
+        ) : (
+          <StatTile label="Money received" value={kes(receivedWeek.cents)} hint={`${receivedWeek.orders} paid ${receivedWeek.orders === 1 ? 'order' : 'orders'} this week`} href="/payments?view=orders" />
+        )}
       </section>
 
       {/* MIDDLE: the week bars on the left (two thirds); on the right Messages, Needs restocking and Your shop. */}
