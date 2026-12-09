@@ -115,3 +115,7 @@ export async function getPublicBuying(req, res) {
 - **Danger:** getPublicBuying is reachable without logging in. It must call readPublicBuying only. Returning readBuying there would expose the shop's till number to anyone.
 - **Rules:** Every answer is { data, error }. A refused body is 400 code "validation" with details per field. No-store cache header on the owner read so the settings page never shows a stale choice.
 - **If something goes wrong:** Symptom: 400 with details.inquiry "Add a WhatsApp number". Cause: no WhatsApp number saved. Fix: add it in Shop profile. Symptom: the public route answers 404. Cause: the shop slug is wrong. Fix: check the slug.
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+`putBuying` now asks `hasMpesaKeys(req.db)` and passes it to the parser. `getBuying` also returns `hasMpesaKeys` so the owner form knows the till is optional. Public answer (`getPublicBuying`) now also carries `whatsappNumber`, but only while Ask on WhatsApp is on and the number is saved.

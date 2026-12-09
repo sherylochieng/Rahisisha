@@ -66,7 +66,7 @@
 // =============================================================================
 
 import { parseBuyingOptions } from '../services/buyingParams.js';
-import { readBuying, saveBuying, readPublicBuying } from '../services/buying.service.js';
+import { readBuying, saveBuying, readPublicBuying, hasMpesaKeys } from '../services/buying.service.js';
 
 // A refused body, one shape for both refusal kinds.
 const refuse = (res, details) =>
@@ -75,12 +75,14 @@ const refuse = (res, details) =>
 // PIECE 1: the owner reads. Real life: opening the "How customers buy" page.
 export async function getBuying(req, res) {
   res.set('Cache-Control', 'no-store');
-  res.json({ data: await readBuying(req.db), error: null });
+  // (Week 31 Day 3) hasMpesaKeys tells the form the till is optional for this shop (automatic M-Pesa is connected).
+  res.json({ data: { ...(await readBuying(req.db)), hasMpesaKeys: await hasMpesaKeys(req.db) }, error: null });
 }
 
 // PIECE 2: the owner saves. Real life: tapping Save.
 export async function putBuying(req, res) {
-  const parsed = parseBuyingOptions(req.body);
+  // (Week 31 Day 3) a shop with automatic M-Pesa may turn Order now on without typing a till.
+  const parsed = parseBuyingOptions(req.body, { hasKeys: await hasMpesaKeys(req.db) });
   if (!parsed.ok) return refuse(res, parsed.details);
   const saved = await saveBuying(req.db, req.tenantId, parsed.value);
   if (!saved.ok) return refuse(res, saved.details);
