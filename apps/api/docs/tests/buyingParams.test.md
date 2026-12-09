@@ -214,3 +214,7 @@ describe('effectiveBuying', () => {
 - **Danger:** If these tests are deleted or loosened, a shop with every switch off (no way to sell) or an Order now with no pay details could be saved.
 - **Rules:** One rule per test; each name reads as a sentence.
 - **If something goes wrong:** Read the failing test name as a sentence, find the rule it names in buyingParams.js, and decide whether the rule or the test is wrong.
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+Test 4b added: Order now without pay details is accepted when the shop has M-Pesa keys; a bad typed till is still refused.

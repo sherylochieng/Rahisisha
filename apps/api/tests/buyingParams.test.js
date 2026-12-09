@@ -90,6 +90,14 @@ describe('parseBuyingOptions', () => {
     expect(r.details.pay).toMatch(/till, paybill or phone number/);
   });
 
+  // REAL LIFE: a shop with automatic M-Pesa has no till to type; it must still be able to switch Order now on.
+  test('4b. Order now without pay details is accepted when the shop has M-Pesa keys', () => {
+    const r = parseBuyingOptions({ checkout: true, inquiry: false, call: false }, { hasKeys: true });
+    expect(r).toEqual({ ok: true, value: { checkout: true, inquiry: false, call: false, pay: null } });
+    // and a typed till is still checked
+    expect(parseBuyingOptions({ checkout: true, inquiry: false, call: false, pay: { kind: 'till', number: '12' } }, { hasKeys: true }).ok).toBe(false);
+  });
+
   // REAL LIFE: a mistyped till number sends customers' money to the wrong place.
   test('5. a 4-digit till is refused under pay.number', () => {
     const r = parseBuyingOptions({ checkout: true, inquiry: false, call: false, pay: { kind: 'till', number: '1234' } });
