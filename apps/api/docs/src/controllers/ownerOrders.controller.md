@@ -136,3 +136,6 @@ If the step is already in the list, leave the list alone; otherwise add it at th
 ## IF YOU ONLY READ THIS PART
 
 Three small doors for the Orders screen: the tally (one aggregate query, Kenya "today"), "I opened it" (keeps the first time), "I sent this message" (adds a step once). All of them run on the shop-locked connection and none changes `updated_at`.
+
+## Week 31 Day 3 addition (how customers buy)
+The overview answer gained `waiting: { count, totalCents }`: orders where the customer was shown the Pay to card and the owner has not confirmed yet (WAITING_PAYMENT_SQL, status 'created' AND awaiting_payment_at set). It feeds the Overview "Waiting for payment" tile and the Orders tab badge. Nothing was removed. Tested in manualPayment.happy-path.test.js (tests 1, 3, 8, 9).

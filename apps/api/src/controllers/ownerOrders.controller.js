@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/api/src/controllers/ownerOrders.controller.js   (Week 30 Day 4, owner orders screen)
+// (Week 31 Day 3) ALSO RELATED: the overview now returns `waiting` (count and total) using WAITING_PAYMENT_SQL from apps/api/src/utils/orderOwnerRules.js; tested in apps/api/tests/manualPayment.happy-path.test.js
 // =============================================================================
 //
 // RELATED FILES
@@ -34,7 +35,7 @@
 // isUuid: the shared "is this an order id" check (a bad id is a plain 404, not a database error).
 import { isUuid } from '../utils/deliveryRules.js';
 // The rules: the two SQL pieces that define "New" and "needs fee message", and the check for a message step.
-import { NEW_ORDER_SQL, NEEDS_FEE_MESSAGE_SQL, parseMessageStep } from '../utils/orderOwnerRules.js';
+import { NEW_ORDER_SQL, NEEDS_FEE_MESSAGE_SQL, WAITING_PAYMENT_SQL, parseMessageStep } from '../utils/orderOwnerRules.js';
 
 // fail(res, status, code, message): the project's error envelope { data:null, error:{ code, message } }. Same shape as orderDelivery.controller.js.
 function fail(res, status, code, message) {
@@ -60,6 +61,8 @@ export async function getOrdersOverview(req, res) {
         count(*) FILTER (WHERE o.status = 'cancelled')                      AS cancelled_count,
         count(*) FILTER (WHERE ${NEW_ORDER_SQL})                            AS new_count,
         count(*) FILTER (WHERE ${NEEDS_FEE_MESSAGE_SQL})                    AS needs_fee_count,
+        count(*) FILTER (WHERE ${WAITING_PAYMENT_SQL})                      AS waiting_count,
+        COALESCE(sum(o.total_cents) FILTER (WHERE ${WAITING_PAYMENT_SQL}), 0) AS waiting_cents,
         count(*) FILTER (WHERE o.status IN ('paid','packed','sent','delivered')
                            AND (o.created_at AT TIME ZONE 'Africa/Nairobi')::date
                              = (NOW()        AT TIME ZONE 'Africa/Nairobi')::date) AS today_orders,
@@ -84,6 +87,8 @@ export async function getOrdersOverview(req, res) {
       },
       newCount: Number(r.new_count),
       needsFeeMessage: Number(r.needs_fee_count),
+      // (Week 31 Day 3) orders whose customer was shown the "Pay to" card and who the owner has not confirmed yet
+      waiting: { count: Number(r.waiting_count), totalCents: Number(r.waiting_cents) },
       today: { orders: Number(r.today_orders), totalCents: Number(r.today_cents) },
     },
     error: null,
