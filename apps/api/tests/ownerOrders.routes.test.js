@@ -255,6 +255,8 @@ describe('the overview: GET /v1/orders/overview', () => {
       newCount: 2,
       // needs fee message = paid (no fee tick) ; the packed one has its fee tick
       needsFeeMessage: 1,
+      // (Week 31 Day 3) nobody was shown a Pay to card here, so nothing is waiting for payment
+      waiting: { count: 0, totalCents: 0 },
       // today = paid, packed, sent made today: 100000 + 250000 + 50000 (the old delivered one is from January)
       today: { orders: 3, totalCents: 400000 },
     });
@@ -270,6 +272,7 @@ describe('the overview: GET /v1/orders/overview', () => {
       counts: { all: 0, paid: 0, packed: 0, sent: 0, delivered: 0, cancelled: 0 },
       newCount: 0,
       needsFeeMessage: 0,
+      waiting: { count: 0, totalCents: 0 }, // (Week 31 Day 3)
       today: { orders: 0, totalCents: 0 },
     });
   });

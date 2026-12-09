@@ -126,3 +126,6 @@ Test 14 builds a shop with six orders on purpose, so every number is known: one 
 | 27b. shop B cannot find shop A orders by M-Pesa code | Another shop could find your customer's payment by a code: a privacy and money-trust breach. Fix first. |
 
 If 27b fails, check that `payment_attempts` still has row-level security on and that the lookup runs through the signed-in shop's connection.
+
+## Week 31 Day 3 addition (how customers buy)
+The exact-shape expectation in this test was widened additively for the new payment fields (the overview now returns `waiting`; the order list returns five payment fields). Nothing older was removed.
