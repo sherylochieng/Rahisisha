@@ -1,5 +1,6 @@
 /**
  * FILE: apps/web/src/components/shared/StatTile.js   (Week 30 Day 5, shared UI kit v1 + Batch C1c web)
+ * ALSO (Week 31 Day 4): new tone 'dashed' (a dashed outline for "not set up yet") uses THEME.statTileDashed; first user is apps/web/src/components/owner/payments/PaymentsCards.js.
  *
  * RELATED FILES:
  *  - apps/web/docs/src/components/shared/StatTile.md : the guide for this file.
@@ -114,7 +115,9 @@ export default function StatTile({
   );
   // Lit look when it is the active filter OR when the tile needs attention; resting look otherwise.
   const lit = active || tone === 'attention';
-  const box = `${THEME.statTile} ${lit ? THEME.statTileOn : THEME.statTileOff}`;
+  // (Week 31 Day 4) tone 'dashed' = a dashed outline for "not set up yet"; an active or attention tile still wins.
+  const rest = tone === 'dashed' ? THEME.statTileDashed : THEME.statTileOff;
+  const box = `${THEME.statTile} ${lit ? THEME.statTileOn : rest}`;
   return href ? (
     <Link href={href} aria-current={active ? 'page' : undefined} className={`${box} relative`}>{inside}</Link>
   ) : (

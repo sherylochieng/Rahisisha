@@ -86,3 +86,7 @@ A tile that is a link (it has `href`) now draws a small orange arrow in its top-
 - The label gets a little extra right padding on a link tile so a long label never runs under the arrow, and the link gets `relative` so the arrow sits in the corner.
 - When something goes wrong: an arrow on a tile that should be a read-out -> it was given an `href`; remove the `href` or pass `linkArrow={false}`. No arrow on a link -> `linkArrow={false}` was passed.
 - Nothing was removed; existing props and looks are unchanged except the added arrow on linked tiles.
+
+## Week 31 Day 4 update: shared tile for the Payments cards
+
+New tone 'dashed': a dashed outline for something not set up yet (Payments pay-to card says Not set yet). It uses THEME.statTileDashed; active or attention still wins. Other screens can use it for any 'not set up' tile.
