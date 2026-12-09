@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/web/src/app/(authed)/products/new/page.js
+// ALSO RELATED (Week 31 Day 4): apps/web/src/components/owner/SetupTrackerLoader.js : the setup strip shown on top while setup is open (added Week 31 Day 4).
 // =============================================================================
 //
 // WHY THIS FILE EXISTS:
@@ -47,6 +48,8 @@ import Link from 'next/link';
 import ProductForm from '../../../../components/owner/ProductForm';
 // (Batch 4c-3b) the login session, to get the shop's name for the live preview
 import { requireSession } from '../../../../lib/session';
+// (Week 31 Day 4) the setup tracker strip; it hides itself once setup is complete.
+import SetupTrackerLoader from '../../../../components/owner/SetupTrackerLoader';
 
 // Browser tab title for this page
 export const metadata = {
@@ -59,6 +62,7 @@ export default async function NewProductPage() {
 
   return (
     <div className="space-y-6">
+      <SetupTrackerLoader current="product" />
       {/* A way back, in case the owner changes their mind */}
       <Link href="/products" className="text-sm font-medium text-brand-orange hover:underline">
         &larr; Back to products

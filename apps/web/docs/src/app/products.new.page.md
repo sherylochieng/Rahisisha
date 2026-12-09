@@ -64,3 +64,7 @@ A door marked Exit on a form counter.
 ## ADDED IN BATCH 4c-3b (Week 30 Day 3)
 
 The page is now `async` and reads the shop name from the login session (`requireSession`), passing it to the form as `shopName` for the live preview. The intro sentence mentions sizes and the preview. Nothing else changed.
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+The page now draws `<SetupTrackerLoader current="product" />` first. It shows only while shop setup is incomplete and never breaks the page if the setup read fails.
