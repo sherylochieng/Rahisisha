@@ -255,4 +255,25 @@ describe('Paying a shop by hand (no M-Pesa keys)', () => {
     expect(pay.status).toBe(409);
     expect(pay.body.error.code).toBe('payments_not_set_up');
   });
+  // REAL LIFE: Amina's demo shop has M-Pesa keys AND she typed a till on purpose. The customer must see HER till (the Pay to card), not an M-Pesa prompt she did not ask for.
+  test('17. a till the owner saved wins over M-Pesa keys', async () => {
+    const both = await signupTestShop('KeysAndTill');
+    const bSlug = await readShopSlug(both.tenantId);
+    const post = (path, body) => request(app).post(path).set('Cookie', both.cookie).send(body);
+    await request(app).put('/v1/setup/payment').set('Cookie', both.cookie).send({ method: 'manual', kind: 'till', number: '5123456' });
+    await asShop(both.tenantId,
+      `INSERT INTO daraja_configs (tenant_id, env, consumer_key_encrypted, consumer_secret_encrypted, shortcode, passkey_encrypted, callback_url)
+       VALUES ($1, 'sandbox', 'x', 'x', '174379', 'x', 'https://example.com/cb')`, [both.tenantId]);
+    const p = await post('/v1/products', { name: 'Scarf', priceCents: 100000, status: 'active' });
+    const pid = p.body.data.id;
+    await request(app).put(`/v1/products/${pid}/variants`).set('Cookie', both.cookie)
+      .send({ option1Name: 'Size', variants: [{ option1Value: 'M', option2Value: null, stock: 2, priceCents: null }] });
+    const pub = await request(app).get(`/v1/storefront/${bSlug}/products/${pid}`);
+    const vid = pub.body.data.product.options.variants[0].id;
+    const order = await request(app).post(`/v1/storefront/${bSlug}/checkout`).send({ name: 'A', phone: phone(), items: [{ productId: pid, variantId: vid, quantity: 1 }] });
+    const pay = await request(app).post(`/v1/storefront/${bSlug}/orders/${order.body.data.orderId}/pay`).send({});
+    expect(pay.status).toBe(200);
+    expect(pay.body.data.mode).toBe('manual');
+    expect(pay.body.data.payTo).toMatchObject({ kind: 'till', number: '5123456' });
+  });
 });

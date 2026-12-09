@@ -327,3 +327,7 @@ describe('Paying a shop by hand (no M-Pesa keys)', () => {
 ## Week 31 Day 3 additions (How customers buy)
 
 Test 16 added: 'the order detail returns the payment facts'. REAL LIFE: if the detail lacked these facts, the owner's panel could not show Mark as paid or who confirmed a payment. When it fails, read apps/api/src/controllers/orderDelivery.controller.js first.
+
+## Week 31 Day 3 follow-up (the saved till wins over M-Pesa keys)
+
+Test 17 added: a shop with BOTH M-Pesa keys and a saved till shows the Pay to card (mode manual), not an M-Pesa prompt. REAL LIFE: an owner who typed a till on purpose must not have customers pushed to an automatic prompt she did not choose. When it fails, read the condition in payCheckoutOrder (checkout.controller.js) and hasManualPay in buying.service.js.
