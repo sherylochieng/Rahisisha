@@ -211,3 +211,7 @@ Symptom: the API answers 400 on a chip. Cause: a method word here differs from p
 - **Why This File Exists:**   The Payments page now answers "which orders did customers pay for, and how?" with a method filter (M-Pesa prompt, Till, Paybill, Number) and a label saying who confirmed each one ("Confirmed by M-Pesa" or "Confirmed by you"). The decisions (which words, which address, what a row says) are pure logic and live here.
 - **What It Solves:**   Zawadi taps "Till": the address becomes /payments?method=till, the page asks GET /v1/payments?method=till, and each row says "Till · Confirmed by you · QWE12ABCD3".
 - **How To Use:**   const q = parsePaymentsSearch(await searchParams);   const res = await serverGetPage('/payments' + paymentsQuery(q));   const rows = res.data.map(rowView);
+
+## Week 31 Day 4 update
+
+New pieces: waiting tab first, visibleTabs, parsePaymentsSearch fallback, paymentsHref explicit, payToView, summaryCardsView, waitingRowView, waitingPath. All pure and tested in paymentsSummaryView.test.mjs.

@@ -75,15 +75,25 @@
 // =============================================================================
 
 import { formatKes, formatNairobiTime } from './format.js';
+// (Week 31 Day 4) prettyNumber turns 254712345678 into 0712 345 678 for the pay-to card.
+import { prettyNumber } from './shopContacts.js';
 
 // PIECE 1: the page, the API path and the two tabs.
 export const PAYMENTS_PAGE_HREF = '/payments';
 export const PAYMENTS_API_PATH = '/payments';
 export const PAYMENTS_PAGE_SIZE = 50;
 export const PAYMENTS_TABS = [
+  // (Week 31 Day 4) Waiting for payment comes first: it is the tray the owner has to act on. Mark as paid lives here.
+  { id: 'waiting', label: 'Waiting for payment' },
   { id: 'orders', label: 'Paid orders' },
   { id: 'wallet', label: 'Wallet' },
 ];
+
+// (Week 31 Day 4) visibleTabs(hasWallet) -> the tabs to draw. The Wallet tab is only for shops that have wallet lines.
+// Real life: a shop paid to its own till has no wallet lines, so it sees Waiting for payment and Paid orders only. Nothing is deleted: /payments?view=wallet still opens.
+export function visibleTabs(hasWallet) {
+  return PAYMENTS_TABS.filter((t) => t.id !== 'wallet' || hasWallet === true);
+}
 
 // PIECE 1: the method chips, in the order the owner sees them. id = the word the API understands.
 export const METHOD_CHIPS = [
@@ -99,10 +109,12 @@ const METHOD_WORDS = Object.fromEntries(METHOD_CHIPS.map((c) => [c.id, c.label])
 
 // PIECE 2: parsePaymentsSearch(searchParams) -> { view, method, cursor }. Never trusts the address bar.
 // Real life: someone types ?method=banana; they get All, not an error page.
-export function parsePaymentsSearch(sp) {
+export function parsePaymentsSearch(sp, fallback = 'orders') {
   const s = sp && typeof sp === 'object' ? sp : {};
   const first = (v) => (Array.isArray(v) ? v[0] : v);
-  const view = first(s.view) === 'wallet' ? 'wallet' : 'orders';
+  // (Week 31 Day 4) three views now. A missing or unknown word uses the fallback (default 'orders', so old callers behave exactly as before).
+  const v = first(s.view);
+  const view = v === 'wallet' || v === 'waiting' || v === 'orders' ? v : fallback;
   const m = first(s.method);
   const method = typeof m === 'string' && METHOD_WORDS[m] ? m : 'all';
   const c = first(s.cursor);
@@ -119,9 +131,12 @@ export function paymentsQuery({ method = 'all', cursor = null } = {}) {
 }
 
 // PIECE 4: paymentsHref({ view, method, cursor }) -> the address for a tab, a chip or "Older payments". The default view and method are left out.
-export function paymentsHref({ view = 'orders', method = 'all', cursor = null } = {}) {
+export function paymentsHref({ view = 'orders', method = 'all', cursor = null, explicit = false } = {}) {
   const parts = [];
   if (view === 'wallet') parts.push('view=wallet');
+  // (Week 31 Day 4) waiting is always spelled out. orders is spelled out when explicit is true, because the page may now open on Waiting by default and a plain /payments would send the owner back to it.
+  if (view === 'waiting') parts.push('view=waiting');
+  if (view === 'orders' && explicit) parts.push('view=orders');
   if (view !== 'wallet' && method !== 'all' && METHOD_WORDS[method]) parts.push(`method=${encodeURIComponent(method)}`);
   if (cursor) parts.push(`cursor=${encodeURIComponent(cursor)}`);
   return parts.length ? `${PAYMENTS_PAGE_HREF}?${parts.join('&')}` : PAYMENTS_PAGE_HREF;
@@ -148,4 +163,79 @@ export function totalsView(totals) {
   const count = Number.isInteger(t.count) ? t.count : 0;
   const amount = Number.isInteger(t.totalCents) ? formatKes(t.totalCents) : formatKes(0);
   return { count, amount, text: `${count} ${count === 1 ? 'order' : 'orders'} paid` };
+}
+
+// =============================================================================
+// (Week 31 Day 4) Everything below was added for the three top cards, the Waiting for payment tab and the WhatsApp receipt.
+// PIECE 6 payToView   PIECE 7 summaryCardsView   PIECE 8 waitingRowView   PIECE 9 waitingPath
+// =============================================================================
+
+// PIECE 6: payToView(payTo) -> the words of the first card. One switch on the state word the API sends.
+// Real life: { state: 'paybill', number: '123456', account: 'Zawadi' } -> title "Customers pay to", value "Paybill 123456", sub "Account: Zawadi".
+// Unknown or missing answers become the safe "Not set yet" card, so a failed or older API never draws a wrong till.
+export function payToView(payTo) {
+  const p = payTo && typeof payTo === 'object' ? payTo : {};
+  const link = '/setup/buying';
+  if (p.state === 'till' && p.number) return { title: 'Customers pay to', value: `Till ${p.number}`, sub: 'Change', href: link, dashed: false };
+  if (p.state === 'paybill' && p.number) {
+    return { title: 'Customers pay to', value: `Paybill ${p.number}`, sub: p.account ? `Account: ${p.account}` : 'Change', href: link, dashed: false };
+  }
+  if (p.state === 'send' && p.number) {
+    // The saved number is stored as 2547...; prettyNumber gives 0712 345 678. If it is not that shape, show it as saved.
+    return { title: 'Customers send money to', value: prettyNumber(String(p.number)) || String(p.number), sub: 'Change', href: link, dashed: false };
+  }
+  if (p.state === 'auto') return { title: 'Customers pay by', value: 'Automatic M-Pesa', sub: 'Orders are marked paid for you', href: link, dashed: false };
+  if (p.state === 'chat') return { title: 'Customers order by', value: 'Chat or phone', sub: 'Change', href: link, dashed: false };
+  return { title: 'Customers pay to', value: 'Not set yet', sub: 'Add a till, paybill or number', href: link, dashed: true };
+}
+
+// PIECE 7: summaryCardsView(summary) -> { payTo, waiting, received } three card objects, or null when the answer is unreadable.
+// Real life: waiting { count: 2, totalCents: 472000 } -> value "2 orders", sub "KES 4,720.00", attention true (the orange outline).
+export function summaryCardsView(summary) {
+  const s = summary && typeof summary === 'object' ? summary : null;
+  if (!s || !s.payTo || !s.waiting || !s.received) return null;
+  const count = Number.isInteger(s.waiting.count) ? s.waiting.count : 0;
+  const waitingCents = Number.isInteger(s.waiting.totalCents) ? s.waiting.totalCents : 0;
+  const orders = Number.isInteger(s.received.orders) ? s.received.orders : 0;
+  const receivedCents = Number.isInteger(s.received.cents) ? s.received.cents : 0;
+  return {
+    payTo: payToView(s.payTo),
+    waiting: {
+      title: 'Waiting for you to confirm',
+      value: `${count} ${count === 1 ? 'order' : 'orders'}`,
+      sub: count > 0 ? formatKes(waitingCents) : 'Nothing to confirm',
+      href: paymentsHref({ view: 'waiting' }),
+      attention: count > 0,
+    },
+    received: {
+      title: 'Received this week',
+      value: formatKes(receivedCents),
+      sub: `${orders} paid ${orders === 1 ? 'order' : 'orders'}`,
+      href: paymentsHref({ view: 'orders', explicit: true }),
+      attention: false,
+    },
+    count,
+  };
+}
+
+// PIECE 8: waitingRowView(row) -> what one Waiting for payment row says. The row is one order from GET /v1/orders?view=waiting.
+// Real life: { id, customer_name: 'Amina', total_cents: 122000, customer_said_paid_at: '...' } -> name Amina, amount KES 1,220.00, saidPaid true.
+// The order reference is built the same way the API builds it (ORD- plus the first 8 letters of the id), so the owner sees the number the customer saw.
+export function waitingRowView(row) {
+  const r = row && typeof row === 'object' ? row : {};
+  const id = typeof r.id === 'string' ? r.id : '';
+  return {
+    id,
+    ref: id ? `ORD-${id.replace(/-/g, '').slice(0, 8).toUpperCase()}` : '',
+    name: r.customer_name || 'Customer',
+    amount: Number.isInteger(r.total_cents) ? formatKes(r.total_cents) : Number.isInteger(Number(r.total_cents)) ? formatKes(Number(r.total_cents)) : '',
+    saidPaid: Boolean(r.customer_said_paid_at),
+    phone: typeof r.customer_phone === 'string' ? r.customer_phone : '',
+  };
+}
+
+// PIECE 9: waitingPath() -> the API address of the waiting list, oldest first so the order that has waited longest is on top.
+// Real life: GET /orders?view=waiting&sort=oldest&limit=50.
+export function waitingPath() {
+  return `/orders?view=waiting&sort=oldest&limit=${PAYMENTS_PAGE_SIZE}`;
 }
