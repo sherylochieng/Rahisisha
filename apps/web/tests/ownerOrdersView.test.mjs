@@ -27,7 +27,7 @@ const OVERVIEW = {
 
 // REAL LIFE: the chips read All, New, Paid, Packed, Sent, Delivered, Cancelled, in that order, and every chip has a filter.
 test('the chips are the seven the owner agreed, each with a filter', () => {
-  assert.deepEqual(OWNER_CHIPS, ['all', 'new', 'paid', 'packed', 'sent', 'delivered', 'cancelled']);
+  assert.deepEqual(OWNER_CHIPS, ['all', 'new', 'waiting', 'paid', 'packed', 'sent', 'delivered', 'cancelled']); // (Week 31 Day 3) Waiting for payment added after New
   for (const key of OWNER_CHIPS) assert.ok(OWNER_FILTERS[key], key);
   assert.ok(OWNER_FILTERS.needs_fee, 'the Need fee message card has its own filter');
 });
@@ -85,7 +85,7 @@ test('filterCount reads the overview, and is null before the first answer', () =
 // REAL LIFE: the four cards on top of the screen.
 test('overviewCards gives the four cards the owner approved', () => {
   const cards = overviewCards(OVERVIEW);
-  assert.deepEqual(cards.map((c) => c.id), ['new', 'fee', 'moving', 'today']);
+  assert.deepEqual(cards.map((c) => c.id), ['new', 'fee', 'moving', 'today', 'waiting']); // (Week 31 Day 3) the fifth card is Waiting for payment
   assert.equal(cards[0].value, 3);
   assert.equal(cards[0].filter, 'new');
   assert.equal(cards[1].value, 2);

@@ -44,6 +44,8 @@ export const OWNER_FILTERS = {
   all: { label: 'All', query: {} },
   new: { label: 'New', query: { view: 'new' } },
   needs_fee: { label: 'Need fee message', query: { view: 'needs_fee_message' } },
+  // (Week 31 Day 3, How customers buy) orders waiting for the owner to see the money and press Mark as paid. unpaid: true = do NOT send paidOnly (these orders are not paid yet).
+  waiting: { label: 'Waiting for payment', query: { view: 'waiting' }, unpaid: true },
   paid: { label: 'Paid', query: { status: 'paid' } },
   packed: { label: 'Packed', query: { status: 'packed' } },
   sent: { label: 'Sent', query: { status: 'sent' } },
@@ -52,11 +54,17 @@ export const OWNER_FILTERS = {
 };
 
 // The chips, in the order the owner sees them (needs_fee is a card only).
-export const OWNER_CHIPS = ['all', 'new', 'paid', 'packed', 'sent', 'delivered', 'cancelled'];
+export const OWNER_CHIPS = ['all', 'new', 'waiting', 'paid', 'packed', 'sent', 'delivered', 'cancelled'];
 
 // The filter used when none is chosen, and the default sort.
 export const DEFAULT_FILTER = 'all';
 export const DEFAULT_SORT = 'newest';
+
+// filterFromAddress(word) -> a filter key from the address (?filter=waiting). Only words in OWNER_CHIPS count; anything else is All.
+// Real life: a bookmark with ?filter=banana opens All instead of an error.
+export function filterFromAddress(word) {
+  return typeof word === 'string' && OWNER_CHIPS.includes(word) ? word : DEFAULT_FILTER;
+}
 
 // PIECE 2 ---------------------------------------------------------------------
 // listParams({ filter, search, sort }) -> the options object for the API.
@@ -66,7 +74,8 @@ export const DEFAULT_SORT = 'newest';
 // - blank search sends nothing.
 export function listParams({ filter = DEFAULT_FILTER, search = '', sort = DEFAULT_SORT } = {}) {
   const chosen = OWNER_FILTERS[filter] || OWNER_FILTERS[DEFAULT_FILTER];
-  const params = { paidOnly: '1', ...chosen.query };
+  // (Week 31 Day 3) the waiting view is about UNPAID orders, so it is the one case that must not send paidOnly.
+  const params = chosen.unpaid ? { ...chosen.query } : { paidOnly: '1', ...chosen.query };
   const text = typeof search === 'string' ? search.trim() : '';
   if (text) params.q = text.slice(0, 60);
   if (sort === 'oldest') params.sort = 'oldest';
@@ -91,6 +100,8 @@ export function toQueryString(params = {}) {
 export function filterCount(key, overview) {
   if (!overview || typeof overview !== 'object' || !overview.counts) return null;
   if (key === 'new') return Number.isInteger(overview.newCount) ? overview.newCount : null;
+  // (Week 31 Day 3) the API overview now has waiting: { count, totalCents }.
+  if (key === 'waiting') return overview.waiting && Number.isInteger(overview.waiting.count) ? overview.waiting.count : null;
   if (key === 'needs_fee') return Number.isInteger(overview.needsFeeMessage) ? overview.needsFeeMessage : null;
   const n = overview.counts[key];
   return Number.isInteger(n) ? n : null;
@@ -123,7 +134,25 @@ export function overviewCards(overview) {
       value: today ? formatKes(today.totalCents) : null,
       hint: today ? `${today.orders} ${today.orders === 1 ? 'order' : 'orders'} paid` : '',
     },
+    // (Week 31 Day 3) Last, so the four original cards keep their places. Waiting for payment: how many, and the money waiting on you.
+    { id: 'waiting', kind: 'filter', filter: 'waiting', label: 'Waiting for payment', value: filterCount('waiting', overview), hint: waitingHint(overview) },
   ];
+}
+
+// waitingHint(overview) -> 'KES 4,500 to confirm' (or 'to confirm' before the first answer).
+// Real life: the line under the number on the Waiting for payment tile.
+export function waitingHint(overview) {
+  const w = overview && typeof overview === 'object' ? overview.waiting : null;
+  return w && Number.isInteger(w.totalCents) && w.totalCents > 0 ? `${formatKes(w.totalCents)} to confirm` : 'to confirm';
+}
+
+// waitingPaymentLine(waiting) -> { text, linkText, href } for Overview, or null when nothing waits.
+// Real life: "3 orders are waiting for payment (KES 4,500). Check your M-Pesa." with a link to the Waiting tab.
+export function waitingPaymentLine(waiting) {
+  const w = waiting && typeof waiting === 'object' ? waiting : null;
+  if (!w || !Number.isInteger(w.count) || w.count <= 0) return null;
+  const money = Number.isInteger(w.totalCents) && w.totalCents > 0 ? ` (${formatKes(w.totalCents)})` : '';
+  return { text: `${w.count} ${w.count === 1 ? 'order is' : 'orders are'} waiting for payment${money}. Check your M-Pesa.`, linkText: 'See them', href: '/orders?filter=waiting' };
 }
 
 // PIECE 4 ---------------------------------------------------------------------
@@ -136,6 +165,17 @@ const TAGS = {
   delivered: { label: 'Delivered', classes: 'bg-green-200 text-green-800' },
   cancelled: { label: 'Cancelled', classes: 'bg-gray-100 text-gray-600' },
 };
+// (Week 31 Day 3) the pill for an unpaid order the customer is paying for.
+export const WAITING_TAG = { label: 'Waiting for payment', classes: 'bg-amber-100 text-amber-700' };
+
+// confirmedLabel('owner') -> 'Confirmed by you'; 'mpesa' -> 'Confirmed by M-Pesa'; anything else -> '' (old orders carry no label).
+// Real life: the small line that tells the owner who vouched for a payment.
+export function confirmedLabel(by) {
+  if (by === 'owner') return 'Confirmed by you';
+  if (by === 'mpesa') return 'Confirmed by M-Pesa';
+  return '';
+}
+
 export function statusTag(status) {
   return TAGS[status] || { label: String(status || ''), classes: 'bg-gray-100 text-gray-600' };
 }
@@ -152,7 +192,10 @@ export function cardView(row) {
     name: o.customer_name || o.customer_phone || 'Customer',
     amount: Number.isInteger(o.total_cents) ? formatKes(o.total_cents) : '',
     when: o.created_at ? formatNairobiTime(o.created_at) : '',
-    tag: statusTag(status),
+    // (Week 31 Day 3) an unpaid order the customer asked to pay for shows an amber "Waiting for payment" pill instead of the plain blue "Unpaid".
+    tag: status === 'created' && o.awaiting_payment_at ? WAITING_TAG : statusTag(status),
+    saidPaid: status === 'created' && !!o.customer_said_paid_at,
+    confirmedLabel: confirmedLabel(o.paid_confirmed_by),
     isNew,
     note: cardNote({ status, messagesSent: o.messages_sent }),
   };
