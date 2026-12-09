@@ -164,3 +164,7 @@ export default function OrdersOverviewCards({ overview, activeFilter, onPick }) 
 ---
 
 *Written by AI at Sheryl's request, Week 30 Day 4 (owner Orders screen).*
+
+## Week 31 Day 3 additions (How customers buy)
+
+The grid is now `lg:grid-cols-5` because overviewCards() returns a fifth card, Waiting for payment (count and KES to confirm).

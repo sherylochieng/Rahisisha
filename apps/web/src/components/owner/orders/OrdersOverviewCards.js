@@ -92,7 +92,7 @@ function InfoCard({ card }) {
 export default function OrdersOverviewCards({ overview, activeFilter, onPick }) {
   const cards = overviewCards(overview);
   return (
-    <section aria-label="Orders at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label="Orders at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       {cards.map((card) => {
         if (card.kind === 'filter') return <FilterCard key={card.id} card={card} active={activeFilter === card.filter} onPick={onPick} />;
         if (card.kind === 'split') return <SplitCard key={card.id} card={card} activeFilter={activeFilter} onPick={onPick} />;
