@@ -1,5 +1,6 @@
 // =============================================================================
 // dashboard.controller.js — the numbers shown on the dashboard home page
+// FILE: apps/api/src/controllers/dashboard.controller.js
 // =============================================================================
 //
 // WHY THIS FILE EXISTS:
@@ -126,6 +127,26 @@
 // HOW TO USE:
 // - Mounted in app.js:  app.use('/v1/dashboard', requireAuth, withTenant, ...)
 // - Called by the dashboard page with the login cookie
+//
+// WHY IT IS USED
+//   The dashboard numbers for the home page. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// EXPLAINED PIECE BY PIECE
+//   Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
+//
+// REUSE IN FUTURE PROJECTS
+//   A salon booking app or a school fee tracker can copy this shape: keep the rule in one shared helper, keep this file thin, and rename the shop words. First test to run: the matching test file.
+//
+// WHEN SOMETHING GOES WRONG
+//   Symptom: the screen or number looks wrong. Cause: usually the data this file reads or a shared helper it calls. Look at RELATED FILES, run the matching test, fix the shared helper, not a copy.
+//
+// RELATED FILES
+//   apps/api/docs/src/controllers/dashboard.controller.md  its guide
+//   apps/api/src/services/paymentsSummary.service.js  readReceivedWeek and hasWalletLines
+//   apps/web/src/app/(authed)/dashboard/page.js  draws these numbers
 // =============================================================================
 
 // balance: your Day 4 function. It adds up every line in the wallet ledger and
@@ -135,6 +156,8 @@ import { balance } from '../services/wallet.service.js';
 import { countStockAttention } from '../services/stockSummary.service.js';
 // (Day 5, Overview) the sales, customers and waiting counts. One service, shared with the Sales page.
 import { readOverview } from '../services/salesStats.service.js';
+// (Week 31 Day 4) the same two numbers the Payments page shows, from the same service.
+import { readReceivedWeek, hasWalletLines } from '../services/paymentsSummary.service.js';
 
 // -----------------------------------------------------------------------------
 // getDashboard — handles GET /v1/dashboard
@@ -222,5 +245,8 @@ export async function getDashboard(req, res) {
   // They come from salesStats.service.js (the same numbers the Sales page uses). They are ADDED to the packet below;
   // the four old fields are unchanged, so nothing that reads them breaks.
   const overview = await readOverview(req.db);
-  res.json({ data: { ordersToday, balanceCents, latestProducts, stockAttention, ...overview } });
+  // (Week 31 Day 4) receivedWeek replaces the Wallet tile for shops with no wallet lines; hasWallet tells the page which tile to draw.
+  const receivedWeek = await readReceivedWeek(req.db);
+  const hasWallet = await hasWalletLines(req.db);
+  res.json({ data: { ordersToday, balanceCents, latestProducts, stockAttention, receivedWeek, hasWallet, ...overview } });
 }

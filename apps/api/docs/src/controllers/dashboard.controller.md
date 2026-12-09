@@ -174,3 +174,7 @@ Any SaaS home screen: an invoicing app (unpaid invoices today), a school system 
 The page is now called Overview. `getDashboard` still returns `ordersToday`, `balanceCents`, `latestProducts` and `stockAttention`, unchanged, and now ALSO returns `salesToday`, `week`, `bestSellers`, `customers`, `ordersWaiting`, `waitingReplies` and `shop`. They come from `readOverview` in [salesStats.service.js](../../../src/services/salesStats.service.js) (guide [salesStats.service.md](../services/salesStats.service.md)), the same service the Sales page uses, so the two pages never disagree. Tests: [dashboard.overview.test.md](../../tests/dashboard.overview.test.md).
 
 When something goes wrong: a new Overview card shows 0 while the shop has sales = the orders are unpaid (`created`), which correctly do not count. An old card broke = a new field name collided with an old one in the final `res.json`.
+
+## Week 31 Day 4 update
+
+GET /v1/dashboard now also returns `receivedWeek` ({cents, orders}) and `hasWallet`, read through the shared paymentsSummary service so the dashboard tile and the Payments card can never disagree. If the tile shows 0 while Payments shows money, compare the two reads of readReceivedWeek.
