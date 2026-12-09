@@ -72,7 +72,7 @@ export default function BuyingForm({ buying, shopName }) {
           {f.draft.checkout && (
             <div className="mt-4 space-y-3">
               <PayDetailsFields idPrefix="buy" draft={f.draft} problems={f.problems} onChange={f.setField} />
-              <p className="text-xs text-gray-500">You mark an order as paid yourself once you see the money. Check the name on your M-Pesa matches your shop.</p>
+              <p className="text-xs text-gray-500">You mark an order as paid yourself once you see the money. (If automatic M-Pesa is connected for your shop, you can leave these boxes empty.) Check the name on your M-Pesa matches your shop.</p>
             </div>
           )}
 

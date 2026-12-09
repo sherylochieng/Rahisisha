@@ -181,3 +181,7 @@ Save does nothing -> a red message is showing. Switch will not stay on -> the pa
 - **Why This File Exists:** the owner decides how customers buy: Order now, Ask on WhatsApp, Call shop, any mix. A live preview shows the buttons the shopper gets.
 - **What It Solves:** Zawadi turns on Order now (till 5123456) and Ask on WhatsApp, and sees an orange Order now over an outline Ask on WhatsApp.
 - **How To Use:** <BuyingForm buying={data} shopName={shop.name} />
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+One added sentence under the pay boxes: if automatic M-Pesa is connected the boxes may stay empty.
