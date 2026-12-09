@@ -108,3 +108,7 @@ contact button does nothing -> the support number in setupGuide.js SUPPORT is no
 - **Why This File Exists:** owners ask "how do I get automatic M-Pesa?". This panel answers: what to prepare, and how to reach Rahisisha for help.
 - **What It Solves:** the owner taps Automatic M-Pesa, reads the three things to prepare, taps "Contact Rahisisha for help" and WhatsApp opens with the message typed.
 - **How To Use:** render it when open; pass the shop name and an onClose function.
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.

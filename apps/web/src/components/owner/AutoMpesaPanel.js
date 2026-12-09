@@ -20,6 +20,21 @@
  * HOW TO USE: render it when open; pass the shop name and an onClose function.
  * REUSE IN FUTURE PROJECTS: 1) Salon app: a "Card payments" help panel naming what the owner needs from their bank. 2) Farm marketplace: a "Bank transfer" panel. Change the words in setupGuide.js and the topic.
  * WHEN SOMETHING GOES WRONG: contact button does nothing -> the support number in setupGuide.js SUPPORT is not a valid 254 number (supportHref gives an empty link, so no button). Panel will not close -> onClose was not passed.
+ *
+ * WHY IT IS USED:
+ *      BuyingForm shows it when the owner taps Automatic M-Pesa (premium).
+ *
+ * DECISIONS:
+ *      Information only for now, with a human contact, because the real key-entry page needs encryption and review (a later batch). WhatsApp link first, email later.
+ *
+ * WHERE USED:
+ *      apps/web/src/components/owner/BuyingForm.js (opened with useDisclosure).
+ *
+ * TRADEOFFS:
+ *      Gain: owners learn what is needed without anything risky happening. Cost: a person at Rahisisha does the setup by hand until the key page exists.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      supportHref builds the WhatsApp link. The panel shows the title and badge, the intro, the list of what to prepare, the safety line, then the contact link and the Use a till for now button.
  */
 
 import { AUTO_MPESA, supportHref } from '../../lib/setupGuide';
