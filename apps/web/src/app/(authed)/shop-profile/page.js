@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: apps/web/src/app/(authed)/shop-profile/page.js   (Week 30 Day 3, Batch 4b)
+// ALSO RELATED (Week 31 Day 4): apps/web/src/components/owner/SetupTrackerLoader.js : the setup strip shown on top while setup is open (added Week 31 Day 4).
 // ═══════════════════════════════════════════════════════════
 //
 // WHY THIS FILE EXISTS
@@ -47,6 +48,8 @@
 import { serverGet } from '../../../lib/serverApi';
 // The form (a client component) that does the typing and saving.
 import ShopProfileForm from '../../../components/owner/ShopProfileForm';
+// (Week 31 Day 4) the setup tracker strip; it hides itself once setup is complete.
+import SetupTrackerLoader from '../../../components/owner/SetupTrackerLoader';
 
 // The text shown on the browser tab.
 export const metadata = {
@@ -61,6 +64,7 @@ export default async function ShopProfilePage() {
   // What the browser draws: a title, one helper line, and the form.
   return (
     <div className="space-y-6">
+      <SetupTrackerLoader current="profile" />
       <div>
         <h1 className="font-display text-2xl font-bold text-brand-navy">Shop profile</h1>
         <p className="mt-1 text-sm text-gray-500">

@@ -57,3 +57,7 @@ metadata       = THE BROWSER TAB TITLE.
 serverGet(...) = ASK THE API FOR MY CARD, using my login cookie.
 <ShopProfileForm profile={...} /> = THE FORM, already filled with the saved words.
 ```
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+The page now draws `<SetupTrackerLoader current="profile" />` first. It shows only while shop setup is incomplete and never breaks the page if the setup read fails.
