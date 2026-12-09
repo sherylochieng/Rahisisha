@@ -213,3 +213,7 @@ export function cardView(row) {
 ## Week 31 Day 3 additions (How customers buy)
 
 Added the `waiting` filter ({ view: 'waiting' }, `unpaid: true`), so `listParams` leaves out `paidOnly` for it only; `waiting` chip after New; `filterCount('waiting')` from `overview.waiting.count`; a fifth overview card (placed LAST so the original four keep their places) with `waitingHint`; `WAITING_TAG` amber pill and `saidPaid` / `confirmedLabel` fields on `cardView`; `confirmedLabel(by)`; `filterFromAddress(word)` for `/orders?filter=waiting`; `waitingPaymentLine(waiting)` for the Overview line. Tests: tests/buyingView.test.mjs (16, 17). Two old exact-list expectations in tests/ownerOrdersView.test.mjs were widened to include `waiting`.
+
+## Week 31 Day 4 update
+
+waitingPaymentLine now links to /payments?view=waiting.

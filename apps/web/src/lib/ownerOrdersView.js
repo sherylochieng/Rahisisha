@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/web/src/lib/ownerOrdersView.js   (Week 30 Day 4, owner orders screen)
+// ALSO RELATED (Week 31 Day 4): waitingPaymentLine now links to /payments?view=waiting (apps/web/src/components/owner/payments/WaitingList.js) because Mark as paid moved to Payments.
 // =============================================================================
 //
 // RELATED FILES
@@ -24,6 +25,21 @@
 // HOW TO USE: const params = listParams({ filter: 'new', search: 'wanj', sort: 'oldest' }); const qs = toQueryString({ ...params, limit: 20 }); await api.listOrders(qs).  const card = cardView(row); const cards = overviewCards(overview).
 // REUSE IN FUTURE PROJECTS: a salon booking app (chips = Pending, Confirmed, Done; cards = unread bookings, reminders to send), a school fee tracker (chips = Paid, Partly paid, Overdue). Copy the file, rename OWNER_FILTERS and the statuses, keep listParams / toQueryString / cardView. First test to run: the listParams tests.
 // WHEN SOMETHING GOES WRONG: a chip shows the wrong orders -> look at its row in OWNER_FILTERS. The API answers 400 -> a param name or value here does not match the API rules. A card number and the list disagree -> the cards read the overview endpoint and the list reads the list endpoint; both must use the same API definitions (New, needs fee message).
+//
+// WHY IT IS USED
+//   Pure rules for the Orders screen text and links. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// PRACTICAL EXAMPLE
+//   Real life: the waiting line sends Amina to Payments to confirm.
+//
+// DECISIONS
+//   Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// TRADEOFFS
+//   Gain: one place to change and one place to test. Cost: a reader must follow one import to see the whole picture. Change this only when the behaviour itself changes.
 // =============================================================================
 //
 // EXPLAINED PIECE BY PIECE (simple words, real life)
@@ -152,7 +168,7 @@ export function waitingPaymentLine(waiting) {
   const w = waiting && typeof waiting === 'object' ? waiting : null;
   if (!w || !Number.isInteger(w.count) || w.count <= 0) return null;
   const money = Number.isInteger(w.totalCents) && w.totalCents > 0 ? ` (${formatKes(w.totalCents)})` : '';
-  return { text: `${w.count} ${w.count === 1 ? 'order is' : 'orders are'} waiting for payment${money}. Check your M-Pesa.`, linkText: 'See them', href: '/orders?filter=waiting' };
+  return { text: `${w.count} ${w.count === 1 ? 'order is' : 'orders are'} waiting for payment${money}. Check your M-Pesa.`, linkText: 'See them', href: '/payments?view=waiting' };   // (Week 31 Day 4) confirming money lives on Payments now
 }
 
 // PIECE 4 ---------------------------------------------------------------------
