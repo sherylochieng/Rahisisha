@@ -72,3 +72,6 @@ One line of the test changed: the list of field names a row carries (in test 2).
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`, follow-up section). Last updated 18 November 2026.*
+
+## Week 31 Day 3 addition (how customers buy)
+The exact-shape expectation in this test was widened additively for the new payment fields (the overview now returns `waiting`; the order list returns five payment fields). Nothing older was removed.

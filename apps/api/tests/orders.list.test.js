@@ -223,9 +223,10 @@ describe('GET /v1/orders (Week 29 Day 4 follow-up)', () => {
     expect(r.slice(1, 3).sort()).toEqual(['ord-3', 'ord-4']);
     expect(r.slice(3)).toEqual(['ord-2', 'ord-1']);
     // (Week 30 Day 4) the owner screen added five fields. Every OLD field is still listed, so nothing was removed.
+    // (Week 31 Day 3) five payment fields were added for the Orders page (awaiting_payment_at, customer_said_paid_at, mpesa_code, paid_confirmed_by, paid_method). Every older field is still listed.
     expect(Object.keys(res.body.data[0]).sort()).toEqual([
-      'channel', 'courier_name', 'courier_ref', 'created_at', 'customer_id', 'customer_name', 'customer_phone',
-      'delivery_fee_cents', 'id', 'messages_sent', 'opened_at', 'status', 'total_cents',
+      'awaiting_payment_at', 'channel', 'courier_name', 'courier_ref', 'created_at', 'customer_id', 'customer_name', 'customer_phone',
+      'customer_said_paid_at', 'delivery_fee_cents', 'id', 'messages_sent', 'mpesa_code', 'opened_at', 'paid_confirmed_by', 'paid_method', 'status', 'total_cents',
     ]);
     expect(Number.isInteger(res.body.data[0].total_cents)).toBe(true);
   });
