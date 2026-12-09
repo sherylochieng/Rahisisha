@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: apps/web/src/components/shop/CheckoutFlow.js
+// ALSO RELATED (Week 31 Day 4): apps/web/src/lib/shopperBuying.js, apps/web/src/components/shop/CheckoutForm.js : handPay flows to the form words (added Week 31 Day 4).
 // ═══════════════════════════════════════════════════════════
 //
 // WHY THIS FILE EXISTS
@@ -162,7 +163,8 @@ function forgetOrder(slug) {
 }
 
 // (Week 31 Day 3) whatsappNumber: the shop's chat number, only when its Ask on WhatsApp switch is on; used for the optional "send my M-Pesa message" button.
-export default function CheckoutFlow({ slug, whatsappNumber = null }) {
+// (Week 31 Day 4) handPay: passed on to the form so its words match how this shop takes payment.
+export default function CheckoutFlow({ slug, whatsappNumber = null, handPay = false }) {
   // The basket: we need to know when it has loaded and whether it is empty.
   const { ready, items } = useCart();
 
@@ -304,5 +306,5 @@ export default function CheckoutFlow({ slug, whatsappNumber = null }) {
   }
 
   // The form.
-  return <CheckoutForm slug={slug} onStarted={handleStarted} />;
+  return <CheckoutForm slug={slug} onStarted={handleStarted} handPay={handPay} />;
 }

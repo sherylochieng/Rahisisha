@@ -129,3 +129,7 @@ When the payment starts, `handleStarted` now also writes `itemsText: itemsLabel(
 ## Week 31 Day 3 additions (shopper side of How customers buy)
 
 New view mode `manual` shows `ManualPayView` (the Pay to card). The order record in sessionStorage gains `manual`, so a reload shows the card again. When the shop confirms (or the order is no longer payable by hand) the flow hands over to the normal `PaymentStatus` receipt screen. New prop `whatsappNumber` (only when the shop's Ask on WhatsApp switch is on).
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+New prop `handPay` (default false), passed straight to `CheckoutForm`. Nothing else in the flow changed.
