@@ -249,3 +249,7 @@ describe('How customers buy (owner settings)', () => {
 - **Danger:** If the public-answer test is removed, a future change could leak the shop's till number to anyone.
 - **Rules:** Tests run in order against one shop; each builds on the last (numbers show the story).
 - **If something goes wrong:** Test 1 fails with 500: migration 045 columns missing, rebuild the test database from SCHEMA.sql. Test 3 fails: the profile numbers did not save, run the shop profile tests first.
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+Test 13 added (a shop with M-Pesa keys can turn Order now on without a till; a shop without keys is still refused). Tests 7 and 9 now expect `whatsappNumber` in the public answer (a value while Ask on WhatsApp is on, null when off).

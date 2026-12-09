@@ -136,7 +136,7 @@ describe('How customers buy (owner settings)', () => {
   test('7. the public answer shows buttons and the call number, but never the till', async () => {
     const res = await publicBuying();
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ checkout: true, inquiry: true, call: true, callNumber: '254722345678' });
+    expect(res.body.data).toEqual({ checkout: true, inquiry: true, call: true, whatsappNumber: '254712345678', callNumber: '254722345678' });
     expect(JSON.stringify(res.body)).not.toContain('5123456');
   });
 
@@ -151,7 +151,7 @@ describe('How customers buy (owner settings)', () => {
 
   // REAL LIFE: when only Call is on, the public answer hides Order now and Ask on WhatsApp.
   test('9. the public answer follows the switches', async () => {
-    expect((await publicBuying()).body.data).toEqual({ checkout: false, inquiry: false, call: true, callNumber: '254722345678' });
+    expect((await publicBuying()).body.data).toEqual({ checkout: false, inquiry: false, call: true, whatsappNumber: null, callNumber: '254722345678' });
   });
 
   // REAL LIFE: a stale page or a hand-made request must not create web orders for a shop that said "ask first".
@@ -175,5 +175,19 @@ describe('How customers buy (owner settings)', () => {
     const set = await request(app).put('/v1/setup/payment').set('Cookie', cookie).send({ method: 'manual', kind: 'till', number: '5123456' });
     expect(set.status).toBe(200);
     expect((await getBuying()).body.data).toMatchObject({ checkout: true, pay: { kind: 'till', number: '5123456' } });
+  });
+  // REAL LIFE: Amina's shop has automatic M-Pesa. She turns Order now on with no till and it stays on (it must not read as WhatsApp only).
+  test('13. a shop with M-Pesa keys can turn Order now on without a till', async () => {
+    const shop = await signupTestShop('BuyingKeys');
+    await asShop(shop.tenantId,
+      `INSERT INTO daraja_configs (tenant_id, env, consumer_key_encrypted, consumer_secret_encrypted, shortcode, passkey_encrypted, callback_url)
+       VALUES ($1, 'sandbox', 'x', 'x', '174379', 'x', 'https://example.com/cb')`, [shop.tenantId]);
+    const res = await putBuying({ checkout: true, inquiry: false, call: false }, shop.cookie);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ checkout: true, pay: null });
+    expect((await getBuying(shop.cookie)).body.data).toMatchObject({ checkout: true, inquiry: false });
+    // a shop WITHOUT keys is still refused
+    const bare = await putBuying({ checkout: true, inquiry: false, call: false });
+    expect(bare.status).toBe(400);
   });
 });
