@@ -93,3 +93,30 @@ test('9. the paid message names the order and the amount; no number means no lin
   assert.match(paidWhatsappHref('254712345678', data), /^https:\/\/wa\.me\/254712345678\?text=/);
   assert.equal(paidWhatsappHref(null, data), '');
 });
+
+// -----------------------------------------------------------------------------
+// (Week 31 Day 4) checkout wording for shops that take payment by hand.
+// -----------------------------------------------------------------------------
+
+// REAL LIFE: a shop with a saved till sends no M-Pesa prompt. The button must not promise one, or the customer waits for a prompt that never comes.
+test('10. a hand-pay shop says Place order; an automatic shop keeps the M-Pesa words', async () => {
+  const { checkoutWords } = await import('../src/lib/shopperBuying.js');
+  const hand = checkoutWords(true, 'KES 1,220.00');
+  assert.equal(hand.button, 'Place order, KES 1,220.00');
+  assert.equal(hand.heading, 'Your details');
+  assert.doesNotMatch(Object.values(hand).join(' '), /M-Pesa/, 'no M-Pesa promise on a hand-pay shop');
+  const auto = checkoutWords(false, 'KES 1,220.00');
+  assert.equal(auto.button, 'Pay KES 1,220.00 with M-Pesa');
+  assert.equal(auto.heading, 'Pay with M-Pesa');
+  assert.equal(auto.busy, 'Sending M-Pesa request…');
+});
+
+// REAL LIFE: an old API, a failed fetch, or a strange answer must never switch a shop to the hand-pay words.
+test('11. only a real true turns on the hand-pay words', async () => {
+  const { checkoutWords } = await import('../src/lib/shopperBuying.js');
+  assert.equal(cleanBuying({ checkout: true, handPay: true }).handPay, true);
+  for (const v of [undefined, 'true', 1, null, {}]) assert.equal(cleanBuying({ checkout: true, handPay: v }).handPay, false);
+  assert.equal(cleanBuying(null).handPay, false);
+  assert.equal(checkoutWords('true', 'KES 1.00').button, 'Pay KES 1.00 with M-Pesa');
+  assert.equal(DEFAULT_BUYING.handPay, false);
+});

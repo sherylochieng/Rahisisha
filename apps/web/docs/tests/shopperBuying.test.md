@@ -150,3 +150,9 @@ read the name as a sentence; tests 1 and 2 matter most (a hiccup must never clos
 
 - **Why This File Exists:** proves the product page draws exactly the open doors, falls back safely, and that the Pay to card shows the right words.
 - **How To Use:** node --test tests/shopperBuying.test.mjs
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+Tests 10 and 11 were added.
+- 10: a hand-pay shop's checkout says "Place order, KES ..." with no M-Pesa promise; an automatic shop keeps the old words. REAL LIFE: otherwise a customer waits for a payment prompt that never comes.
+- 11: only a real `true` switches the wording on. REAL LIFE: an old API or odd answer must never flip a shop to the hand-pay words.
