@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: apps/web/src/app/shop/[slug]/checkout/page.js
+// ALSO RELATED (Week 31 Day 4): apps/web/src/lib/shopperBuying.js : buying.handPay decides the checkout words (added Week 31 Day 4).
 // ═══════════════════════════════════════════════════════════
 //
 // WHY THIS FILE EXISTS
@@ -143,7 +144,7 @@ export default async function CheckoutPage({ params }) {
         {/* THE PAY COUNTER: the cashier component does all the work */}
         <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6">
           {orderingOpen ? (
-            <CheckoutFlow slug={slug} whatsappNumber={buying.inquiry ? buying.whatsappNumber : null} />
+            <CheckoutFlow slug={slug} whatsappNumber={buying.inquiry ? buying.whatsappNumber : null} handPay={buying.handPay} />
           ) : (
             <div className="rounded-2xl border border-gray-200 bg-white p-5">
               <p className="font-display text-lg font-bold text-brand-navy">This shop takes orders by chat or phone</p>
