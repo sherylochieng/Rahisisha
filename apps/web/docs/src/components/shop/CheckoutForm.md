@@ -126,3 +126,7 @@ The one sentence "Delivery is arranged with the shop after you pay." is now `<Ch
 ## Week 31 Day 3 additions (shopper side of How customers buy)
 
 After the pay request, `isManualAnswer(started.data)` tells the page whether this shop wants a hand payment; the third argument of `onStarted` is `{ manual }`. The M-Pesa prompt path is unchanged.
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+New prop `handPay` (default false). Every changeable word on the pay step (heading, phone label, button, busy text) now comes from `checkoutWords(handPay, formatKes(totalCents))` in `shopperBuying.js`. The M-Pesa wording is unchanged when `handPay` is false. The form's behaviour (validation, create order, start payment, Pay to card) is untouched.

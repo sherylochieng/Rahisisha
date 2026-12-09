@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: apps/web/src/components/shop/CheckoutForm.js
+// ALSO RELATED (Week 31 Day 4): apps/web/src/lib/shopperBuying.js : checkoutWords gives the pay step its words (added Week 31 Day 4).
 // ═══════════════════════════════════════════════════════════
 //
 // WHY THIS FILE EXISTS
@@ -103,6 +104,7 @@ import { loadCustomer, saveCustomer, toCheckoutItems, lineKey } from '../../lib/
 import { createOrder, startPayment } from '../../lib/checkoutApi';
 // (Week 31 Day 3, How customers buy) a shop without automatic M-Pesa answers the pay request with a "Pay to" card instead of a phone prompt.
 import { isManualAnswer } from '../../lib/manualPay';
+import { checkoutWords } from '../../lib/shopperBuying';
 // (Batch 4c-5b) lines for the "sold out / only 2 left" answer, and which errors get the shop link
 import { outOfStockLines, needsShopLink } from '../../lib/checkoutErrors';
 
@@ -131,9 +133,12 @@ export function prettyPhone(msisdn) {
   return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`;
 }
 
-export default function CheckoutForm({ slug, onStarted }) {
+// (Week 31 Day 4) handPay: the shop takes payment by hand, so the words say "Place order" instead of promising an M-Pesa prompt. Default false = the old words.
+export default function CheckoutForm({ slug, onStarted, handPay = false }) {
   // The shared basket: the lines, the total and whether it has loaded.
   const { items, ready, totalCents } = useCart();
+  // (Week 31 Day 4) every changeable word of the pay step, from one pure function.
+  const words = checkoutWords(handPay, formatKes(totalCents));
 
   // What the customer typed.
   const [name, setName] = useState('');
@@ -265,7 +270,7 @@ export default function CheckoutForm({ slug, onStarted }) {
 
       {/* ── 2. YOUR DETAILS: only a name and an M-Pesa number ── */}
       <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
-        <h2 className="text-base font-semibold text-brand-navy">Pay with M-Pesa</h2>
+        <h2 className="text-base font-semibold text-brand-navy">{words.heading}</h2>
 
         {/* The name box. */}
         <div>
@@ -293,7 +298,7 @@ export default function CheckoutForm({ slug, onStarted }) {
         {/* The M-Pesa phone box. type="tel" + inputMode open the number pad. */}
         <div>
           <label htmlFor="checkout-phone" className="block text-sm font-medium text-gray-700">
-            M-Pesa phone number
+            {words.phoneLabel}
           </label>
           <input
             id="checkout-phone"
@@ -356,7 +361,7 @@ export default function CheckoutForm({ slug, onStarted }) {
             disabled={busy}
             className="h-14 w-full rounded-lg bg-brand-orange text-base font-bold text-white transition hover:bg-brand-orange-dark active:scale-95 disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {busy ? 'Sending M-Pesa request…' : `Pay ${formatKes(totalCents)} with M-Pesa`}
+            {busy ? words.busy : words.button}
           </button>
         </div>
       </div>
