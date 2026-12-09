@@ -191,7 +191,7 @@ export function payToView(payTo) {
 
 // PIECE 7: summaryCardsView(summary) -> { payTo, waiting, received } three card objects, or null when the answer is unreadable.
 // Real life: waiting { count: 2, totalCents: 472000 } -> value "2 orders", sub "KES 4,720.00", attention true (the orange outline).
-export function summaryCardsView(summary) {
+export function summaryCardsView(summary, view = '') {   // (Week 31 Day 4) view lights the card of the tab being looked at, like the stat tiles on Orders
   const s = summary && typeof summary === 'object' ? summary : null;
   if (!s || !s.payTo || !s.waiting || !s.received) return null;
   const count = Number.isInteger(s.waiting.count) ? s.waiting.count : 0;
@@ -206,6 +206,7 @@ export function summaryCardsView(summary) {
       sub: count > 0 ? formatKes(waitingCents) : 'Nothing to confirm',
       href: paymentsHref({ view: 'waiting' }),
       attention: count > 0,
+      active: view === 'waiting',
     },
     received: {
       title: 'Received this week',
@@ -213,6 +214,7 @@ export function summaryCardsView(summary) {
       sub: `${orders} paid ${orders === 1 ? 'order' : 'orders'}`,
       href: paymentsHref({ view: 'orders', explicit: true }),
       attention: false,
+      active: view === 'orders',
     },
     count,
   };
@@ -239,3 +241,18 @@ export function waitingRowView(row) {
 export function waitingPath() {
   return `/orders?view=waiting&sort=oldest&limit=${PAYMENTS_PAGE_SIZE}`;
 }
+
+// PIECE 10 (Week 31 Day 4): keepConfirmedRows(rows, done) -> the rows to draw, as [{ row, saved }].
+// Why: after Mark as paid the page refreshes and the API no longer sends that order, so the row (and its Send receipt link) would disappear before the owner can tap it.
+// How: every row from the API is drawn (saved = null unless already confirmed). Confirmed rows the API no longer sends are put back, in the order they were confirmed, after the rows still waiting.
+// Real life: 3 orders wait, Amina confirms one, the API now sends 2, and this returns 3 with the confirmed one still showing Paid and its receipt link.
+export function keepConfirmedRows(rows, done) {
+  const list = Array.isArray(rows) ? rows : [];
+  const kept = Array.isArray(done) ? done : [];
+  const byId = new Map(kept.map((d) => [d.id, d.saved]));
+  const out = list.map((row) => ({ row, saved: byId.has(row.id) ? byId.get(row.id) : null }));
+  const present = new Set(list.map((r) => r.id));
+  for (const d of kept) if (!present.has(d.id)) out.push({ row: d.row, saved: d.saved });
+  return out;
+}
+

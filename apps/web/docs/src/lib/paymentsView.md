@@ -215,3 +215,11 @@ Symptom: the API answers 400 on a chip. Cause: a method word here differs from p
 ## Week 31 Day 4 update
 
 New pieces: waiting tab first, visibleTabs, parsePaymentsSearch fallback, paymentsHref explicit, payToView, summaryCardsView, waitingRowView, waitingPath. All pure and tested in paymentsSummaryView.test.mjs.
+
+## Week 31 Day 4 fix: receipt link disappearing
+
+New PIECE 10: keepConfirmedRows(rows, done) returns [{ row, saved }]: every row from the API (saved null unless confirmed) plus confirmed rows the API no longer sends, appended in the order they were confirmed. Used by WaitingList so a receipt link survives router.refresh(). Tested in paymentsSummaryView.test.mjs (test 10).
+
+## Week 31 Day 4 update: shared pills and one header
+
+summaryCardsView(summary, view) now takes the current view and sets active on the matching card.
