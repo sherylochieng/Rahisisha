@@ -71,7 +71,7 @@
 //   No receipt button after confirming -> the customer has no valid phone on the order.
 //
 // EXPLAINED PIECE BY PIECE
-//   Row: one order. It shows the name, order number, amount and the "customer says they paid" hint, and the compact Mark as paid. When the API says yes, it switches to a green Paid line with the receipt link and refreshes the page data.
+//   Row: one order (it only draws; the list holds the paid state). It shows the name, order number, amount and the "customer says they paid" hint, and the compact Mark as paid. When the API says yes, it switches to a green Paid line with the receipt link and refreshes the page data.
 //   WaitingList: the empty state or the list of rows.
 // =============================================================================
 
@@ -79,20 +79,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import EmptyState from '../../shared/EmptyState';
 import MarkPaidBox from '../orders/MarkPaidBox';
-import { waitingRowView } from '../../../lib/paymentsView';
+import { waitingRowView, keepConfirmedRows } from '../../../lib/paymentsView';
 import { receiptHref } from '../../../lib/paymentReceipt';
 
-// Row: one waiting order. `paid` is null until the owner confirms, then holds what was saved ({} or { code }).
-function Row({ row, shopName }) {
-  const router = useRouter();
+// Row: one waiting order. It only draws. `paid` is null until the owner confirms, then holds what was saved ({} or { code }).
+// (Week 31 Day 4 fix) The paid state lives in the LIST, not here, because router.refresh() removes a confirmed order from the rows the page sends. If the state lived here, the row would vanish before the owner could tap Send receipt.
+function Row({ row, shopName, paid, onPaid }) {
   const v = waitingRowView(row);
-  const [paid, setPaid] = useState(null);
-
-  // Real life: after a confirmation the row becomes green with a receipt link, and the cards above are refreshed in the background.
-  function handlePaid(saved) {
-    setPaid(saved || {});
-    router.refresh();
-  }
 
   const href = paid
     ? receiptHref({ customerName: v.name, customerPhone: v.phone, orderRef: v.ref, amountCents: Number(row.total_cents), code: paid.code || '', paidAt: new Date().toISOString() }, shopName)
@@ -119,19 +112,33 @@ function Row({ row, shopName }) {
           )}
         </div>
       ) : (
-        <MarkPaidBox compact orderId={v.id} saidPaid={v.saidPaid} onPaid={handlePaid} />
+        <MarkPaidBox compact orderId={v.id} saidPaid={v.saidPaid} onPaid={onPaid} />
       )}
     </li>
   );
 }
 
+// WaitingList: remembers every order confirmed during this visit ({ id, row, at, saved }) so its Paid line and receipt link stay on screen after the page data refreshes.
+// Real life: Amina confirms three orders, the cards above update at once, and she can still tap Send receipt on each until she leaves the page.
 export default function WaitingList({ rows, shopName }) {
-  if (!rows || rows.length === 0) {
+  const router = useRouter();
+  const [done, setDone] = useState([]);
+
+  // Called by a Row after the API said yes. `at` is its place in the list, so a kept row does not jump to the bottom.
+  function confirmed(row, saved) {
+    setDone((d) => (d.some((x) => x.id === row.id) ? d : [...d, { id: row.id, row, saved: saved || {} }]));
+    router.refresh();
+  }
+
+  const shown = keepConfirmedRows(rows, done);
+  if (shown.length === 0) {
     return <EmptyState title="Nothing waiting for you." message="Orders that customers have been shown your payment details for will appear here until you confirm them." />;
   }
   return (
     <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white">
-      {rows.map((r) => <Row key={r.id} row={r} shopName={shopName} />)}
+      {shown.map((item) => (
+        <Row key={item.row.id} row={item.row} shopName={shopName} paid={item.saved} onPaid={(saved) => confirmed(item.row, saved)} />
+      ))}
     </ul>
   );
 }

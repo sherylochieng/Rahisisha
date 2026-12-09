@@ -178,3 +178,7 @@ A row stays after Mark as paid -> the API refused (the red message under the box
 - **Why This File Exists:**   Money confirmation belongs on the money page. The owner sees every order waiting for payment in one list, checks their M-Pesa, and confirms each one with one tap.
 - **What It Solves:**   Real life: Amina sees "ORD-AB12CD34, Amina, KES 1,220.00, customer says they paid", checks her M-Pesa SMS, types the code and taps Mark as paid. The row turns green   with Send receipt on WhatsApp. She taps it, WhatsApp opens to the customer, she presses send.
 - **How To Use:**   1. Load rows with serverGetPage(waitingPath()). 2. <WaitingList rows={res.data} shopName={shop.name} />.
+
+## Week 31 Day 4 fix: receipt link disappearing
+
+Fix: the Paid line and Send receipt link vanished after Mark as paid, because router.refresh() makes the API stop sending that order and the row was unmounted with its state. The paid state now lives in WaitingList (a `done` list) and keepConfirmedRows puts confirmed orders back for the rest of the visit. Row only draws now. If the link disappears again, check that no useState sits inside Row and that keepConfirmedRows(rows, done) is still called.
