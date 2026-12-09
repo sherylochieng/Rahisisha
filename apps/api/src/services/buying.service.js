@@ -132,7 +132,7 @@ export async function saveBuying(db, tenantId, value) {
        buy_checkout = EXCLUDED.buy_checkout, buy_inquiry = EXCLUDED.buy_inquiry, buy_call = EXCLUDED.buy_call,
        pay_method = EXCLUDED.pay_method, pay_kind = EXCLUDED.pay_kind,
        pay_number = EXCLUDED.pay_number, pay_account = EXCLUDED.pay_account, updated_at = NOW()`,
-    [tenantId, value.checkout, value.inquiry, value.call, value.checkout ? 'manual' : 'whatsapp',
+    [tenantId, value.checkout, value.inquiry, value.call, value.checkout ? (pay ? 'manual' : null) : 'whatsapp',
       pay ? pay.kind : null, pay ? pay.number : null, pay ? pay.account : null],
   );
   return { ok: true, data: await readBuying(db) };
@@ -147,7 +147,8 @@ export async function readPublicBuying(db) {
   // An inquiry switch is shown only if there is a chat number to open; same for the call switch.
   const inquiry = eff.inquiry && Boolean(r.whatsapp_number);
   const call = eff.call && Boolean(r.call_number);
-  return { checkout: eff.checkout, inquiry, call, callNumber: call ? r.call_number : null };
+  // (Week 31 Day 3, shopper side) the Ask on WhatsApp button needs the chat number to open wa.me. Turning the switch on is the owner's yes to showing it, the same as the call number; it is sent ONLY while the switch is on.
+  return { checkout: eff.checkout, inquiry, call, whatsappNumber: inquiry ? r.whatsapp_number : null, callNumber: call ? r.call_number : null };
 }
 
 // PIECE 5: isCheckoutOn(db) -> true when this shop shows Order now.
@@ -162,5 +163,13 @@ export async function isCheckoutOn(db) {
 // Real life: does this shop have a card machine, or only a till number on a sign? Decides the pay step: prompt on the phone, or the Pay to card.
 export async function hasMpesaKeys(db) {
   const { rows } = await db.query('SELECT 1 FROM daraja_configs LIMIT 1');
+  return rows.length > 0;
+}
+
+// PIECE 7 (Week 31 Day 3): hasManualPay(db) -> true when the owner SAVED a till, paybill or number on How customers buy.
+// Real life: Amina typed her till on purpose. Even if the shop also has M-Pesa keys (a demo or an old setup), her explicit choice wins,
+// so customers see the Pay to card she set up instead of an M-Pesa prompt she did not ask for.
+export async function hasManualPay(db) {
+  const { rows } = await db.query("SELECT 1 FROM brand_profiles WHERE pay_method = 'manual' AND pay_number IS NOT NULL LIMIT 1");
   return rows.length > 0;
 }

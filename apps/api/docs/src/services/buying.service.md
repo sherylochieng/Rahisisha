@@ -188,3 +188,11 @@ export async function hasMpesaKeys(db) {
 - **Danger:** 1. saveBuying must refuse "Ask on WhatsApp" when the shop has no WhatsApp number and "Call shop" when it has no call number; otherwise a button opens a chat or a call to nobody. 2. readPublicBuying is PUBLIC. It must never return the till, paybill or pay number: those appear only after an order exists (manualPayment.service.js). It returns the call number only when the owner turned Call shop on. 3. Never open a database connection that is not locked to one shop (req.db is).
 - **Rules:** 1. checkout true saves pay_method 'manual' with the pay details; checkout false saves pay_method 'whatsapp' with no details (the old setup checklist meaning, so the checklist step still ticks). 2. inquiry true needs a WhatsApp number on the profile; call true needs a call number. 3. The public read returns booleans, plus callNumber only when call is on.
 - **If something goes wrong:** Symptom: 400 "Add a WhatsApp number first". Cause: inquiry on, profile has no WhatsApp number. Fix: save the number in Shop profile first. Symptom: a shopper sees Order now but gets "not set up". Cause: an old shop with checkout default ON and no pay details. Fix: the owner opens How customers buy and saves a till. Symptom: 500 "column buy_checkout does not exist". Cause: migration 045 not run. Fix: run it.
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+`readPublicBuying` returns `whatsappNumber` only when the inquiry switch is on (the owner's yes, same idea as the call number). `saveBuying` stores `pay_method` NULL (not 'whatsapp') when Order now is on with no till, so the shop is not read as WhatsApp-only.
+
+## Week 31 Day 3 follow-up (the saved till wins over M-Pesa keys)
+
+New `hasManualPay(db)`: true when the owner saved a till, paybill or number (pay_method 'manual' with a number). Used by the checkout pay step so her explicit choice wins over M-Pesa keys.
