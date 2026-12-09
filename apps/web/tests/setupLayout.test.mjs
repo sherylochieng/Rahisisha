@@ -77,9 +77,12 @@ test('5. the share card reports a share through one wrapper, and the card works 
 // REAL LIFE: nobody may pick a payment method that does not work yet.
 test('6. automatic M-Pesa is disabled and the form has labelled boxes', () => {
   assert.match(form, /disabled=\{c\.disabled\}/);
-  assert.match(form, /htmlFor="pay-number"/);
-  assert.match(form, /htmlFor="pay-kind"/);
-  assert.match(form, /aria-describedby=\{f\.problems\.number/);
+  // (Week 31 Day 3) the three boxes moved into one shared component; the form must use it, and the component holds the labels.
+  assert.match(form, /<PayDetailsFields idPrefix="pay"/);
+  const fields = code('src/components/owner/PayDetailsFields.js');
+  assert.match(fields, /htmlFor=\{`\$\{idPrefix\}-number`\}/);
+  assert.match(fields, /htmlFor=\{`\$\{idPrefix\}-kind`\}/);
+  assert.match(fields, /aria-describedby=\{problems\.number/);
   assert.match(form, /role="progressbar"|What your customer will see/);
 });
 

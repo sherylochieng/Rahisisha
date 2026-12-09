@@ -36,3 +36,7 @@ Save does nothing: a red message is showing. Preview shows "(your number)": the 
 
 ## IF YOU ONLY READ THIS PART
 Pick, type, check the preview, Save.
+
+## Week 31 Day 3 additions
+
+The till / paybill / number boxes were moved, unchanged in behaviour, into the shared `PayDetailsFields.js` (idPrefix "pay" keeps the same ids), so How customers buy can reuse them (DRY). One test in tests/setupLayout.test.mjs (test 6) now checks the shared component for the labels.

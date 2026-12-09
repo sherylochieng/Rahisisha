@@ -7,6 +7,7 @@
  *  - apps/web/docs/src/components/owner/PaymentChoiceForm.md : the guide for this file.
  *  - apps/web/src/hooks/useSavePayment.js : the state and the save.
  *  - apps/web/src/lib/setupView.js : PAY_CHOICES, KIND_CHOICES, payPreview, AUTO_NOTE (all the words).
+ *  - apps/web/src/components/owner/PayDetailsFields.js : the three boxes, shared with How customers buy (Week 31 Day 3).
  *  - apps/web/src/app/(authed)/setup/payment/page.js : the page that loads the saved choice and the shop name.
  *  - apps/web/src/components/shared/FormError.js, SubmitButton.js, SectionCard.js : the shared pieces.
  *  - apps/web/tests/setupLayout.test.mjs : checks the labels, the disabled option and the preview.
@@ -25,15 +26,14 @@
  */
 
 import { useSavePayment } from '../../hooks/useSavePayment';
-import { PAY_CHOICES, KIND_CHOICES, AUTO_NOTE, payPreview } from '../../lib/setupView';
-import { THEME } from '../../lib/theme';
+import { PAY_CHOICES, AUTO_NOTE, payPreview } from '../../lib/setupView';
 import SectionCard from '../shared/SectionCard';
 import FormError from '../shared/FormError';
+import PayDetailsFields from './PayDetailsFields';
 
 export default function PaymentChoiceForm({ initialPayment, shopName }) {
   const f = useSavePayment(initialPayment);
   const preview = payPreview(f.draft, shopName);
-  const kind = KIND_CHOICES.find((k) => k.id === f.draft.kind) ?? KIND_CHOICES[0];
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
@@ -71,49 +71,8 @@ export default function PaymentChoiceForm({ initialPayment, shopName }) {
           {/* Boxes for the till / paybill / number choice. */}
           {f.draft.choice === 'manual' && (
             <div className="mt-4 space-y-3">
-              <div>
-                <label htmlFor="pay-kind" className={THEME.fieldLabel}>What will customers pay to?</label>
-                <select
-                  id="pay-kind"
-                  value={f.draft.kind}
-                  onChange={(e) => f.setField('kind', e.target.value)}
-                  className={`mt-1 w-full ${THEME.field}`}
-                >
-                  {KIND_CHOICES.map((k) => <option key={k.id} value={k.id}>{k.title}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="pay-number" className={THEME.fieldLabel}>{kind.label}</label>
-                <input
-                  id="pay-number"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder={kind.placeholder}
-                  value={f.draft.number}
-                  onChange={(e) => f.setField('number', e.target.value)}
-                  aria-invalid={f.problems.number ? 'true' : 'false'}
-                  aria-describedby={f.problems.number ? 'pay-number-error' : undefined}
-                  className={`mt-1 w-full ${THEME.field}`}
-                />
-                <FormError id="pay-number-error" message={f.problems.number} className="mt-2" />
-              </div>
-              {f.draft.kind === 'paybill' && (
-                <div>
-                  <label htmlFor="pay-account" className={THEME.fieldLabel}>Account name customers should type</label>
-                  <input
-                    id="pay-account"
-                    autoComplete="off"
-                    maxLength={30}
-                    placeholder="Your shop name"
-                    value={f.draft.account}
-                    onChange={(e) => f.setField('account', e.target.value)}
-                    aria-invalid={f.problems.account ? 'true' : 'false'}
-                    aria-describedby={f.problems.account ? 'pay-account-error' : undefined}
-                    className={`mt-1 w-full ${THEME.field}`}
-                  />
-                  <FormError id="pay-account-error" message={f.problems.account} className="mt-2" />
-                </div>
-              )}
+              {/* (Week 31 Day 3) the three boxes now come from one shared component, also used by How customers buy. */}
+              <PayDetailsFields idPrefix="pay" draft={f.draft} problems={f.problems} onChange={f.setField} />
               <p className="text-xs text-gray-500">Check the name on your M-Pesa matches your shop, so customers trust the number.</p>
             </div>
           )}
