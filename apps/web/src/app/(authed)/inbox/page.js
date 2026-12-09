@@ -90,6 +90,25 @@
 // PIECE 8: STEP 4, the links  =  "TURN THE PAGE"
 //   Older messages (when more exist) and Back to newest (when deep in). Plain
 //   links, so the Back button and no-JavaScript both work.
+//
+// WHY IT IS USED
+//   The list of customer WhatsApp/USSD messages, now called Customer messages. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// DECISIONS
+//   Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+//
+// REUSE IN FUTURE PROJECTS
+//   A salon booking app or a school fee tracker can copy this shape: keep the rule in one shared helper, keep this file thin, and rename the shop words. First test to run: the matching test file.
+//
+// WHEN SOMETHING GOES WRONG
+//   Symptom: the screen or number looks wrong. Cause: usually the data this file reads or a shared helper it calls. Look at RELATED FILES, run the matching test, fix the shared helper, not a copy.
+//
+// HOW TO USE
+//   Import or route it as shown in WHERE USED; pass what the code expects and use what it returns. Worked example: open the owner page in the browser and check it matches the tests.
+//
+// RELATED FILES
+//   apps/web/docs/src/app/inbox.page.md  its guide
+//   apps/web/src/components/owner/Sidebar.js  the menu link to this page
 // =============================================================================
 
 import Link from 'next/link';
@@ -139,7 +158,7 @@ export default async function InboxPage({ searchParams }) {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-2xl font-bold text-brand-navy">Inbox</h1>
+      <h1 className="font-display text-2xl font-bold text-brand-navy">Customer messages</h1>
 
       {/* STEP 3a: nothing yet. The shared empty box, with the assignment's words */}
       {messages.length === 0 ? (

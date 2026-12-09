@@ -75,3 +75,7 @@ Fetches the page as the logged-in visitor and returns the list AND `nextCursor`.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`). Last updated 17 November 2026.*
+
+## Week 31 Day 4 update
+
+Heading renamed Inbox to Customer messages (it lists WhatsApp and USSD messages from customers). Nothing else changed.
