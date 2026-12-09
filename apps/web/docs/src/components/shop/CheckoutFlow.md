@@ -125,3 +125,7 @@ onChangeDetails     = "use another number": tear the slip up, start a fresh one.
 ## ADDED (Week 30 Day 4, item names on the card)
 
 When the payment starts, `handleStarted` now also writes `itemsText: itemsLabel(items)` on the waiting order (for example `ankara top × 1`), so the My orders card can say what was bought. If anything fails the payment is unaffected. See [myOrderInfo.md](../../lib/myOrderInfo.md).
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+New view mode `manual` shows `ManualPayView` (the Pay to card). The order record in sessionStorage gains `manual`, so a reload shows the card again. When the shop confirms (or the order is no longer payable by hand) the flow hands over to the normal `PaymentStatus` receipt screen. New prop `whatsappNumber` (only when the shop's Ask on WhatsApp switch is on).

@@ -102,6 +102,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCart } from './CartProvider';
 import CheckoutForm from './CheckoutForm';
 import PaymentStatus from './PaymentStatus';
+// (Week 31 Day 3, How customers buy) the Pay to card for shops paid by hand.
+import ManualPayView from './ManualPayView';
 import { cartCount, cartTotalCents } from '../../lib/cart';
 // (Week 30 Day 3, My orders) basketKeyOf is the one shared way to describe a basket; recordWaitingOrder keeps the order findable.
 import { announceWaitingChanged, basketKeyOf, recordWaitingOrder } from '../../lib/myOrders';
@@ -133,6 +135,8 @@ function readOrder(slug) {
       phoneDisplay: typeof parsed.phoneDisplay === 'string' ? parsed.phoneDisplay : null,
       done: parsed.done === true,
       basketKey: typeof parsed.basketKey === 'string' ? parsed.basketKey : '',
+      // (Week 31 Day 3) true while the customer is paying a till / paybill / number by hand; a reload then shows the card again.
+      manual: parsed.manual === true,
     };
   } catch {
     return null;
@@ -157,7 +161,8 @@ function forgetOrder(slug) {
   }
 }
 
-export default function CheckoutFlow({ slug }) {
+// (Week 31 Day 3) whatsappNumber: the shop's chat number, only when its Ask on WhatsApp switch is on; used for the optional "send my M-Pesa message" button.
+export default function CheckoutFlow({ slug, whatsappNumber = null }) {
   // The basket: we need to know when it has loaded and whether it is empty.
   const { ready, items } = useCart();
 
@@ -201,7 +206,7 @@ export default function CheckoutFlow({ slug }) {
     }
 
     // Otherwise resume where the customer was (waiting, failed or paid receipt).
-    setView({ mode: 'paying', orderId: saved.orderId, phoneDisplay: saved.phoneDisplay });
+    setView({ mode: saved.manual ? 'manual' : 'paying', orderId: saved.orderId, phoneDisplay: saved.phoneDisplay });
   }, [ready, items, slug]);
 
   // ── MARK AS DONE WHEN PAID ──
@@ -220,8 +225,9 @@ export default function CheckoutFlow({ slug }) {
 
   // The form says "the M-Pesa request is on its way": remember the order and
   // show the payment screen.
-  function handleStarted(orderId, phoneDisplay) {
-    writeOrder(slug, { orderId, phoneDisplay, done: false, basketKey: basketKey(items) });
+  function handleStarted(orderId, phoneDisplay, extra = {}) {
+    const manual = extra.manual === true;
+    writeOrder(slug, { orderId, phoneDisplay, done: false, basketKey: basketKey(items), manual });
     // (Week 30 Day 3, My orders) Also write the order in the shopper's own "waiting orders" list on this phone, so it can be found
     // on the My orders page even if this tab is closed. A convenience only: the server decides what was paid. Storage blocked = skipped.
     try {
@@ -239,8 +245,19 @@ export default function CheckoutFlow({ slug }) {
     } catch {
       // Storage blocked: payment is unaffected.
     }
-    setView({ mode: 'paying', orderId, phoneDisplay });
+    setView({ mode: manual ? 'manual' : 'paying', orderId, phoneDisplay });
   }
+
+  // (Week 31 Day 3) the shop confirmed (or the order is no longer payable by hand): hand over to the normal receipt screen, which asks the server for the truth.
+  const handleManualDone = useCallback(() => {
+    setView((v) => {
+      if (v && v.mode === 'manual') {
+        writeOrder(slug, { orderId: v.orderId, phoneDisplay: v.phoneDisplay, done: false, basketKey: basketKey(items), manual: false });
+        return { mode: 'paying', orderId: v.orderId, phoneDisplay: v.phoneDisplay };
+      }
+      return v;
+    });
+  }, [slug, items]);
 
   // "Use a different number" or a stale order: forget it and show the form.
   // useCallback keeps the function the same between draws (PaymentStatus is
@@ -263,6 +280,18 @@ export default function CheckoutFlow({ slug }) {
   }
 
   // The payment screen: waiting, paid or failed.
+  if (view.mode === 'manual') {
+    return (
+      <ManualPayView
+        slug={slug}
+        orderId={view.orderId}
+        whatsappNumber={whatsappNumber}
+        onPaid={handleManualDone}
+        onNotPayable={handleManualDone}
+      />
+    );
+  }
+
   if (view.mode === 'paying') {
     return (
       <PaymentStatus
