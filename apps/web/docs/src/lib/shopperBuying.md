@@ -174,3 +174,11 @@ Symptom: no buttons on a shop that has Call shop on. Cause: the call number in t
 - **Why This File Exists:**   Each shop now chooses its buttons: Order now, Ask on WhatsApp, Call shop. The product page must draw exactly the doors that are open. These decisions are pure logic, so they live here, away from React, and can be tested in milliseconds.
 - **What It Solves:**   Real life: a shopper opens a Mama Mboga product. The shop has only Call shop on. canOrder is false, so the basket buttons are hidden and one outline button "Call shop 0722 345 678" is drawn.
 - **How To Use:**   const buying = cleanBuying(answerOrNull);   if (canOrder(buying)) { /* draw basket buttons */ }   const buttons = contactButtons(buying, { shopName, productName, url });
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+**What changed:** `DEFAULT_BUYING` and `cleanBuying` carry a new field `handPay` (true only when the API says exactly `true`), and a new PIECE 5 `checkoutWords(handPay, totalText)` returns the checkout form's heading, phone label, button and busy text.
+
+Real life: a shop with a saved till gets "Place order, KES 1,220.00"; a shop with automatic M-Pesa keys and no saved till keeps "Pay KES 1,220.00 with M-Pesa". Anything unclear (old API, failed fetch) keeps the old words, so nothing can switch to hand-pay wording by accident.
+
+**When something goes wrong:** hand-pay shop still says "Pay with M-Pesa" -> the API answer lacks `handPay` (old API still deployed) or the checkout page does not pass `buying.handPay`.

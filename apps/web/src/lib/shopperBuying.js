@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/web/src/lib/shopperBuying.js   (Week 31 Day 3, How customers buy: what the SHOPPER sees)
+// ALSO RELATED (Week 31 Day 4): apps/web/src/components/shop/CheckoutForm.js : uses checkoutWords; apps/web/tests/shopperBuying.test.mjs tests it (added Week 31 Day 4).
 // =============================================================================
 //
 // RELATED FILES
@@ -73,14 +74,15 @@
 //   Symptom: Order now shows although the owner turned it off. Cause: the API answer failed and the default applied, or the page is cached. Fix: check GET /v1/storefront/:slug/buying.
 //
 // EXPLAINED PIECE BY PIECE
-//   PIECE 1 DEFAULT_BUYING and cleanBuying   PIECE 2 canOrder   PIECE 3 inquiryMessage   PIECE 4 contactButtons
+//   PIECE 1 DEFAULT_BUYING and cleanBuying   PIECE 2 canOrder   PIECE 3 inquiryMessage   PIECE 4 contactButtons   PIECE 5 checkoutWords (Week 31 Day 4)
 // =============================================================================
 
 import { whatsappHref, telHref, prettyNumber } from './shopContacts.js';
 
 // PIECE 1: the safe default (the old behaviour) and cleanBuying(answer) -> a trusted object.
 // Real life: if the shop window sign cannot be read, treat the shop as the normal shop it was yesterday.
-export const DEFAULT_BUYING = Object.freeze({ checkout: true, inquiry: false, call: false, whatsappNumber: null, callNumber: null });
+// (Week 31 Day 4) handPay: true when the shop takes payment by hand (Pay to card). The safe default is false = the old M-Pesa wording.
+export const DEFAULT_BUYING = Object.freeze({ checkout: true, inquiry: false, call: false, whatsappNumber: null, callNumber: null, handPay: false });
 
 export function cleanBuying(answer) {
   if (!answer || typeof answer !== 'object' || typeof answer.checkout !== 'boolean') return { ...DEFAULT_BUYING };
@@ -90,7 +92,21 @@ export function cleanBuying(answer) {
     call: answer.call === true,
     whatsappNumber: typeof answer.whatsappNumber === 'string' ? answer.whatsappNumber : null,
     callNumber: typeof answer.callNumber === 'string' ? answer.callNumber : null,
+    // (Week 31 Day 4) only a real true counts; anything else keeps the old M-Pesa wording.
+    handPay: answer.handPay === true,
   };
+}
+
+// PIECE 5 (Week 31 Day 4): checkoutWords(handPay) -> the words on the checkout form.
+// Real life: a shop that takes payment by hand must not say "Pay with M-Pesa" and "Sending M-Pesa request", because no prompt is sent: the customer is shown where to pay on the next screen.
+// handPay true  -> heading "Your details", phone label "Phone number", button "Place order, KES 1,220.00".
+// handPay false (automatic M-Pesa, or unknown) -> exactly the old words, so nothing changes for those shops.
+// totalText is the already formatted amount (formatKes), so this file stays free of money formatting.
+export function checkoutWords(handPay, totalText) {
+  if (handPay === true) {
+    return { heading: 'Your details', phoneLabel: 'Phone number', button: `Place order, ${totalText}`, busy: 'Placing your order…' };
+  }
+  return { heading: 'Pay with M-Pesa', phoneLabel: 'M-Pesa phone number', button: `Pay ${totalText} with M-Pesa`, busy: 'Sending M-Pesa request…' };
 }
 
 // PIECE 2: canOrder(buying) -> true when the basket and Order now buttons should show.
