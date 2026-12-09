@@ -58,7 +58,7 @@ export function useSaveBuying(buying) {
     if (Object.keys(quick).length > 0) { setProblems(quick); return; }
     startSubmit();
     try {
-      await request(BUYING_API_PATH, { method: 'PUT', body: JSON.stringify(buyingBody(draft)) });
+      await request(BUYING_API_PATH, { method: 'PUT', body: JSON.stringify(buyingBody(draft, buying)) });
       setSaved(true);
       resetSubmit();
       router.refresh();

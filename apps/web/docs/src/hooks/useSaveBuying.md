@@ -123,3 +123,7 @@ buying = the saved answer from GET /v1/buying (switches, pay, hasWhatsapp, hasCa
 - **Why This File Exists:** the form has three switches, a pay box, quick checks, a save and a "Saved" note. Keeping that state here leaves the form as pure drawing.
 - **What It Solves:** Mama Mboga flips on Call shop, flips off Order now, taps Save -> checked, sent, "Saved" shown, page re-reads.
 - **How To Use:** const f = useSaveBuying(buying); f.draft, f.problems, f.toggle('call'), f.setField('number','5123456'), f.submit(event), f.preview
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+`buyingBody(draft, buying)` now receives the saved answer so it can skip empty pay details for shops with automatic M-Pesa.
