@@ -185,3 +185,13 @@ Save does nothing -> a red message is showing. Switch will not stay on -> the pa
 ## Week 31 Day 3 additions (shopper side of How customers buy)
 
 One added sentence under the pay boxes: if automatic M-Pesa is connected the boxes may stay empty.
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+**What changed in the code:** three additions in `BuyingForm.js` and one adjusted line.
+- `const auto = useDisclosure(false);` remembers whether the Automatic M-Pesa panel is open. Real life: the owner taps the button, the panel opens; taps "Use a till for now", it closes.
+- Under the pay boxes (only while Order now is on) the form shows either the button `Automatic M-Pesa (premium)` or `<AutoMpesaPanel>`. The panel is information only: it collects and saves nothing.
+- The old line that showed `Saved. Your product pages now show these buttons.` is now `<NextStepBanner show={f.saved} savedText="Saved. Your product pages now show these buttons." next={nextStep} />`. The same words still appear, plus one button to the next open setup step. This is the only line adjusted (the words are kept; the paragraph became the banner).
+- A new prop `nextStep` (default null) arrives from the page. When it is null the banner shows only the saved line.
+
+**When something goes wrong:** banner shows the saved words but no button -> the setup answer failed or the only open step is this one (by design). Panel button missing -> Order now is off (the pay boxes, and so the button, only show while it is on).

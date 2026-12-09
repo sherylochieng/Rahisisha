@@ -2,6 +2,7 @@
 
 /**
  * FILE: apps/web/src/components/owner/BuyingForm.js   (Week 31 Day 3, How customers buy: the three switches, the pay box and the shopper preview)
+ * ALSO RELATED (Week 31 Day 4): apps/web/src/components/owner/NextStepBanner.js, AutoMpesaPanel.js, apps/web/src/hooks/useDisclosure.js, apps/web/src/lib/setupGuide.js : the banner, the Automatic M-Pesa panel, the open/closed hook and the words (added Week 31 Day 4).
  *
  * RELATED FILES:
  *  - apps/web/docs/src/components/owner/BuyingForm.md : the guide for this file.
@@ -31,9 +32,16 @@ import { payPreview } from '../../lib/setupView';
 import SectionCard from '../shared/SectionCard';
 import FormError from '../shared/FormError';
 import PayDetailsFields from './PayDetailsFields';
+// (Week 31 Day 4) next-step banner after a save, and the information-only Automatic M-Pesa panel (opened with the shared useDisclosure hook).
+import NextStepBanner from './NextStepBanner';
+import AutoMpesaPanel from './AutoMpesaPanel';
+import { useDisclosure } from '../../hooks/useDisclosure';
+import { AUTO_MPESA } from '../../lib/setupGuide';
 
-export default function BuyingForm({ buying, shopName }) {
+export default function BuyingForm({ buying, shopName, nextStep = null }) {
   const f = useSaveBuying(buying);
+  // (Week 31 Day 4) open or closed state of the Automatic M-Pesa help panel.
+  const auto = useDisclosure(false);
   const pay = payPreview({ choice: 'manual', kind: f.draft.kind, number: f.draft.number, account: f.draft.account }, shopName);
 
   return (
@@ -73,11 +81,20 @@ export default function BuyingForm({ buying, shopName }) {
             <div className="mt-4 space-y-3">
               <PayDetailsFields idPrefix="buy" draft={f.draft} problems={f.problems} onChange={f.setField} />
               <p className="text-xs text-gray-500">You mark an order as paid yourself once you see the money. (If automatic M-Pesa is connected for your shop, you can leave these boxes empty.) Check the name on your M-Pesa matches your shop.</p>
+              {/* (Week 31 Day 4) Want payments marked for you? This only SHOWS what is needed and how to reach Rahisisha; nothing is saved. */}
+              {auto.open ? (
+                <AutoMpesaPanel shopName={shopName} onClose={auto.hide} />
+              ) : (
+                <button type="button" onClick={auto.show} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-brand-navy hover:bg-gray-50">
+                  {AUTO_MPESA.openLabel}
+                </button>
+              )}
             </div>
           )}
 
           <FormError message={f.error} className="mt-3" />
-          {f.saved && <p role="status" className="mt-3 text-sm font-semibold text-green-700">Saved. Your product pages now show these buttons.</p>}
+          {/* (Week 31 Day 4) after a good save: what was saved, and the one next step (nextStep comes from the freshly refreshed setup answer). */}
+          <NextStepBanner show={f.saved} savedText="Saved. Your product pages now show these buttons." next={nextStep} />
 
           <button
             type="submit"
