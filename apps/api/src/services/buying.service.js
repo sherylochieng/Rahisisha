@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/api/src/services/buying.service.js   (Week 31 Day 3, how customers buy)
+// ALSO RELATED (Week 31 Day 4): apps/web/src/lib/shopperBuying.js : checkoutWords reads the handPay flag readPublicBuying now returns (added Week 31 Day 4).
 // =============================================================================
 //
 // RELATED FILES
@@ -148,7 +149,9 @@ export async function readPublicBuying(db) {
   const inquiry = eff.inquiry && Boolean(r.whatsapp_number);
   const call = eff.call && Boolean(r.call_number);
   // (Week 31 Day 3, shopper side) the Ask on WhatsApp button needs the chat number to open wa.me. Turning the switch on is the owner's yes to showing it, the same as the call number; it is sent ONLY while the switch is on.
-  return { checkout: eff.checkout, inquiry, call, whatsappNumber: inquiry ? r.whatsapp_number : null, callNumber: call ? r.call_number : null };
+  // (Week 31 Day 4) handPay: true when this shop takes payment BY HAND (Pay to card, the owner marks it paid): the owner saved a till/paybill/number, or the shop has no automatic M-Pesa keys. It is the SAME rule payCheckoutOrder uses, so the checkout words never promise an M-Pesa prompt the shop will not send. It is only a yes/no: the till itself is never sent.
+  const handPay = (await hasManualPay(db)) || !(await hasMpesaKeys(db));
+  return { checkout: eff.checkout, inquiry, call, whatsappNumber: inquiry ? r.whatsapp_number : null, callNumber: call ? r.call_number : null, handPay };
 }
 
 // PIECE 5: isCheckoutOn(db) -> true when this shop shows Order now.

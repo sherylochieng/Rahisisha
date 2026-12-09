@@ -196,3 +196,9 @@ export async function hasMpesaKeys(db) {
 ## Week 31 Day 3 follow-up (the saved till wins over M-Pesa keys)
 
 New `hasManualPay(db)`: true when the owner saved a till, paybill or number (pay_method 'manual' with a number). Used by the checkout pay step so her explicit choice wins over M-Pesa keys.
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+`readPublicBuying` now also returns `handPay` (true/false): `hasManualPay(db) || !hasMpesaKeys(db)`, the same rule `payCheckoutOrder` uses to choose between the Pay to card and an M-Pesa prompt. It is only a yes/no; the till, paybill and number are still never in the public answer (test 18 checks the till does not appear).
+
+When something goes wrong: checkout wording says "Pay with M-Pesa" but the shop shows a Pay to card -> compare `handPay` in `GET /v1/storefront/:slug/buying` with the rule in `checkout.controller.js`; they must match.
