@@ -88,7 +88,10 @@ import {
   getCheckoutOrder,
   checkCheckoutPayment,
   saveDeliveryNote,
+  sayCheckoutPaid,
 } from '../controllers/checkout.controller.js';
+// (Week 31 Day 3) The shop window's "which buttons?" answer (switches only, never pay details).
+import { getPublicBuying } from '../controllers/buying.controller.js';
 // (Week 30 Day 3) The shopper's delivery number and the Orders button lookup, in their own controller file.
 import { saveDeliveryPhone, lookupOrders } from '../controllers/orderTracking.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
@@ -117,5 +120,11 @@ router.patch('/orders/:orderId/delivery-phone', asyncHandler(saveDeliveryPhone))
 // (Week 30 Day 3) POST /v1/storefront/:slug/orders/lookup -> latest status of up to 20 orders (the Orders button)
 // A POST only because the list of ids can be long; nothing is changed.
 router.post('/orders/lookup', asyncHandler(lookupOrders));
+
+// (Week 31 Day 3) POST /v1/storefront/:slug/orders/:orderId/said-paid -> the customer says "I have paid" (a note for the owner; does not mark paid)
+router.post('/orders/:orderId/said-paid', asyncHandler(sayCheckoutPaid));
+
+// (Week 31 Day 3) GET /v1/storefront/:slug/buying -> { checkout, inquiry, call, callNumber } so the product page draws the right buttons
+router.get('/buying', asyncHandler(getPublicBuying));
 
 export default router;

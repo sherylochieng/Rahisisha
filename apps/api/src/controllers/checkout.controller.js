@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/api/src/controllers/checkout.controller.js   (Week 30, customer checkout)
+// (Week 31 Day 3) ALSO RELATED: apps/api/src/services/manualPayment.service.js (showPayTo, saidPaid: the "Pay to" card for shops without M-Pesa keys), apps/api/src/services/buying.service.js (isCheckoutOn, hasMpesaKeys), apps/api/tests/manualPayment.happy-path.test.js
 // =============================================================================
 //
 // UPDATE (Week 30 Day 7, Batch C2): the sizes SELECT also reads cost_cents and the order_items INSERT writes cost_cents (the cost snapshot of each
@@ -234,6 +235,9 @@ import {
 // Which door the order came through ('shop' unless a route sets another).
 import { normalizeOrderSource } from '../utils/orderSource.js';
 import { readContacts } from '../services/shopProfile.service.js';
+// (Week 31 Day 3, how customers buy) the shop's switches and manual "Pay to" card.
+import { isCheckoutOn, hasMpesaKeys } from '../services/buying.service.js';
+import { showPayTo, saidPaid } from '../services/manualPayment.service.js';
 
 // ── SETTINGS ─────────────────────────────────────────────────────────────────
 
@@ -327,6 +331,12 @@ function toReason(resultCode, resultDesc) {
 // the order in the book. No money moves yet.
 // ═════════════════════════════════════════════════════════════════════════════
 export async function createCheckout(req, res) {
+  // (Week 31 Day 3) STEP 0: is "Order now" switched on for this shop? A shop that chose only WhatsApp or only Call
+  // has no order book open. Real life: the sign on the door says "ask inside", so the till is not rung.
+  if (!(await isCheckoutOn(req.db))) {
+    return fail(res, 409, 'checkout_off', 'This shop does not take orders on the website. Please contact the shop directly');
+  }
+
   // STEP 1: check the form. safeParse never crashes; it says yes or no.
   const parsed = CheckoutBody.safeParse(req.body);
   if (!parsed.success) {
@@ -521,6 +531,29 @@ export async function payCheckoutOrder(req, res) {
 
   // Which phone gets the prompt? The one typed just now, otherwise the one saved
   // on the order. Real life: Amina can pay from her sister's number if she wants.
+  // (Week 31 Day 3) A shop with NO M-Pesa keys cannot send a prompt. If it has saved a till, paybill or number, show the
+  // customer the "Pay to" card instead (and start "Waiting for payment"). A shop with keys keeps the prompt below, unchanged.
+  // Real life: no card machine on the counter, so the shopkeeper writes the till number on a slip.
+  if (!(await hasMpesaKeys(req.db))) {
+    try {
+      await req.db.query('BEGIN');
+      const holdProblems = await ensureOrderHold(req.db, orderId);
+      if (holdProblems.length > 0) {
+        await req.db.query('ROLLBACK');
+        return fail(res, 409, 'out_of_stock',
+          'Some items are no longer available. Please update your basket and try again',
+          problemsToDetails(holdProblems));
+      }
+      await req.db.query('COMMIT');
+    } catch (err) {
+      await req.db.query('ROLLBACK').catch(() => {});
+      throw err;
+    }
+    const card = await showPayTo(req.db, orderId);
+    if (card) return res.status(200).json({ data: { mode: 'manual', ...card }, error: null });
+    // No pay details saved either: fall through to the old answer ("This shop has not set up M-Pesa yet").
+  }
+
   let phone;
   try {
     phone = normalizePhone(req.body?.phone ?? rows[0].customer_phone);
@@ -584,6 +617,20 @@ export async function payCheckoutOrder(req, res) {
 // SHARED PIECE: READ THE ORDER AND ITS PAYMENT (used by jobs 3 and 5)
 // Returns the answer the waiting screen needs, or null if there is no such order.
 // ═════════════════════════════════════════════════════════════════════════════
+// ═════════════════════════════════════════════════════════════════════════════
+// JOB 6: "I HAVE PAID"   (POST /v1/storefront/:slug/orders/:orderId/said-paid)   (Week 31 Day 3)
+// Real life: the customer shouts "I have paid!" across the counter. We write a small note on the slip so the
+// owner knows which waiting order to check first. It does NOT mark the order paid; only the owner (Mark as paid)
+// or M-Pesa can do that.
+// ═════════════════════════════════════════════════════════════════════════════
+export async function sayCheckoutPaid(req, res) {
+  const { orderId } = req.params;
+  if (!isUuid(orderId)) return notFound(res);
+  const noted = await saidPaid(req.db, orderId);
+  if (!noted) return notFound(res);
+  return res.json({ data: { noted: true }, error: null });
+}
+
 async function loadOrderStatus(db, orderId) {
   // The order: its status, its total and any delivery note.
   const { rows } = await db.query(

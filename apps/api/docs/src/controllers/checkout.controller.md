@@ -89,3 +89,11 @@ Saves the snapshot; null when the shop never set a cost. The buyer's answer does
 | Buyer can see the cost | A storefront query selected `cost_cents` | `tests/variants.cost.test.js` privacy test | Remove the column from that SELECT |
 
 **If you only read this part:** checkout copies the cost onto the sale line; buyers never see it. Test: `tests/checkout.cost.test.js`.
+
+## Week 31 Day 3 addition (how customers buy)
+Three small additions (the old behaviour for shops with M-Pesa keys is unchanged):
+1. **STEP 0 in createCheckout:** if the shop has Order now switched off, answer 409 `checkout_off` before anything is written (via isCheckoutOn in buying.service.js).
+2. **Manual branch in payCheckoutOrder:** a shop with NO M-Pesa keys that has saved a till, paybill or number now gets 200 `{ mode: 'manual', payTo, amountCents, orderRef, shopName }` instead of the old "not set up" answer. The stock hold is placed first, and the order starts "waiting for payment". A shop with no keys and no pay details still gets the old answer.
+3. **JOB 6 sayCheckoutPaid:** POST .../said-paid leaves a note for the owner; it never marks the order paid.
+- **Where tested:** apps/api/tests/manualPayment.happy-path.test.js (tests 1 to 5, 15) and buying.happy-path.test.js (test 10).
+- **If something goes wrong:** a shopper stuck on "not set up" means the owner has no till saved (How customers buy). A 409 `checkout_off` means the owner turned Order now off on purpose.
