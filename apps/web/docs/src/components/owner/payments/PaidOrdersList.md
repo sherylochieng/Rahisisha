@@ -122,3 +122,7 @@ a row has no method -> an old order the API read as stk; check paymentsList.cont
 - **Why This File Exists:** shows each paid order with how it was paid and who confirmed it ("Confirmed by M-Pesa" or "Confirmed by you").
 - **What It Solves:** Zawadi sees "Amina W. KES 1,500 Till Confirmed by you QWE12ABCD3".
 - **How To Use:** <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method="all" cursor={null} />
+
+## Week 31 Day 4 update
+
+Each row gets a Send receipt on WhatsApp link (built by paymentReceipt.js, hidden when the order has no valid phone); the shop name is passed in.
