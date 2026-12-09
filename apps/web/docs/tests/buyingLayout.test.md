@@ -130,3 +130,7 @@ see the guide; tests 1 and 6 matter most (errors swallowed, wallet unreachable).
 ## Week 31 Day 4 update (added, nothing above was removed)
 
 Test 1 was widened (not weakened). It used to say "no `catch` anywhere in the buying page". The page now also reads the setup answer for the next-step button, and that read alone may fail softly. The test now says: the buying read is never caught, there is exactly one `catch`, and it belongs to the setup read. A new catch added by mistake fails this test.
+
+## Week 31 Day 4 update
+
+Test 4 widened: the panel shows WaitingPaymentNote and the MarkPaidBox now lives in WaitingList. The old expectation was replaced because the form moved, not because the rule was relaxed.
