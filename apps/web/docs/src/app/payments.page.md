@@ -80,3 +80,7 @@ Reason and reference on the left, signed amount and balance on the right.
 ## Week 31 Day 3 additions (How customers buy)
 
 Paid orders is now the default view (GET /v1/payments with a method filter, who confirmed, totals). The wallet ledger below is untouched and opens at `?view=wallet` through the new tabs. FIX: `rawCursor` was never read from the address, so 'Older payments' did not page; it is now read from `searchParams`. New files: lib/paymentsView.js, components/owner/payments/PaymentsTabs.js and PaidOrdersList.js.
+
+## Week 31 Day 4 update
+
+Now reads /payments/summary (errors become null so the page still opens), shows three top cards on every tab, opens on Waiting for payment when something is waiting, and hides the Wallet tab unless the shop has wallet lines.

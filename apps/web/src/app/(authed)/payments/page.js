@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/web/src/app/(authed)/payments/page.js  (Week 29 Day 4)
+// ALSO RELATED (Week 31 Day 4): apps/web/src/components/owner/payments/PaymentsCards.js, WaitingList.js, apps/web/src/lib/paymentsView.js (summaryCardsView, waitingPath), apps/web/src/lib/paymentReceipt.js, apps/api/src/controllers/paymentsSummary.controller.js : the cards, the Waiting for payment tab with Mark as paid, and the WhatsApp receipt.
 // =============================================================================
 //
 // WHY THIS FILE EXISTS
@@ -81,17 +82,46 @@
 //
 // PIECE 8: STEP 6, the links  =  "TURN THE PAGE"
 //   Older payments and Back to newest, as plain links like the inbox.
+//
+// WHY IT IS USED
+//   The Payments page: cards, Waiting for payment, Paid orders, Wallet. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// DECISIONS
+//   Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// REUSE IN FUTURE PROJECTS
+//   A salon booking app or a school fee tracker can copy this shape: keep the rule in one shared helper, keep this file thin, and rename the shop words. First test to run: the matching test file.
+//
+// WHEN SOMETHING GOES WRONG
+//   Symptom: the screen or number looks wrong. Cause: usually the data this file reads or a shared helper it calls. Look at RELATED FILES, run the matching test, fix the shared helper, not a copy.
+//
+// HOW TO USE
+//   Import or route it as shown in WHERE USED; pass what the code expects and use what it returns. Worked example: open the owner page in the browser and check it matches the tests.
+//
+// RELATED FILES
+//   apps/web/docs/src/app/payments.page.md  its guide
+//   apps/web/src/lib/paymentsView.js  the pure rules
+//   apps/web/src/components/owner/payments/PaymentsCards.js  the cards
+//   apps/web/src/components/owner/payments/WaitingList.js  the waiting tab
+//   apps/api/src/services/paymentsSummary.service.js  the summary it reads
 // =============================================================================
 
 import Link from 'next/link';
 
-import { serverGetPage } from '../../../lib/serverApi';
+import { serverGet, serverGetPage } from '../../../lib/serverApi';
 import { formatKes, formatKesSigned, formatNairobiDay, formatNairobiTime } from '../../../lib/format';
 import EmptyState from '../../../components/shared/EmptyState';
 // (Week 31 Day 3, How customers buy) the default view is now Paid orders (by method, with who confirmed). The wallet ledger below is untouched and opens at ?view=wallet.
 import PaymentsTabs from '../../../components/owner/payments/PaymentsTabs';
 import PaidOrdersList from '../../../components/owner/payments/PaidOrdersList';
-import { parsePaymentsSearch, paymentsQuery, PAYMENTS_API_PATH } from '../../../lib/paymentsView';
+import { parsePaymentsSearch, paymentsQuery, PAYMENTS_API_PATH, summaryCardsView, waitingPath } from '../../../lib/paymentsView';
+// (Week 31 Day 4) the three cards on top, the Waiting for payment list with Mark as paid, and the shop name for the WhatsApp receipt.
+import PaymentsCards from '../../../components/owner/payments/PaymentsCards';
+import WaitingList from '../../../components/owner/payments/WaitingList';
+import { ownerShop } from '../../../lib/ownerShop';
 
 const PAGE_SIZE = 50;
 
@@ -128,17 +158,40 @@ export default async function PaymentsPage({ searchParams }) {
   // STEP 1: which page? No cursor = the newest entries
   // (Week 31 Day 3) rawCursor used to be read from nowhere, so paging never worked; it now comes from the address. The new view and method are read here too.
   const sp = await searchParams;
-  const choice = parsePaymentsSearch(sp);
+  // (Week 31 Day 4) the summary comes first: it feeds the three cards, the Waiting count on the tab, and decides whether the Wallet tab shows.
+  // A failed summary only means no cards (null); the rest of the page still works.
+  const summary = await serverGet(`${PAYMENTS_API_PATH}/summary`).catch(() => null);
+  const cards = summaryCardsView(summary);
+  const waitingCount = cards ? cards.count : 0;
+  const hasWallet = summary?.hasWallet === true;
+  // With no ?view= in the address, open on Waiting for payment when something waits for the owner, otherwise on Paid orders.
+  const choice = parsePaymentsSearch(sp, waitingCount > 0 ? 'waiting' : 'orders');
   const rawCursor = sp && typeof sp.cursor === 'string' ? sp.cursor : undefined;
 
   // (Week 31 Day 3) Paid orders view (the default): ask GET /v1/payments and draw it. The wallet ledger code below runs only for ?view=wallet.
-  if (choice.view === 'orders') {
-    const res = await serverGetPage(`${PAYMENTS_API_PATH}${paymentsQuery(choice)}`);
+  // (Week 31 Day 4) Waiting for payment: the oldest waiting orders first, each with Mark as paid.
+  if (choice.view === 'waiting') {
+    const res = await serverGetPage(waitingPath());
+    const shop = await ownerShop();
     return (
       <div className="space-y-6">
         <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
-        <PaymentsTabs view="orders" method={choice.method} />
-        <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method={choice.method} cursor={choice.cursor} />
+        <PaymentsCards cards={cards} />
+        <PaymentsTabs view="waiting" method="all" hasWallet={hasWallet} waitingCount={waitingCount} />
+        <WaitingList rows={res.data} shopName={shop.name} />
+      </div>
+    );
+  }
+
+  if (choice.view === 'orders') {
+    const res = await serverGetPage(`${PAYMENTS_API_PATH}${paymentsQuery(choice)}`);
+    const shop = await ownerShop();
+    return (
+      <div className="space-y-6">
+        <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
+        <PaymentsCards cards={cards} />
+        <PaymentsTabs view="orders" method={choice.method} hasWallet={hasWallet} waitingCount={waitingCount} />
+        <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method={choice.method} cursor={choice.cursor} shopName={shop.name} />
       </div>
     );
   }
@@ -159,7 +212,8 @@ export default async function PaymentsPage({ searchParams }) {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
-      <PaymentsTabs view="wallet" method="all" />
+      <PaymentsCards cards={cards} />
+      <PaymentsTabs view="wallet" method="all" hasWallet={hasWallet} waitingCount={waitingCount} />
 
       {showBalance && (
         <div className="bg-white rounded-2xl border border-gray-100 p-6">
