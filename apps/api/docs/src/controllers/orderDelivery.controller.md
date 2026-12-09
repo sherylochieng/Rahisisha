@@ -197,3 +197,7 @@ Use it like this: `GET /v1/orders/<id>/detail -> { data: { orderId, status, cust
 ## ADDED (owner Orders screen, Week 30 Day 4)
 
 `getOrderDetail` now also selects and answers four values (nothing removed): `openedAt` (when the owner first opened it, `null` = still New), `courierName`, `courierRef` (typed when the order was marked Sent) and `messagesSent` (the WhatsApp steps already opened, for example `["ask_place","fee"]`). They come from migration [041](../../../../../sql/migrations/041_order_owner_tracking.sql). The handlers that write them are in [ownerOrders.controller.js](ownerOrders.controller.md) and `updateOrderStatus`. Proved by tests 17, 19, 22 and 26 in [ownerOrders.routes.test.js](../../../tests/ownerOrders.routes.test.js). When something goes wrong: the detail answering 500 with `column "opened_at" does not exist` means migration 041 was not run.
+
+## Week 31 Day 3 additions (How customers buy)
+
+Order detail (GET /v1/orders/:id/detail) now also selects awaiting_payment_at, customer_said_paid_at, paid_method, paid_confirmed_by, paid_marked_at and mpesa_code. The answer gains `payment: { awaitingSince, saidPaidAt, method, confirmedBy, markedAt, code }` and `mpesaReceipt` falls back to the owner-typed code. Additive: no existing field changed. Tested by test 16 in manualPayment.happy-path.test.js.

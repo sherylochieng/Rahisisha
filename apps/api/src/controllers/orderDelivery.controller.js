@@ -54,6 +54,8 @@ export async function getOrderDetail(req, res) {
     `SELECT o.id, o.status, o.channel, o.total_cents, o.note,
             o.delivery_fee_cents, o.delivery_phone, o.created_at, o.updated_at,
             o.opened_at, o.courier_name, o.courier_ref, o.messages_sent,
+            -- (Week 31 Day 3) how this order was paid and whether it is waiting: shown by the Mark as paid box
+            o.awaiting_payment_at, o.customer_said_paid_at, o.paid_method, o.paid_confirmed_by, o.paid_marked_at, o.mpesa_code,
             c.name  AS customer_name,
             c.phone AS customer_phone
        FROM orders o
@@ -107,7 +109,17 @@ export async function getOrderDetail(req, res) {
         quantity: i.quantity,
         unitPriceCents: i.unit_price_cents,
       })),
-      mpesaReceipt: paid[0]?.mpesa_reference ?? null,
+      // (Week 31 Day 3) an owner-typed code counts too, so the owner sees the code she wrote when she marked it paid.
+      mpesaReceipt: paid[0]?.mpesa_reference ?? o.mpesa_code ?? null,
+      // (Week 31 Day 3) the payment facts for the Mark as paid box and the "Confirmed by" label. Older orders have nulls (read as M-Pesa).
+      payment: {
+        awaitingSince: o.awaiting_payment_at,
+        saidPaidAt: o.customer_said_paid_at,
+        method: o.paid_method,
+        confirmedBy: o.paid_confirmed_by,
+        markedAt: o.paid_marked_at,
+        code: o.mpesa_code,
+      },
     },
     error: null,
   });
