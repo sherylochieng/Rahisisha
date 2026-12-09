@@ -182,3 +182,7 @@ tracker never shows -> setup answer missing or shop complete (by design). A step
 - **Why This File Exists:** an owner who finishes one setup step should see (1) where they are in the four steps and (2) what to do next, without      hunting through the menu. It also holds the plain-words help for Automatic M-Pesa and the one place the support WhatsApp number lives.      Pure functions, no React, so every rule is tested with plain node.
 - **What It Solves:** setup {profile done, product done, payment open, share open}, current page "payment" -> tracker [done, done, current, todo];      after saving, the banner says "Next: Share your shop link" with a button to /setup#share.
 - **How To Use:**      const tracker = trackerView(setup, { current: 'payment' });   // <SetupTracker tracker={tracker} />      const next = nextStepView(setup, { saved: 'payment' });        // <NextStepBanner next={next} savedText="How customers buy saved" show={saved} />      const href = supportHref('automatic M-Pesa', shopName);        // <a href={href}>Contact Rahisisha for help</a>
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.

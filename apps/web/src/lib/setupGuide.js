@@ -38,6 +38,19 @@
  *      Specific to Rahisisha: the Daraja wording and the Kenyan number. General: tracker and next-step rules.
  * WHEN SOMETHING GOES WRONG: tracker never shows -> setup answer missing or shop complete (by design). A step does not tick after saving -> the API still says
  *      not done (look at GET /v1/setup). Banner points at the page you are on -> the current key was not passed to nextStepView.
+ *
+ * WHY IT IS USED:
+ *      SetupTrackerLoader calls trackerView; the buying page calls nextStepView; AutoMpesaPanel reads AUTO_MPESA and supportHref. Without it each component would carry its own copy of the step labels and the support number.
+ *
+ * PRACTICAL EXAMPLE:
+ *      Owner saves How customers buy. The page re-reads setup: contact and product done, payment done, share open. nextStepView says "Next: Share your shop link" with a Share button to /setup#share.
+ *
+ * WHERE USED:
+ *      apps/web/src/components/owner/SetupTrackerLoader.js, NextStepBanner.js (via BuyingForm), AutoMpesaPanel.js, apps/web/src/app/(authed)/setup/buying/page.js.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      SUPPORT and supportHref: the support WhatsApp number and the link with a typed message. AUTO_MPESA: the words of the info panel. SHORT_LABELS: short step names for the strip.
+ *      trackerView: each step becomes done, current or todo. nextStepView: the one button offered after a save. ALL_STEPS_HREF: the link to the full checklist.
  */
 
 import { setupStepsView, SETUP_PAGE_HREF } from './setupView.js';
