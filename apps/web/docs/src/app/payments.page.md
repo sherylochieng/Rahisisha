@@ -76,3 +76,7 @@ Reason and reference on the left, signed amount and balance on the right.
 ---
 
 *Written by AI at Sheryl's request (declared in `AI_AUDIT_week_29_day4.md`). Last updated 17 November 2026.*
+
+## Week 31 Day 3 additions (How customers buy)
+
+Paid orders is now the default view (GET /v1/payments with a method filter, who confirmed, totals). The wallet ledger below is untouched and opens at `?view=wallet` through the new tabs. FIX: `rawCursor` was never read from the address, so 'Older payments' did not page; it is now read from `searchParams`. New files: lib/paymentsView.js, components/owner/payments/PaymentsTabs.js and PaidOrdersList.js.

@@ -88,6 +88,10 @@ import Link from 'next/link';
 import { serverGetPage } from '../../../lib/serverApi';
 import { formatKes, formatKesSigned, formatNairobiDay, formatNairobiTime } from '../../../lib/format';
 import EmptyState from '../../../components/shared/EmptyState';
+// (Week 31 Day 3, How customers buy) the default view is now Paid orders (by method, with who confirmed). The wallet ledger below is untouched and opens at ?view=wallet.
+import PaymentsTabs from '../../../components/owner/payments/PaymentsTabs';
+import PaidOrdersList from '../../../components/owner/payments/PaidOrdersList';
+import { parsePaymentsSearch, paymentsQuery, PAYMENTS_API_PATH } from '../../../lib/paymentsView';
 
 const PAGE_SIZE = 50;
 
@@ -122,7 +126,23 @@ function groupByDay(entries) {
 
 export default async function PaymentsPage({ searchParams }) {
   // STEP 1: which page? No cursor = the newest entries
-    
+  // (Week 31 Day 3) rawCursor used to be read from nowhere, so paging never worked; it now comes from the address. The new view and method are read here too.
+  const sp = await searchParams;
+  const choice = parsePaymentsSearch(sp);
+  const rawCursor = sp && typeof sp.cursor === 'string' ? sp.cursor : undefined;
+
+  // (Week 31 Day 3) Paid orders view (the default): ask GET /v1/payments and draw it. The wallet ledger code below runs only for ?view=wallet.
+  if (choice.view === 'orders') {
+    const res = await serverGetPage(`${PAYMENTS_API_PATH}${paymentsQuery(choice)}`);
+    return (
+      <div className="space-y-6">
+        <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
+        <PaymentsTabs view="orders" method={choice.method} />
+        <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method={choice.method} cursor={choice.cursor} />
+      </div>
+    );
+  }
+
   const cursor = typeof rawCursor === 'string' && CURSOR_PATTERN.test(rawCursor) ? rawCursor : null;
   const query = `?limit=${PAGE_SIZE}` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '');
 
@@ -139,6 +159,7 @@ export default async function PaymentsPage({ searchParams }) {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-2xl font-bold text-brand-navy">Payments</h1>
+      <PaymentsTabs view="wallet" method="all" />
 
       {showBalance && (
         <div className="bg-white rounded-2xl border border-gray-100 p-6">
