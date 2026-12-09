@@ -148,3 +148,7 @@ See the header of the code file.
 
 - **Why This File Exists:** the tracker and the "next" button decide where a new owner goes. These tests pin every rule with plain node.
 - **How To Use:** node --test tests/setupGuide.test.mjs THIS WHEN A TEST FAILS: read the test name as a sentence, find its REAL LIFE line, see who is hurt, fix the code, not the test.      Failing 1-3: the tracker lies about progress. 4-6: the next-step button points wrong. 7-8: support contact or secrets safety.
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.

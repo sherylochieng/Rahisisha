@@ -13,6 +13,40 @@
  * HOW TO USE THIS WHEN A TEST FAILS: read the test name as a sentence, find its REAL LIFE line, see who is hurt, fix the code, not the test.
  *      Failing 1-3: the tracker lies about progress. 4-6: the next-step button points wrong. 7-8: support contact or secrets safety.
  * REUSE IN FUTURE PROJECTS: copy the file with setupGuide.js; change the STEPS keys in `setup()` below.
+ *
+ * WHAT IT SOLVES:
+ *      Real life: Amina has finished contact and product and is on How customers buy. These tests prove the strip says done, done, current, todo and the banner offers the share step.
+ *
+ * SYSTEM DESIGN:
+ *      Layer: test (plain node --test, no browser). Flow: test -> setupGuide.js pure functions -> setupView.js (STEPS, setupStepsView). Nothing is mocked because the code under test is pure.
+ *
+ * SYSTEM DESIGN PRINCIPLE:
+ *      Functional core tested without any framework; one behaviour per test; the done flags come from a fake API answer built by the setup() helper, mirroring GET /v1/setup.
+ *
+ * RULES:
+ *      1. Each test has a REAL LIFE line. 2. Tests describe behaviour a person would notice, not internals. 3. Imports end in .js. 4. Never edit a test to make it pass: read what it protects first.
+ *
+ * WHY IT IS USED:
+ *      Run with the whole web suite (node --test "tests/*.test.mjs") before every push, so a change to the steps list cannot silently break the tracker or the next-step button.
+ *
+ * PRACTICAL EXAMPLE:
+ *      Test 5: only the Share step and the saved Payment step are open; the banner must skip the saved step and, if nothing else is open, say nothing instead of pointing back.
+ *
+ * DECISIONS:
+ *      A tiny setup(done) helper instead of full API fixtures keeps each test to a few lines. The support number is asserted literally so a typo is caught.
+ *
+ * WHERE USED:
+ *      Runs under apps/web/package.json test script together with the other tests in apps/web/tests.
+ *
+ * TRADEOFFS:
+ *      Gain: fast (milliseconds) and precise. Cost: it cannot catch a wiring mistake in a component; setupLayout2.test.mjs covers that.
+ *
+ * WHEN SOMETHING GOES WRONG:
+ *      A test fails after you edit STEPS in setupView.js -> the tracker labels (SHORT_LABELS) or the expected next step changed: update the test only if the new behaviour is intended.
+ *      Test 7 fails -> the support number or message wording changed; check every owner can still reach you before updating.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      KEYS and setup(done) build a fake setup answer. Tests 1-3 cover the tracker, 4-6 the next-step banner, 7 the support link, 8 the Automatic M-Pesa help words.
  */
 
 import test from 'node:test';
