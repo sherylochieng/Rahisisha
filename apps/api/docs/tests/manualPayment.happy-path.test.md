@@ -331,3 +331,7 @@ Test 16 added: 'the order detail returns the payment facts'. REAL LIFE: if the d
 ## Week 31 Day 3 follow-up (the saved till wins over M-Pesa keys)
 
 Test 17 added: a shop with BOTH M-Pesa keys and a saved till shows the Pay to card (mode manual), not an M-Pesa prompt. REAL LIFE: an owner who typed a till on purpose must not have customers pushed to an automatic prompt she did not choose. When it fails, read the condition in payCheckoutOrder (checkout.controller.js) and hasManualPay in buying.service.js.
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+Test 18 was added. REAL LIFE: the checkout page words its button from `handPay`. A shop with M-Pesa keys and no saved till must answer `false` (keeps "Pay with M-Pesa"); after the owner saves a till it must answer `true`, and the till number must never appear in the public answer.

@@ -276,4 +276,18 @@ describe('Paying a shop by hand (no M-Pesa keys)', () => {
     expect(pay.body.data.mode).toBe('manual');
     expect(pay.body.data.payTo).toMatchObject({ kind: 'till', number: '5123456' });
   });
+  // REAL LIFE: the checkout page words its button from this answer. A shop that takes payment by hand must say handPay true (so the button reads Place order), and a shop with M-Pesa keys and NO saved till must say false (so it still reads Pay with M-Pesa). The till itself is never in the answer.
+  test('18. the public answer says whether the shop takes payment by hand, without the till', async () => {
+    const keys = await signupTestShop('KeysOnly');
+    const kSlug = await readShopSlug(keys.tenantId);
+    await asShop(keys.tenantId,
+      `INSERT INTO daraja_configs (tenant_id, env, consumer_key_encrypted, consumer_secret_encrypted, shortcode, passkey_encrypted, callback_url)
+       VALUES ($1, 'sandbox', 'x', 'x', '174379', 'x', 'https://example.com/cb')`, [keys.tenantId]);
+    const auto = await request(app).get(`/v1/storefront/${kSlug}/buying`);
+    expect(auto.body.data.handPay).toBe(false);
+    await request(app).put('/v1/setup/payment').set('Cookie', keys.cookie).send({ method: 'manual', kind: 'till', number: '5123456' });
+    const hand = await request(app).get(`/v1/storefront/${kSlug}/buying`);
+    expect(hand.body.data.handPay).toBe(true);
+    expect(JSON.stringify(hand.body)).not.toContain('5123456');
+  });
 });
