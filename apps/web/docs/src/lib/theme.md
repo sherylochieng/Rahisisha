@@ -114,3 +114,7 @@ You asked for one description of the UI that every dashboard page reads. Changes
 
 ## UPDATE (Week 31 Day 1, Overview in the shared look)
 Three recipes were ADDED, nothing changed: `sectionCard` (`rounded-2xl border border-gray-200 bg-white p-4`, the titled Overview box, used by [SectionCard](../components/shared/SectionCard.md)), `hintUp` (green small line, "more than yesterday") and `hintDown` (red). Checked by test 7 in `theme.test.mjs`. `StatCard` was NOT changed; it still serves the Sales page.
+
+## Week 31 Day 4 update: shared tile for the Payments cards
+
+New value statTileDashed ('border-dashed border-gray-300 hover:border-gray-400'), the resting look of a not-set-up tile, used through StatTile tone dashed.

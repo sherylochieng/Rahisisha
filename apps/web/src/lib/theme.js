@@ -1,5 +1,6 @@
 /**
  * FILE: apps/web/src/lib/theme.js   (Week 30 Day 5, Batch C1c web: the shared look)
+ * ALSO (Week 31 Day 4): statTileDashed (a dashed tile for "not set up yet"), used through StatTile tone="dashed" by apps/web/src/components/owner/payments/PaymentsCards.js.
  *
  * RELATED FILES:
  *  - apps/web/docs/src/lib/theme.md : the guide for this file.
@@ -87,6 +88,8 @@ export const THEME = {
   statTile: 'block rounded-2xl border bg-white p-3 text-left transition active:scale-[0.98]',
   statTileOff: 'border-gray-200 hover:border-gray-300',
   statTileOn: 'border-brand-orange bg-orange-50',
+  // (Week 31 Day 4) A tile for something not set up yet (Payments: "Not set yet"). Use it instead of statTileOff, via StatTile tone="dashed".
+  statTileDashed: 'border-dashed border-gray-300 hover:border-gray-400',
   // A filter pill. Add pillOff or pillOn after THEME.pill.
   pillOff: 'border-gray-300 bg-white text-gray-700 hover:border-gray-400',
   pillOn: 'border-brand-orange bg-orange-100 text-orange-800',
