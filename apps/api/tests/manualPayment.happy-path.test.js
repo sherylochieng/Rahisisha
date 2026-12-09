@@ -228,6 +228,17 @@ describe('Paying a shop by hand (no M-Pesa keys)', () => {
     expect((await owner('post', '/v1/orders/00000000-0000-4000-8000-000000000000/mark-paid', {})).status).toBe(404);
   });
 
+  // REAL LIFE (Week 31 Day 3): the owner's order screen needs the payment facts (waiting since, who confirmed, the code) to draw the Mark as paid box and the "Confirmed by you" label.
+  test('16. the order detail returns the payment facts', async () => {
+    const paid = await owner('get', `/v1/orders/${orderId}/detail`);
+    expect(paid.status).toBe(200);
+    expect(paid.body.data.payment).toMatchObject({ method: 'till', confirmedBy: 'owner', code: 'QWE12ABCD3' });
+    expect(paid.body.data.payment.awaitingSince).not.toBeNull();
+    expect(paid.body.data.payment.saidPaidAt).not.toBeNull();
+    expect(paid.body.data.payment.markedAt).not.toBeNull();
+    expect(paid.body.data.mpesaReceipt).toBe('QWE12ABCD3');
+  });
+
   // REAL LIFE: a shop with no keys AND no till still gets the honest old answer, not a blank card.
   test('15. a shop with no keys and no pay details keeps the old "not set up" answer', async () => {
     const other = await signupTestShop('NoPay');

@@ -323,3 +323,7 @@ describe('Paying a shop by hand (no M-Pesa keys)', () => {
 - **Danger:** If the second-tap test is removed, a double tap could one day take stock twice or error out on the owner's phone.
 - **Rules:** Tests are numbered and depend on the ones above (one shop, one order story).
 - **If something goes wrong:** Test 3 fails with 409 payments_not_set_up: the till was not saved in beforeAll. Test 6 fails with stock unchanged: markOrderPaid was bypassed. Test 10 fails: the COALESCE for old rows was removed.
+
+## Week 31 Day 3 additions (How customers buy)
+
+Test 16 added: 'the order detail returns the payment facts'. REAL LIFE: if the detail lacked these facts, the owner's panel could not show Mark as paid or who confirmed a payment. When it fails, read apps/api/src/controllers/orderDelivery.controller.js first.
