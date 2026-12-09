@@ -20,6 +20,21 @@
  * HOW TO USE: pass the object from trackerView. Nothing else.
  * REUSE IN FUTURE PROJECTS: 1) Salon app: pass four steps "Services, Hours, Deposits, Share". 2) Farm marketplace: "Produce, Pickup point, Prices, Share". Copy this file and setupGuide.js's trackerView.
  * WHEN SOMETHING GOES WRONG: strip missing -> the shop is complete or the setup answer failed (by design). Wrong step is orange -> the page passed the wrong current key.
+ *
+ * WHY IT IS USED:
+ *      SetupTrackerLoader renders it at the top of the contact, product and How customers buy pages while setup is open.
+ *
+ * DECISIONS:
+ *      An ordered list (ol) because the steps have an order; state spoken in words for screen readers; the current step is not a link to itself; no progress percentage here because the big checklist on /setup already shows it.
+ *
+ * WHERE USED:
+ *      apps/web/src/components/owner/SetupTrackerLoader.js (used by setup/buying, shop-profile and products/new pages).
+ *
+ * TRADEOFFS:
+ *      Gain: the owner always sees their place. Cost: one more small request per page view (made by the loader). Hidden once setup is complete, so established shops never pay the cost in screen space.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      Item draws one step: a circle (tick, number or empty) plus its label; a step you are not on is a link. SetupTracker draws the list with a small line between steps.
  */
 
 import Link from 'next/link';

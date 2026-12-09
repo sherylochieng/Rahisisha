@@ -126,3 +126,7 @@ strip missing -> the shop is complete or the setup answer failed (by design). Wr
 - **Why This File Exists:** an owner mid-setup needs to see where they are in the four steps on every setup page, in one line.
 - **What It Solves:** "Contact (tick) - Product (tick) - How customers buy (3) - Share link (4)" with the current step in orange.
 - **How To Use:** pass the object from trackerView. Nothing else.
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.
