@@ -14,6 +14,39 @@
  * HOW TO USE: node --test tests/setupLayout2.test.mjs
  * HOW TO USE THIS WHEN A TEST FAILS: read the test name, find its REAL LIFE line; 1-2 = strip missing or breaks pages, 3-4 = banner or panel wrong, 5 = checkout words wrong.
  * REUSE IN FUTURE PROJECTS: copy the `code` helper and write one regex per wiring rule.
+ *
+ * WHAT IT SOLVES:
+ *      Real life: someone removes the strip line from the Add product page, or adds an input box to the Automatic M-Pesa panel. These tests fail before the owner ever sees it.
+ *
+ * SYSTEM DESIGN:
+ *      Layer: test (text checks on source files, comments stripped). Flow: test -> reads the .js files -> regex assertions. It needs no build and no browser.
+ *
+ * SYSTEM DESIGN PRINCIPLE:
+ *      Defence in depth for wiring: the pure rules are tested elsewhere; this file guards the thin lines that connect them to pages.
+ *
+ * RULES:
+ *      1. Strip comment lines first so a comment cannot satisfy a check. 2. One wiring rule per test. 3. Prefer a specific line over a vague word.
+ *
+ * WHY IT IS USED:
+ *      The sandbox cannot run next build, so these checks are the safety net for the JSX wiring.
+ *
+ * PRACTICAL EXAMPLE:
+ *      Test 4 reads AutoMpesaPanel.js and fails if it contains an input, textarea or select: that panel must stay information only.
+ *
+ * DECISIONS:
+ *      Text checks instead of rendering components: fast, no extra libraries. The cost is that they look for exact lines, so a harmless rename means updating the check.
+ *
+ * WHERE USED:
+ *      Runs with the whole web suite; the same style is used by buyingLayout.test.mjs and shopperLayout.test.mjs.
+ *
+ * TRADEOFFS:
+ *      Gain: catches missing wiring cheaply. Cost: brittle to renames; keep patterns short and meaningful.
+ *
+ * WHEN SOMETHING GOES WRONG:
+ *      A test fails after you rename a prop -> update the pattern if the rename is intended. Test 4 fails -> an input box was added to the panel: do not add key entry there.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      code(path) reads a file without comments. Test 1 the strip on three pages, 2 the loader's error rule, 3 the banner wiring, 4 the panel, 5 the checkout words.
  */
 
 import test from 'node:test';

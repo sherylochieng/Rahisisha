@@ -110,3 +110,7 @@ See the header of the code file.
 
 - **Why This File Exists:** pieces tested alone can still be wired wrong. These text checks (comment lines stripped) catch a missing line without a browser.
 - **How To Use:** node --test tests/setupLayout2.test.mjs THIS WHEN A TEST FAILS: read the test name, find its REAL LIFE line; 1-2 = strip missing or breaks pages, 3-4 = banner or panel wrong, 5 = checkout words wrong.
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.
