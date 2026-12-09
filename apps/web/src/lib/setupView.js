@@ -50,7 +50,7 @@ export const PAY_KINDS = ['till', 'paybill', 'send'];
 export const STEPS = {
   profile: { title: 'Add how customers reach you', hint: 'A WhatsApp or call number', href: '/shop-profile', cta: 'Add contact' },
   product: { title: 'Add your first product', hint: 'Active, with a photo and stock', href: '/products/new', cta: 'Add product' },
-  payment: { title: 'Choose how customers pay you', hint: 'WhatsApp, your till, or a number', href: '/setup/payment', cta: 'Choose' },
+  payment: { title: 'Choose how customers pay you', hint: 'WhatsApp, your till, or a number', href: '/setup/buying', cta: 'Choose' },
   share: { title: 'Share your shop link', hint: 'Send it to your first customers', href: '/setup#share', cta: 'Share' },
 };
 

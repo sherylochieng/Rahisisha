@@ -59,3 +59,7 @@ New `setupNavView(setup)`: `{ text: 'Set up my shop', count: '2 of 4', href: '/s
 
 ## UPDATE (Week 31 Day 2, button and steps stay when the shop is ready)
 New `setupStepsView(setup)`: the same view as the card but also when everything is done (`complete: true`, title "Your shop is ready", 4 of 4). The Set up my shop page uses it, so a ready shop can still open and change every step. `setupCardView` (Overview card logic, thin line) still returns `null` when complete. `setupNavView` now stays when ready and says `Ready` (`complete: true`); it is `null` only when the setup could not be read. The thin line still hides when the shop is ready.
+
+## Week 31 Day 3 additions (How customers buy)
+
+The payment step now opens `/setup/buying` (How customers buy) instead of `/setup/payment`. The old `/setup/payment` page and its form still exist and still work. One expectation in tests/setupView.test.mjs changed to the new href.

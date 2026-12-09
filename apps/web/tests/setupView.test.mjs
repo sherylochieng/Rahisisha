@@ -30,7 +30,7 @@ test('1. card: 2 of 4 done is 50% and the first open step is next', () => {
   assert.equal(c.doneText, '2 of 4 done');
   assert.equal(c.percent, 50);
   assert.deepEqual(c.steps.filter((s) => s.isNext).map((s) => s.key), ['payment']);
-  assert.equal(c.steps[2].href, '/setup/payment');
+  assert.equal(c.steps[2].href, '/setup/buying');
   assert.equal(c.steps[0].title, 'Add how customers reach you'); // WhatsApp OR a call number (changed after feedback)
 });
 
