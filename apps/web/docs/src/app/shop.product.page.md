@@ -51,3 +51,7 @@ Nothing to call: Next.js shows it for that address.
 ---
 ## ADDED (Week 30 Day 3, Batch 2: size prices shown)
 The big price line was removed from this page file on purpose and now renders inside `ProductBuyBox` (it must follow the chosen size). The page title and metadata still use the product price. Related: [ProductBuyBox guide](../components/shop/ProductBuyBox.md).
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+The page now reads the shop's buying answer (`fetchStorefrontBuying`) and passes it to ProductBuyBox. The line under the buttons reads 'Contact the shop to order.' when the shop takes no web orders.

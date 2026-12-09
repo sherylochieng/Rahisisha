@@ -85,7 +85,7 @@ import Link from 'next/link';
 import { tidyText } from '../../../../../lib/tidyText';
 import { notFound } from 'next/navigation';
 
-import { fetchStorefrontProduct } from '../../../../../lib/publicApi';
+import { fetchStorefrontProduct, fetchStorefrontBuying } from '../../../../../lib/publicApi';
 import { formatKes } from '../../../../../lib/format';
 import { galleryUrls } from '../../../../../lib/productPage';
 import { photoUrl } from '../../../../../lib/photoUrl';
@@ -126,6 +126,8 @@ export default async function ProductPage({ params }) {
 
   const { shop, product } = found;
   const photos = galleryUrls(product);
+  // (Week 31 Day 3, How customers buy) which buttons this shop shows; never throws (falls back to Order now only).
+  const buying = await fetchStorefrontBuying(slug);
 
   return (
     <CartProvider slug={slug} shopName={shop.name}>
@@ -163,7 +165,7 @@ export default async function ProductPage({ params }) {
                   chosen size. Metadata above still uses formatKes. */}
 
               {/* THE CHOICE AND THE BUTTONS (client component: it remembers the size) */}
-              <ProductBuyBox slug={slug} product={product} />
+              <ProductBuyBox slug={slug} product={product} buying={buying} shopName={shop.name} />
 
               {/* THE LONGER TEXT, folded away until the shopper wants it */}
               {product.description && (
@@ -179,7 +181,7 @@ export default async function ProductPage({ params }) {
                 </details>
               )}
 
-              <p className="mt-6 text-xs text-gray-500">Pay with M-Pesa. Delivery details come after payment.</p>
+              <p className="mt-6 text-xs text-gray-500">{buying.checkout ? 'Pay with M-Pesa. Delivery details come after payment.' : 'Contact the shop to order.'}</p>
             </div>
           </div>
         </main>
