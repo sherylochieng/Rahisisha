@@ -22,6 +22,21 @@
  * REUSE IN FUTURE PROJECTS: 1) Salon app: a "How deposits work" panel on the booking form. 2) School fee app: a "What is a fee item?" help box.
  *      Copy the file as it is; nothing in it is specific to Rahisisha. First test: render the component, click, check the panel appears.
  * WHEN SOMETHING GOES WRONG: panel will not close -> the close button calls the wrong function (use hide, not show). Panel flashes open on every page load -> the starting value is true.
+ *
+ * WHY IT IS USED:
+ *      BuyingForm uses it to open and close the Automatic M-Pesa panel. Any future help panel or "more details" box can use it the same way.
+ *
+ * DECISIONS:
+ *      A hook (not a component) so any layout can use it. useCallback keeps show, hide and toggle the same between renders so memoised children do not redraw. No Escape-key handling here: that is a separate job for a dialog hook.
+ *
+ * WHERE USED:
+ *      apps/web/src/components/owner/BuyingForm.js. Candidates to switch later: any component with its own useState(false) for a panel.
+ *
+ * TRADEOFFS:
+ *      Gain: one tiny tested pattern. Cost: for a single use a plain useState is just as short; the hook pays off from the second use.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      useState holds true or false. show sets true, hide sets false, toggle flips it. The hook returns the state and the three functions.
  */
 
 import { useState, useCallback } from 'react';

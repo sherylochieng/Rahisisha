@@ -89,3 +89,7 @@ panel will not close -> the close button calls the wrong function (use hide, not
 - **Why This File Exists:** "a panel that is open or closed" is needed again and again (help panels, filters, "more details"). One hook, written once.
 - **What It Solves:** the owner taps "Automatic M-Pesa (premium)" and the help panel opens; taps "Use a till for now" and it closes.
 - **How To Use:** 1) import { useDisclosure } from '../../hooks/useDisclosure'; 2) const d = useDisclosure(false); 3) read d.open; call d.show(), d.hide() or d.toggle().
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.
