@@ -68,6 +68,10 @@ export default function OrderListCard({ order, number, selected, onOpen }) {
         {/* A New order still shows its status, small, so the owner sees both. */}
         {card.isNew && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${card.tag.classes}`}>{card.tag.label}</span>}
 
+        {/* (Week 31 Day 3, How customers buy) who vouched for the payment, or that the customer says they paid and is waiting for you to check. */}
+        {card.saidPaid && <span className="mt-1 block text-[11px] font-semibold text-amber-700">Customer says they paid. Check your M-Pesa.</span>}
+        {card.confirmedLabel && <span className="mt-1 block text-[11px] text-gray-500">{card.confirmedLabel}</span>}
+
         {/* PIECE 3: the message note. */}
         {card.note && (
           <span className={`mt-1 block text-[11px] ${card.note.kind === 'todo' ? 'text-orange-700' : 'text-green-700'}`}>

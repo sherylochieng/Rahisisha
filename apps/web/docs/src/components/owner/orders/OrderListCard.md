@@ -143,3 +143,7 @@ export default function OrderListCard({ order, number, selected, onOpen }) {
 ---
 
 *Written by AI at Sheryl's request, Week 30 Day 4 (owner Orders screen).*
+
+## Week 31 Day 3 additions (How customers buy)
+
+Two additive lines: an amber 'Customer says they paid. Check your M-Pesa.' (card.saidPaid) and a grey 'Confirmed by you / M-Pesa' (card.confirmedLabel). The status pill reads 'Waiting for payment' for unpaid orders the customer is paying for.
