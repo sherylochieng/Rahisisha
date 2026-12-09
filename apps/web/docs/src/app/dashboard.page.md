@@ -44,3 +44,7 @@ A small **Stock report** card was added in the right-hand column, above "Your sh
 
 ## UPDATE (Week 31 Day 2, Setup checklist)
 Overview shows no setup card or button of its own: the thin line from the layout appears above it, and it opens /setup. Overview now uses `<TrackedShopLinkCard />` in place of `<ShopLinkCard />` so a share ticks the checklist. The full card lives on the Set up my shop page. See [setup.page.md](setup.page.md). Nothing removed.
+
+## Week 31 Day 3 additions (How customers buy)
+
+Added an amber line above the blue one: '3 orders are waiting for payment (KES 4,500). Check your M-Pesa.' linking to /orders?filter=waiting. It reads GET /orders/overview and is skipped (null) if that request fails.

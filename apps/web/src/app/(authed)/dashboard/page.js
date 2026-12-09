@@ -126,6 +126,7 @@ import BestEarners from '../../../components/owner/BestEarners';   // (Week 31 D
 import { profitPath } from '../../../lib/profitView';
 // (Week 31 Day 1) the blue "things need you today" line that opens the Today page
 import { TODAY_API_PATH, needYouLine } from '../../../lib/todayView';
+import { waitingPaymentLine } from '../../../lib/ownerOrdersView';
 import { THEME } from '../../../lib/theme';
 // (Week 31 Day 2, Setup checklist) the share card that remembers a share (it ticks "Share your shop link"). The setup line itself is drawn by the layout.
 import TrackedShopLinkCard from '../../../components/owner/TrackedShopLinkCard';
@@ -187,6 +188,9 @@ export default async function DashboardPage() {
   // (Week 31 Day 1) How many things need the owner today (for the blue line under the title). null on failure = no line, page still opens.
   const needYou = needYouLine((await serverGet(TODAY_API_PATH).catch(() => null))?.counts);
 
+  // (Week 31 Day 3, How customers buy) orders waiting for the owner to confirm a till / paybill / number payment. null on failure = no line, page still opens.
+  const waitingPay = waitingPaymentLine((await serverGet('/orders/overview').catch(() => null))?.waiting);
+
   // STEP 1b (Week 29 Day 4 follow-up): build the shop's public link.
   // The shop word comes from the login session, never from the visitor.
   // If the word looks wrong, buildShopUrl returns null and the card is hidden
@@ -224,6 +228,14 @@ export default async function DashboardPage() {
           )}
         </div>
       </PageHeader>
+
+      {/* (Week 31 Day 3) The amber line: only when orders wait for you to confirm a payment. It opens Orders on the Waiting tab. */}
+      {waitingPay && (
+        <Link href={waitingPay.href} className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span className="font-semibold">{waitingPay.text}</span>
+          <span className="shrink-0 font-bold text-amber-700 underline">{waitingPay.linkText}</span>
+        </Link>
+      )}
 
       {/* (Week 31 Day 1) The blue line: only when something needs the owner. It opens the Today page. */}
       {needYou && (
