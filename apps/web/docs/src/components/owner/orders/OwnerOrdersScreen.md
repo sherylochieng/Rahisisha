@@ -252,3 +252,7 @@ export default function OwnerOrdersScreen({ shop }) {
 ---
 
 *Written by AI at Sheryl's request, Week 30 Day 4 (owner Orders screen).*
+
+## Week 31 Day 3 additions (How customers buy)
+
+The starting filter is read from the address: `/orders?filter=waiting` opens on Waiting for payment (`filterFromAddress`, unknown words become All).

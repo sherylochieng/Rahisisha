@@ -43,7 +43,7 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { useOwnerOrdersList } from '../../../hooks/useOwnerOrdersList';
 import { useOrdersOverview } from '../../../hooks/useOrdersOverview';
-import { DEFAULT_FILTER, DEFAULT_SORT } from '../../../lib/ownerOrdersView';
+import { DEFAULT_FILTER, DEFAULT_SORT, filterFromAddress } from '../../../lib/ownerOrdersView';
 import EmptyState from '../../shared/EmptyState';
 import OrdersOverviewCards from './OrdersOverviewCards';
 import OrdersFilterBar from './OrdersFilterBar';
@@ -55,7 +55,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function OwnerOrdersScreen({ shop }) {
   // PIECE 1
-  const [filter, setFilter] = useState(DEFAULT_FILTER);
+  // (Week 31 Day 3) /orders?filter=waiting opens straight on Waiting for payment (the Overview link uses it). Unknown words fall back to All.
+  const startParams = useSearchParams();
+  const [filter, setFilter] = useState(() => filterFromAddress(startParams.get('filter')));
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(DEFAULT_SORT);
 
