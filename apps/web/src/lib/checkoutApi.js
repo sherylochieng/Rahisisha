@@ -227,3 +227,8 @@ export function lookupOrders(slug, orderIds) {
     body: { orderIds },
   });
 }
+
+// (Week 31 Day 3, How customers buy) The customer taps "I have paid" after paying a till, paybill or number. The shop sees a note on the order.
+export function sayPaid(slug, orderId) {
+  return call(`${shopPath(slug)}/orders/${encodeURIComponent(orderId)}/said-paid`, { method: 'POST', body: {} });
+}
