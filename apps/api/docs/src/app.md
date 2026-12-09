@@ -292,3 +292,6 @@ One more route was mounted: `app.use('/v1/customers', requireAuth, withTenant, c
 
 ## UPDATE (Week 31 Day 2, setup checklist)
 One more route was mounted: `app.use('/v1/setup', requireAuth, withTenant, blockWritesWhenSuspended, setupRouter)` (see [setup.routes.md](routes/setup.routes.md)), with its import beside the Customers one. Nothing else changed.
+
+## Week 31 Day 3 addition (how customers buy)
+Two new mounts: `/v1/buying` (login, shop lock, suspended-shop block; the owner's How customers buy settings) and `/v1/payments` (login and shop lock, read-only; paid orders with method and who confirmed). The public "which buttons" answer is NOT here: it is GET /v1/storefront/:slug/buying in checkout.routes.js.

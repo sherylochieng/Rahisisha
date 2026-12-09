@@ -39,6 +39,8 @@ import costsRouter from './routes/costs.routes.js'; // (Week 31 Day 2) the Add c
 import reportsRouter from './routes/reports.routes.js'; // (Week 31 Day 2) the Reports (Stock report)
 import customersRouter from './routes/customers.routes.js'; // (Week 31 Day 2) the owner's Customers page
 import setupRouter from './routes/setup.routes.js'; // (Week 31 Day 2) the setup checklist
+import buyingRouter from './routes/buying.routes.js'; // (Week 31 Day 3) how customers buy (Order now, Ask on WhatsApp, Call shop)
+import paymentsRouter from './routes/payments.routes.js'; // (Week 31 Day 3) paid orders with method and who confirmed
 import tenantsRouter from './routes/tenants.routes.js';
 import { requireAuth } from './middleware/requireAuth.js';
 import { withTenant }  from './middleware/withTenant.js';
@@ -161,6 +163,8 @@ app.use('/v1/stock', requireAuth, withTenant, blockWritesWhenSuspended, stockRou
 app.use('/v1/costs', requireAuth, withTenant, blockWritesWhenSuspended, costsRouter); // (Week 31 Day 2) the owner's Add costs quick list
 app.use('/v1/reports', requireAuth, withTenant, reportsRouter); // (Week 31 Day 2) the owner's Reports (read only)
 app.use('/v1/customers', requireAuth, withTenant, customersRouter); // (Week 31 Day 2) the owner's Customers page (read only)
+app.use('/v1/buying', requireAuth, withTenant, blockWritesWhenSuspended, buyingRouter); // (Week 31 Day 3) how customers buy
+app.use('/v1/payments', requireAuth, withTenant, paymentsRouter); // (Week 31 Day 3) paid orders: method and who confirmed (read-only)
 app.use('/v1/setup', requireAuth, withTenant, blockWritesWhenSuspended, setupRouter); // (Week 31 Day 2) the setup checklist (steps, payment choice, link shared)
 
 // Inbox route (Week 29 Day 4): WhatsApp + USSD in one list. Same double guard.
