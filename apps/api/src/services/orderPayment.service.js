@@ -7,6 +7,7 @@
 //   calls        : apps/api/src/services/stockReservation.service.js (confirmOrderStock)
 //   used by      : apps/api/src/controllers/mpesa.callback.controller.js (applyPayment)
 //                  apps/api/src/services/reconcile.service.js (reconcileAttempt)
+//                  apps/api/src/services/manualPayment.service.js (markPaidByOwner: the owner confirms a payment made by hand, Week 31 Day 3)
 //   tested by    : apps/api/tests/orderPayment.service.test.js
 //                  apps/api/tests/mpesa.callback.test.js, reconcile.service.test.js (unchanged)
 //   decision     : capstone/adr/ADR-0004-safe-stock-at-payment.md
@@ -108,13 +109,33 @@ import { confirmOrderStock } from './stockReservation.service.js';
 //   db      : the shop-locked connection, inside the caller's open transaction
 //   orderId : the order that has just been paid
 // Returns { short } where short is a list of lines that could not be taken (usually []).
-export async function markOrderPaid(db, orderId) {
+//   confirm : (Week 31 Day 3, optional) HOW it was paid and WHO confirmed it, so the Payments page can say
+//             "Confirmed by M-Pesa" or "Confirmed by you". Shape: { method, by, markedBy, code }.
+//             Left out = the M-Pesa callback and reconcile job, which have always called it with two arguments:
+//             method 'stk', confirmed by 'mpesa'. So those callers did not change.
+//             Real life: the same PAID stamp, plus a line on the slip: "paid by prompt, confirmed by the bank"
+//             or "paid at the till, confirmed by the owner (code QWE12ABCD3)".
+export async function markOrderPaid(db, orderId, confirm = {}) {
+  const how = {
+    method: confirm.method ?? 'stk',
+    by: confirm.by ?? 'mpesa',
+    markedBy: confirm.markedBy ?? null,
+    code: confirm.code ?? null,
+  };
   // Step 1: the status change. "AND status = 'created'" means only an OPEN order can be
   // paid. Real life: you can stamp PAID on a slip only once.
+  // The same single UPDATE also writes how it was paid (never a second UPDATE: a half-written
+  // record would show "Paid" with no "confirmed by"). paid_marked_at is set only for the owner
+  // (the database check orders_paid_owner_chk demands it).
   const updated = await db.query(
-    `UPDATE orders SET status = 'paid', updated_at = NOW()
+    `UPDATE orders
+        SET status = 'paid', updated_at = NOW(),
+            paid_method = $2, paid_confirmed_by = $3,
+            paid_marked_by = $4,
+            paid_marked_at = CASE WHEN $3 = 'owner' THEN NOW() ELSE NULL END,
+            mpesa_code = $5
       WHERE id = $1 AND status = 'created'`,
-    [orderId]
+    [orderId, how.method, how.by, how.markedBy, how.code]
   );
 
   // Exactly one row must change. Zero means it was already paid or not open; a half

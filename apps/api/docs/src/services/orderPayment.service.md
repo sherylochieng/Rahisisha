@@ -59,3 +59,10 @@ Any "payment succeeded" side effect (send ticket, unlock course, extend subscrip
 | Status UPDATE | Stamping "PAID" on the receipt, but only once. |
 | `confirmOrderStock` | Taking the dress off the rail as the stamp goes down. |
 | The throw | The cashier refusing to stamp a receipt that was already stamped or voided. |
+
+## Week 31 Day 3 addition (how customers buy)
+markOrderPaid(db, orderId, confirm = {}) gained an optional third argument: `{ method, by, markedBy, code }`.
+- **Why:** the Payments page must say "Confirmed by M-Pesa" or "Confirmed by you", and the owner's Mark as paid must record who, when and the optional code. Keeping it in this ONE function means the stock rule and the payment record can never drift apart.
+- **What did not change:** the M-Pesa callback and the reconcile job still call it with two arguments. They get the defaults method 'stk' and confirmed by 'mpesa'. The same single UPDATE now also writes `paid_method`, `paid_confirmed_by`, `paid_marked_by`, `paid_marked_at` and `mpesa_code` (never a second UPDATE, so a half-written record is impossible).
+- **New caller:** `markPaidByOwner` in manualPayment.service.js, with by 'owner'.
+- **If something goes wrong:** a database error naming `orders_paid_owner_chk` means a caller passed by 'owner' without the time; this function sets both together, so look for a hand-written UPDATE elsewhere.
