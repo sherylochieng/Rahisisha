@@ -93,7 +93,8 @@ const isBool = (v) => typeof v === 'boolean';
 
 // PIECE 3: parseBuyingOptions(body) -> { ok:true, value } | { ok:false, details }.
 // Real life: the clerk reads the form top to bottom and writes a note beside every box that is wrong.
-export function parseBuyingOptions(body) {
+// (Week 31 Day 3, shopper side) { hasKeys }: a shop that already has automatic M-Pesa does not need a till, so Order now may be saved without pay details. Default false keeps every old caller exactly as before.
+export function parseBuyingOptions(body, { hasKeys = false } = {}) {
   // A body that is not a plain object (array, string, null) is treated as an empty form.
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const details = {};
@@ -120,7 +121,9 @@ export function parseBuyingOptions(body) {
   // Rule 4: checkout on needs valid pay details. parsePaymentChoice owns the till/paybill/number rules.
   let pay = null;
   if (b.checkout === true) {
-    if (b.pay === undefined || b.pay === null || typeof b.pay !== 'object' || Array.isArray(b.pay)) {
+    if (hasKeys && (b.pay === undefined || b.pay === null)) {
+      pay = null; // automatic M-Pesa will be used; nothing to store
+    } else if (b.pay === undefined || b.pay === null || typeof b.pay !== 'object' || Array.isArray(b.pay)) {
       details.pay = 'Add the till, paybill or phone number customers should pay';
     } else {
       const parsed = parsePaymentChoice({ method: 'manual', ...b.pay });
