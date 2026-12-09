@@ -2,6 +2,7 @@
 
 /**
  * FILE: apps/web/src/hooks/useMarkPaid.js   (Week 31 Day 3, How customers buy: the owner presses Mark as paid)
+ * ALSO RELATED (Week 31 Day 4): onPaid now receives what was saved ({} or { code }) so apps/web/src/components/owner/payments/WaitingList.js can build the WhatsApp receipt (apps/web/src/lib/paymentReceipt.js).
  *
  * RELATED FILES:
  *  - apps/web/docs/src/hooks/useMarkPaid.md : the guide for this file.
@@ -22,6 +23,24 @@
  * HOW TO USE: const m = useMarkPaid(orderId, onPaid); m.code, m.setCode(v), m.problem, m.error, m.loading, m.submit(event)
  * REUSE IN FUTURE PROJECTS: 1) School fees: confirm a fee by hand. 2) Farm marketplace: confirm a bank transfer. Swap the lib file and the path.
  * WHEN SOMETHING GOES WRONG: error "not payable" -> the order was already paid or cancelled; reload the panel.
+ *
+ * WHY IT IS USED:
+ *      The hook that sends Mark as paid and reports success. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+ *
+ * PRACTICAL EXAMPLE:
+ *      Real life: after saving, the row shows Paid and the receipt link without a reload.
+ *
+ * DECISIONS:
+ *      Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+ *
+ * WHERE USED:
+ *      See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+ *
+ * TRADEOFFS:
+ *      Gain: one place to change and one place to test. Cost: a reader must follow one import to see the whole picture. Change this only when the behaviour itself changes.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
  */
 
 import { useState } from 'react';
@@ -50,7 +69,8 @@ export function useMarkPaid(orderId, onPaid) {
     try {
       await api.markOrderPaid(orderId, markPaidBody(code));
       resetSubmit();
-      onPaid?.();
+      // (Week 31 Day 4) tell the caller what was saved ({} or { code }), so the WhatsApp receipt can include the code. Callers that ignore it are unaffected.
+      onPaid?.(markPaidBody(code));
     } catch (err) {
       const detail = err.details && typeof err.details.code === 'string' ? err.details.code : '';
       if (detail) { setProblem(detail); failSubmit(''); } else failSubmit(err.message || 'Could not mark this order as paid.');

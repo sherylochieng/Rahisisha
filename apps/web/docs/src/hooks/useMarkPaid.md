@@ -112,3 +112,7 @@ error "not payable" -> the order was already paid or cancelled; reload the panel
 - **Why This File Exists:** holds the typed code, the red message, and the request, so the box only draws.
 - **What It Solves:** Zawadi pastes the code, taps Mark as paid, the order moves to Paid and the panel refreshes.
 - **How To Use:** const m = useMarkPaid(orderId, onPaid); m.code, m.setCode(v), m.problem, m.error, m.loading, m.submit(event)
+
+## Week 31 Day 4 update
+
+After a successful save the hook now calls `onPaid(body)` with what was sent, so a row can show Paid and the receipt link without a reload.
