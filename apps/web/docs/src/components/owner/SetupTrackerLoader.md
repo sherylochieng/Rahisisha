@@ -101,3 +101,7 @@ strip never appears on a page -> that page does not render the loader, or the sh
 - **Why This File Exists:** three pages (contact, product, how customers buy) all want the strip. One server component fetches and draws it so each page adds ONE line.
 - **What It Solves:** the owner opens Add product during setup and sees the strip; an established shop sees nothing (the strip hides itself when setup is complete).
 - **How To Use:** <SetupTrackerLoader current="product" /> as the first line of a page's returned markup.
+
+## Week 31 Day 4 update
+
+Header completion (Week 31 Day 4): this file's header was topped up with the missing sections (WHY IT IS USED, PRACTICAL EXAMPLE, DECISIONS, WHERE USED, TRADEOFFS, EXPLAINED PIECE BY PIECE); nothing was removed.

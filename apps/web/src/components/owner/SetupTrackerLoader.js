@@ -21,6 +21,24 @@
  * HOW TO USE: <SetupTrackerLoader current="product" /> as the first line of a page's returned markup.
  * REUSE IN FUTURE PROJECTS: 1) Salon app: drop it at the top of Services, Hours and Deposits pages. 2) Farm marketplace: same for Produce and Pickup pages. Change SETUP_API_PATH only.
  * WHEN SOMETHING GOES WRONG: strip never appears on a page -> that page does not render the loader, or the shop is complete. Page shows an error -> a redirect was swallowed; check the catch re-throws it.
+ *
+ * WHY IT IS USED:
+ *      The three step pages would otherwise each repeat the fetch, the try/catch and the redirect rule.
+ *
+ * PRACTICAL EXAMPLE:
+ *      <SetupTrackerLoader current="product" /> as the first element of the Add product page.
+ *
+ * DECISIONS:
+ *      Swallow every error except a login redirect: a decorative strip must never take down the form beside it. The redirect check uses Next's own NEXT_REDIRECT digest.
+ *
+ * WHERE USED:
+ *      apps/web/src/app/(authed)/setup/buying/page.js, shop-profile/page.js, products/new/page.js.
+ *
+ * TRADEOFFS:
+ *      Gain: one line per page. Cost: a hidden failure shows as "no strip" with no message; acceptable for decoration, and the API log still shows the failed call.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      isRedirect recognises Next's redirect error. The component fetches setup, returns null on a real error, re-throws a redirect, otherwise draws SetupTracker with trackerView.
  */
 
 import SetupTracker from './SetupTracker';
