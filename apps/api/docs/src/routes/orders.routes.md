@@ -89,3 +89,6 @@ Three new URLs, wired in [orders.routes.js](../../../src/routes/orders.routes.js
 **Order of the routes matters.** `GET /overview` is listed **above** `GET /:id`. Express reads routes top to bottom, and `/:id` would otherwise take the word "overview" as an order id and fail with a database error. Real life: the sign "Reception" must hang above the generic "Room number ..." sign. Proved by test 16 in `tests/ownerOrders.routes.test.js`.
 
 `GET /v1/orders` also accepts `?status ?view ?q ?sort ?paidOnly`, and `PATCH /v1/orders/:id` also accepts `courierName` and `courierRef` when moving to `sent` (both explained in [orders.controller.md](../controllers/orders.controller.md)).
+
+## Week 31 Day 3 addition (how customers buy)
+New route **POST /v1/orders/:id/mark-paid** -> `markPaid` in ownerPayment.controller.js (the owner's Mark as paid, with an optional M-Pesa code). It sits behind the same guards as every order route (login, shop lock, suspended-shop block).

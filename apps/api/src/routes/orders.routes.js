@@ -106,6 +106,9 @@ import { getOrdersOverview, markOrderOpened, markMessageSent } from '../controll
 // It lives in its own file so all money-starting code is in one place.
 import { payOrder } from '../controllers/payments.controller.js';
 
+// (Week 31 Day 3) The owner's "Mark as paid" for a payment made by hand.
+import { markPaid } from '../controllers/ownerPayment.controller.js';
+
 // asyncHandler: wraps a handler so a thrown error reaches the central error
 // handler instead of hanging the request.
 import { asyncHandler } from '../middleware/asyncHandler.js';
@@ -132,6 +135,9 @@ router.patch('/:id', asyncHandler(updateOrderStatus));
 // POST /v1/orders/:id/pay      → start an M-Pesa STK push for this order (Week 29 Day 3)
 // Only STARTS the payment. The callback (Task 3) finishes it.
 router.post('/:id/pay', asyncHandler(payOrder));
+
+// (Week 31 Day 3) POST /v1/orders/:id/mark-paid -> the owner confirms a payment made to the shop's own till, paybill or number
+router.post('/:id/mark-paid', asyncHandler(markPaid));
 
 // (Week 30 Day 3) GET   /v1/orders/:id/detail        -> everything the owner needs on one order (items, customer, delivery number, fee)
 //                  PATCH /v1/orders/:id/delivery-fee  -> set or clear the delivery fee (paid, packed or sent orders only)
