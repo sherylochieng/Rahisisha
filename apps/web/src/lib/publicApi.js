@@ -92,6 +92,8 @@
 
 // (Batch 4a-2) the ?category=...&cursor=... tail is written by shopParams
 import { shopQuery } from './shopParams';
+// (Week 31 Day 3, How customers buy) cleanBuying turns the buying answer into a trusted object (falls back to Order now only).
+import { cleanBuying } from './shopperBuying.js';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -159,4 +161,20 @@ export async function fetchStorefrontProduct(slug, productId) {
 
   const json = await res.json();
   return { shop: json.data.shop, product: json.data.product };
+}
+
+// =============================================================================
+// (Week 31 Day 3, How customers buy) fetchStorefrontBuying(slug) -> the shop's buying answer, always a trusted object.
+// Real life: before drawing the buttons the page reads the shop window sign. If the sign cannot be read (network, an older API),
+// cleanBuying() returns the old behaviour (Order now only), so a hiccup never closes a shop. Related: lib/shopperBuying.js.
+// =============================================================================
+export async function fetchStorefrontBuying(slug) {
+  try {
+    const res = await fetch(`${API_URL}/storefront/${encodeURIComponent(slug)}/buying`, { cache: 'no-store' });
+    if (!res.ok) return cleanBuying(null);
+    const json = await res.json();
+    return cleanBuying(json && json.data);
+  } catch {
+    return cleanBuying(null);
+  }
 }

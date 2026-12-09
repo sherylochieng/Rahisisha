@@ -114,3 +114,7 @@ Asks `GET /v1/storefront/<slug>/products/<id>` and returns `{ shop, product }`, 
 ## ADDED (About and Contact page)
 
 `fetchStorefront(..., extra)` accepts `extra.featured`. When true it adds `featured=1` to the address and the answer carries `featured` (the shop's biggest aisles with a cover photo; an empty list when not asked for).
+
+## Week 31 Day 3 additions (shopper side of How customers buy)
+
+Added `fetchStorefrontBuying(slug)`: reads GET /storefront/:slug/buying and returns a trusted object through `cleanBuying`; on any failure it returns the old behaviour (Order now only), so a hiccup never closes a shop.
