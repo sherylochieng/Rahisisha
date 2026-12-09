@@ -115,3 +115,7 @@ a chip does nothing -> its id is not in METHOD_CHIPS; the page falls back to All
 - **Why This File Exists:** Payments has two views (Paid orders, Wallet) and the paid-orders view filters by how customers paid.
 - **What It Solves:** Zawadi taps Till and sees only till payments; taps Wallet and sees the ledger.
 - **How To Use:** <PaymentsTabs view="orders" method="till" />
+
+## Week 31 Day 4 update
+
+Tabs now come from visibleTabs(hasWallet); Waiting for payment is first and shows a count badge.
