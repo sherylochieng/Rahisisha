@@ -260,3 +260,7 @@ export default function OrderDetailPanel({ orderId, number, shop, onBack, onChan
 ## Week 31 Day 3 additions (How customers buy)
 
 Shows `MarkPaidBox` when `showMarkPaid(order)` (unpaid order that was shown Pay to), and a small box of payment facts (Paid by, Confirmed by you / M-Pesa) from `paymentFacts(order)`. The detail now carries `order.payment`, added in apps/api/src/controllers/orderDelivery.controller.js.
+
+## Week 31 Day 4 update
+
+The Mark as paid form is replaced by a read-only WaitingPaymentNote linking to Payments. Orders packs and delivers; confirming money lives on Payments.

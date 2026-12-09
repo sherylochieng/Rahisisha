@@ -1,5 +1,6 @@
 // =============================================================================
 // FILE: apps/web/src/components/owner/orders/OrderDetailPanel.js   (Week 30 Day 4, owner orders screen)
+// ALSO RELATED (Week 31 Day 4): apps/web/src/components/owner/orders/WaitingPaymentNote.js : replaces the Mark as paid form in this panel; the form moved to apps/web/src/components/owner/payments/WaitingList.js.
 // =============================================================================
 //
 // RELATED FILES
@@ -24,6 +25,21 @@
 // HOW TO USE: <OrderDetailPanel orderId={id} number={3} shop={{ name, payTo }} onBack={...} onChanged={(id, patch) => ...} />
 // REUSE IN FUTURE PROJECTS: a salon booking app (one booking: services, deposit, reminders), a school fee tracker (one pupil: balances, receipts). Copy the shell, swap the sections.
 // WHEN SOMETHING GOES WRONG: stuck on "Loading order" -> GET /orders/:id/detail in Network. The New tag stays -> PATCH /orders/:id/opened failed. Card in the list does not update -> onChanged was not given the list field names (snake_case).
+//
+// WHY IT IS USED
+//   The order side panel on Orders. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// PRACTICAL EXAMPLE
+//   Real life: Orders shows a waiting note with a link to Payments, not a second form.
+//
+// DECISIONS
+//   Kept as one small file with one job (separation of concerns) and shared helpers instead of copied logic (DRY); changed additively in Week 31 Day 4.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// TRADEOFFS
+//   Gain: one place to change and one place to test. Cost: a reader must follow one import to see the whole picture. Change this only when the behaviour itself changes.
 // =============================================================================
 //
 // EXPLAINED PIECE BY PIECE (simple words, real life)
@@ -45,6 +61,8 @@ import OrderMessageSteps from './OrderMessageSteps';
 import OrderStatusActions from './OrderStatusActions';
 // (Week 31 Day 3, How customers buy) Mark as paid for orders waiting on a till / paybill / number payment.
 import MarkPaidBox from './MarkPaidBox';
+// (Week 31 Day 4) Orders packs and delivers; confirming money moved to Payments. The panel now shows a plain waiting line with a link.
+import WaitingPaymentNote from './WaitingPaymentNote';
 import { showMarkPaid, paymentFacts } from '../../../lib/markPaid';
 
 // Fee box only makes sense while the order is alive and paid.
@@ -164,7 +182,8 @@ export default function OrderDetailPanel({ orderId, number, shop, onBack, onChan
         )}
       </section>
 
-      {showMarkPaid(order) && <MarkPaidBox orderId={order.orderId} saidPaid={facts.saidPaid} onPaid={() => moved({ status: 'paid' })} />}
+      {/* (Week 31 Day 4) was the Mark as paid form; the one confirm form now lives on the Payments page (Waiting for payment tab). */}
+      {showMarkPaid(order) && <WaitingPaymentNote saidPaid={facts.saidPaid} />}
 
       {facts.lines.length > 0 && (
         <dl className="rounded-2xl border border-gray-200 bg-white p-4 text-sm">
