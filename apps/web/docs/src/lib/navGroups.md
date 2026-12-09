@@ -42,3 +42,7 @@ A page under More: its href is in no group. A heading missing: none of its hrefs
 
 ## IF YOU ONLY READ THIS PART
 Groups hold links only; unlisted pages still show.
+
+## Week 31 Day 3 additions (How customers buy)
+
+`/wallet` left the `money` group (Wallet is now a tab inside Payments) and `/setup/buying` joined the `shop` group, so it shows under My shop. One expectation in tests/navGroups.test.mjs changed to ['Sales', 'Payments'].

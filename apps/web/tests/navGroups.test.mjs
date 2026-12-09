@@ -34,7 +34,7 @@ test('1. every page in the menu sits in exactly one group', () => {
 test('2. the groups and their order', () => {
   const g = groupedNav(items);
   assert.deepEqual(g.map((x) => x.label), ['Your day', 'Sell to customers', 'Your products', 'Track your money', 'Grow your business', 'My shop']);
-  assert.deepEqual(g[3].items.map((i) => i.label), ['Sales', 'Payments', 'Wallet']);
+  assert.deepEqual(g[3].items.map((i) => i.label), ['Sales', 'Payments']);
   assert.deepEqual(g[0].items.map((i) => i.href), ['/dashboard', '/today']);
 });
 

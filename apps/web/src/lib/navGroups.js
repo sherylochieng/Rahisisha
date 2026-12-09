@@ -23,15 +23,15 @@
 
 // -----------------------------------------------------------------------------
 // NAV_GROUPS: the headings, the icon name for each (see NavIcon.js) and the page links under each.
-// Real life: "Track your money" holds Sales, Payments and Wallet.
+// Real life: "Track your money" holds Sales and Payments (the wallet ledger now lives inside Payments).
 // -----------------------------------------------------------------------------
 export const NAV_GROUPS = [
   { id: 'day', label: 'Your day', icon: 'sun', hrefs: ['/dashboard', '/today'] },
   { id: 'sell', label: 'Sell to customers', icon: 'bag', hrefs: ['/orders', '/inbox', '/customers'] },
   { id: 'products', label: 'Your products', icon: 'box', hrefs: ['/products', '/stock'] },
-  { id: 'money', label: 'Track your money', icon: 'cash', hrefs: ['/sales', '/payments', '/wallet'] },
+  { id: 'money', label: 'Track your money', icon: 'cash', hrefs: ['/sales', '/payments'] },
   { id: 'grow', label: 'Grow your business', icon: 'trend', hrefs: ['/reports'] },
-  { id: 'shop', label: 'My shop', icon: 'store', hrefs: ['/shop-profile', '/settings'] },
+  { id: 'shop', label: 'My shop', icon: 'store', hrefs: ['/shop-profile', '/setup/buying', '/settings'] },
 ];
 
 // -----------------------------------------------------------------------------
