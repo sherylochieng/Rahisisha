@@ -136,7 +136,7 @@ describe('How customers buy (owner settings)', () => {
   test('7. the public answer shows buttons and the call number, but never the till', async () => {
     const res = await publicBuying();
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ checkout: true, inquiry: true, call: true, whatsappNumber: '254712345678', callNumber: '254722345678' });
+    expect(res.body.data).toEqual({ checkout: true, inquiry: true, call: true, whatsappNumber: '254712345678', callNumber: '254722345678', handPay: true });
     expect(JSON.stringify(res.body)).not.toContain('5123456');
   });
 
@@ -151,7 +151,7 @@ describe('How customers buy (owner settings)', () => {
 
   // REAL LIFE: when only Call is on, the public answer hides Order now and Ask on WhatsApp.
   test('9. the public answer follows the switches', async () => {
-    expect((await publicBuying()).body.data).toEqual({ checkout: false, inquiry: false, call: true, whatsappNumber: null, callNumber: '254722345678' });
+    expect((await publicBuying()).body.data).toEqual({ checkout: false, inquiry: false, call: true, whatsappNumber: null, callNumber: '254722345678', handPay: true });
   });
 
   // REAL LIFE: a stale page or a hand-made request must not create web orders for a shop that said "ask first".

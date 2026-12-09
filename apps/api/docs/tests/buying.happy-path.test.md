@@ -253,3 +253,7 @@ describe('How customers buy (owner settings)', () => {
 ## Week 31 Day 3 additions (shopper side of How customers buy)
 
 Test 13 added (a shop with M-Pesa keys can turn Order now on without a till; a shop without keys is still refused). Tests 7 and 9 now expect `whatsappNumber` in the public answer (a value while Ask on WhatsApp is on, null when off).
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+Tests 7 and 9 now expect `handPay: true` in the public answer (a shop with no M-Pesa keys takes payment by hand). The expectations only gained that field; every other value is as before.
