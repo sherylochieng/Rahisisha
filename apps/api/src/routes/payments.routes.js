@@ -60,10 +60,13 @@
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { listPayments } from '../controllers/paymentsList.controller.js';
+import { getPaymentsSummary } from '../controllers/paymentsSummary.controller.js';
 
 const router = Router();
 
 // The list.
+// (Week 31 Day 4) GET /v1/payments/summary: the three top cards of the Payments page. Listed first; it cannot clash with '/' but reads clearly.
+router.get('/summary', asyncHandler(getPaymentsSummary));
 router.get('/', asyncHandler(listPayments));
 
 export default router;

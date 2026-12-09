@@ -91,3 +91,7 @@ export default router;
 - **Danger:** Mounting it without requireAuth and withTenant would let the list run with no shop selected; row-level security would then show nothing, but the guard must still be there.
 - **Rules:** One GET only. Errors reach the central handler through asyncHandler.
 - **If something goes wrong:** Symptom: 404 on /v1/payments. Cause: not mounted in app.js. Symptom: 401. Cause: not logged in.
+
+## Week 31 Day 4 update
+
+Added `GET /v1/payments/summary` (asyncHandler(getPaymentsSummary)). It is registered before any `/:id` style route so 'summary' is never read as an id.
