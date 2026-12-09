@@ -97,3 +97,11 @@ error page -> GET /v1/buying failed (migration 045 not run on this database?).
 - **Why This File Exists:** loads what the shop saved (so the form starts filled in) and the shop name.
 - **What It Solves:** Zawadi opens the page, sees last time's choices and changes them.
 - **How To Use:** open /setup/buying while signed in.
+
+## Week 31 Day 4 update (added, nothing above was removed)
+
+**What changed:** the page now draws `<SetupTrackerLoader current="payment" />` as its first element and reads the setup answer with `serverGetOptional(SETUP_API_PATH).catch(() => null)`. From it, `nextStepView(setup, { saved: 'payment' })` builds the `nextStep` passed to `BuyingForm`.
+
+**Why the one `catch`:** the buying read (`serverGet(BUYING_API_PATH)`) is still NOT caught: a failed read must show the error page, never a calm form with wrong switches. Only the extra, decorative setup read may fail softly. The test `buyingLayout.test.mjs` test 1 was widened to say exactly that (one catch, on the setup read only).
+
+**When something goes wrong:** no strip on top -> setup is complete or the setup read failed (by design). After saving, no next button -> the setup read failed or no other step is open.
