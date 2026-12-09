@@ -64,3 +64,7 @@ The "Set up my shop" button no longer disappears when the shop is ready: it turn
 ## Week 31 Day 3 additions (How customers buy)
 
 NAV_ITEMS: added 'How customers buy' (/setup/buying) after Shop profile; removed 'Wallet' (it opens from Payments > Wallet; /wallet still redirects to /payments). tests/customersLayout.test.mjs test 6 now compares Customers with Reports.
+
+## Week 31 Day 4 update
+
+Menu label Inbox renamed Customer messages; the link still goes to /inbox.

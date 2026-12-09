@@ -4,6 +4,7 @@
 
 // =============================================================================
 // Sidebar.js — the menu on the left of the dashboard
+// FILE: apps/web/src/components/owner/Sidebar.js
 // =============================================================================
 //
 // WHY THIS FILE EXISTS:
@@ -54,6 +55,21 @@
 //   you scroll a long page and scrolls inside itself if the menu is taller than the screen. The full-height navy colour is
 //   now painted by the wrapper in app/(authed)/layout.js (bg-brand-navy). Phones are unchanged (MobileNav).
 //   Real life: a sign bolted to the wall at eye level instead of a sign that walks away when you scroll.
+//
+// WHY IT IS USED
+//   The left menu of the owner area. It is called whenever the owner opens the screen or the request this file serves; without it the owner would see nothing or the old behaviour.
+//
+// WHERE USED
+//   See RELATED FILES at the top of this file; the app wires it in through its normal import or route.
+//
+// EXPLAINED PIECE BY PIECE
+//   Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
+//
+// REUSE IN FUTURE PROJECTS
+//   A salon booking app or a school fee tracker can copy this shape: keep the rule in one shared helper, keep this file thin, and rename the shop words. First test to run: the matching test file.
+//
+// WHEN SOMETHING GOES WRONG
+//   Symptom: the screen or number looks wrong. Cause: usually the data this file reads or a shared helper it calls. Look at RELATED FILES, run the matching test, fix the shared helper, not a copy.
 // =============================================================================
 
 // Link: Next.js's link that changes page without a full reload
@@ -76,7 +92,7 @@ export const NAV_ITEMS = [
   // (Week 31 Day 1) Today: the "Needs you today" page (orders to pack, messages, low stock, missing costs). Shows a count badge.
   { label: 'Today',     href: '/today',     ready: true  },
   { label: 'Sales',     href: '/sales',     ready: true  },
-  { label: 'Inbox',     href: '/inbox',     ready: true  },
+  { label: 'Customer messages', href: '/inbox', ready: true  },   // (Week 31 Day 4) renamed from Inbox: it lists WhatsApp and USSD messages from customers
   { label: 'Payments',  href: '/payments',  ready: true  },
   { label: 'Products',  href: '/products',  ready: true },
   // (Week 30 Day 5, Batch C1) the Stock page: what you have, add received stock, see its history
