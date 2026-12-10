@@ -80,3 +80,7 @@ REPORTS_HUB gained three entries (payments, unpaid, sales) pointing at the new r
 **When something goes wrong:** A card does nothing -> its href is wrong; tests: apps/web/tests/reportsView.test.mjs checks the four hrefs.
 
 **Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+REPORTS_HUB has a fifth card, Interest and visits, linking to apps/web/src/app/(authed)/reports/interest/page.js. Nothing was removed.

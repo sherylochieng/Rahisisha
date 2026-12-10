@@ -48,6 +48,9 @@
  *
  * PRACTICAL EXAMPLE:
  *      stockReportHref({ tab: "value" }) builds the Stock report address; REPORTS_HUB draws the four hub cards.
+ *
+ * UPDATE (Week 31 Day 4, Interest and visits):
+ *      REPORTS_HUB has a fifth card, Interest and visits, linking to apps/web/src/app/(authed)/reports/interest/page.js. Nothing was removed.
  */
 
 import { kes } from './salesView.js';
@@ -80,6 +83,8 @@ export const REPORTS_HUB = [
   { key: 'payments', title: 'Payments received', text: 'Money that came in, by day and by way of paying.', href: '/reports/payments' },
   { key: 'unpaid', title: 'Unpaid orders', text: 'Who still owes you, oldest first, with a WhatsApp reminder.', href: '/reports/unpaid' },
   { key: 'sales', title: 'Sales by category', text: 'Which kind of product earns the most.', href: '/reports/sales' },
+  // (Week 31 Day 4, Interest and visits) how many people looked, tapped WhatsApp or Call, and which products they asked about.
+  { key: 'interest', title: 'Interest and visits', text: 'How many people looked at your shop, and who got in touch.', href: '/reports/interest' },
 ];
 
 // The table: four columns on a wide screen. The grey bar and every row share STOCK_REPORT_GRID so the columns line up.
