@@ -17,6 +17,30 @@
  * RULES: every card is a real link. HOW TO USE: add a line to REPORTS_HUB to add a report.
  * REUSE IN FUTURE PROJECTS: any app with several reports: a hub page driven by one list.
  * WHEN SOMETHING GOES WRONG: a report is missing -> it is not in REPORTS_HUB.
+ *
+ * ALSO (Week 31 Day 4, Reports and Payments search):
+ *      The hub now shows three more cards (Payments received, Unpaid orders, Sales by category) because REPORTS_HUB lists them. No code change here: the list drives the page.
+ *
+ * SYSTEM DESIGN PRINCIPLE:
+ *      Single source of truth (REPORTS_HUB) and a thin page.
+ *
+ * WHY IT IS USED:
+ *      The menu item Reports opens this page.
+ *
+ * PRACTICAL EXAMPLE:
+ *      Amina taps Reports and sees four cards: Stock report, Payments received, Unpaid orders, Sales by category.
+ *
+ * DECISIONS:
+ *      A list-driven hub: adding a report is one line, not a page edit.
+ *
+ * WHERE USED:
+ *      Sidebar Reports item.
+ *
+ * TRADEOFFS:
+ *      Gain: tiny page. Cost: no grouping; add sections if the list passes about eight.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      The page maps REPORTS_HUB to one StatTile each.
  */
 
 import PageHeader from '../../../components/shared/PageHeader';

@@ -1,7 +1,7 @@
 **FILE: apps/web/src/app/(authed)/reports/page.js** (Week 31 Day 2, the Reports hub)
 
 RELATED FILES
-- [page.js](../../../src/app/(authed)/reports/page.js) : the code.
+- [page.js](../../../src/app/%28authed%29/reports/page.js) : the code.
 - [stockReportView.md](../lib/stockReportView.md) : REPORTS_HUB.
 - [reports.stock.page.md](reports.stock.page.md) : the report it links to.
 - [Sidebar.md](../components/owner/Sidebar.md) : the Reports menu item.
@@ -35,3 +35,17 @@ A report is missing: it is not in REPORTS_HUB.
 
 ## IF YOU ONLY READ THIS PART
 A list of report cards; add a line to add a report.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+The hub now lists three more reports because REPORTS_HUB lists them: Payments received, Unpaid orders, Sales by category.
+
+**Line by line (new pieces only):**
+
+- No code change in the page; the list drives it.
+
+**Real life:** Amina taps Reports and sees four cards.
+
+**When something goes wrong:** A report is missing -> it is not in REPORTS_HUB (apps/web/src/lib/stockReportView.js).
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
