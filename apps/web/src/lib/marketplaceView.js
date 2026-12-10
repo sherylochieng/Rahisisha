@@ -1,5 +1,8 @@
 // =============================================================================
 // FILE: apps/web/src/lib/marketplaceView.js   (Week 30 Day 3, marketplace pages, step 4)
+//
+// UPDATE (Week 31 Day 5, products page gets the same filters as the shops page)
+//   readMarketplaceParams now also returns verified (true only for ?verified=1), marketplaceHref and pageHref write it back as verified=1, and toApiQuery sends verified=1 to the API. The towns and categories pickers on Explore products reuse toTownsApiQuery from the shops side. The old words (q, category, town, sort) behave exactly as before.
 // =============================================================================
 //
 // RELATED FILES
@@ -101,13 +104,15 @@ const one = (v) => (typeof v === 'string' ? v.trim() : '');
 // What: turn the address words into clean filters. Why: pages must never trust the address.
 // Example: { q:' dress ', sort:'bogus' } -> { q:'dress', sort:'newest' }
 export function readMarketplaceParams(searchParams = {}) {
-  const out = { q: '', category: '', town: '', sort: 'newest' };
+  const out = { q: '', category: '', town: '', verified: false, sort: 'newest' };
   for (const key of ALLOWED) {
     const value = one(searchParams[key]);
     if (!value) continue;
     if (key === 'sort') out.sort = SORT_WORDS.includes(value) ? value : 'newest';
     else out[key] = value.slice(0, 60);
   }
+  // (Week 31 Day 5) the Verified only switch, read the same way as on the shops page: only 1 turns it on.
+  out.verified = one(searchParams.verified) === '1';
   return out;
 }
 
@@ -122,6 +127,7 @@ export function marketplaceHref(path, params = {}) {
     if (key === 'sort' && value === 'newest') continue; // the default needs no word
     parts.set(key, value);
   }
+  if (params.verified) parts.set('verified', '1'); // (Week 31 Day 5) keep the Verified only switch in the address
   const text = parts.toString();
   return text ? `${path}?${text}` : path;
 }
@@ -143,6 +149,7 @@ export function toApiQuery(params = {}, extra = {}) {
     const value = one(params[key]);
     if (value) query[key] = value;
   }
+  if (params.verified) query.verified = '1'; // (Week 31 Day 5) the API reads verified=1
   return { ...query, ...extra };
 }
 

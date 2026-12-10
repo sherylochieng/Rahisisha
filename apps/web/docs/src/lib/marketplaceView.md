@@ -285,3 +285,10 @@ toTownsApiQuery({ q: 'dress', town: 'nairobi', verified: true, sort: 'most_produ
 ```
 
 How it works: it reuses `toShopApiQuery` (so the cleaning rules stay in one place) with the town blanked and the sort set to the default, then keeps only the three words. Tested by "the towns API query keeps the search word, category and verified switch only". Used by `shops/page.js`. Nothing above it changed.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- `readMarketplaceParams` now also returns `verified` (true only for `?verified=1`). `marketplaceHref` and `pageHref` write it back as `verified=1`, and `toApiQuery` sends `verified=1` to the API. The old words (q, category, town, sort) behave exactly as before.
+- **When something goes wrong:** Verified only is lost when you tap another pill -> the page built its own address instead of `marketplaceHref`. Nothing else in this guide changed.
+
+Nothing was removed from this guide by this update.
