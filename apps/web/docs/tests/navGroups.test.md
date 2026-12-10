@@ -21,3 +21,7 @@ Test 1 after adding a page: add its href to a group in navGroups.js.
 
 ## IF YOU ONLY READ THIS PART
 Tests 1 and 3 keep every page reachable.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+Tests 6 and 7 pin activeHref (apps/web/src/lib/navGroups.js). Nothing was removed.

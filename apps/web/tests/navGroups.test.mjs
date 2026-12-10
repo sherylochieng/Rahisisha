@@ -10,6 +10,9 @@
  * WHY THIS FILE EXISTS: no page may disappear from the menu, and every group needs an icon that exists.
  * HOW TO USE: node --test tests/navGroups.test.mjs
  * WHEN A TEST FAILS: see the guide; tests 1 (every page listed once) and 3 (a new page is never hidden) matter most.
+ *
+ * UPDATE (Week 31 Day 4, Interest and visits):
+ *      Tests 6 and 7 pin activeHref (apps/web/src/lib/navGroups.js). Nothing was removed.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -60,4 +63,25 @@ test('4. every group icon exists in NavIcon', () => {
 test('5. groupedNav returns the real items, not copies of labels', () => {
   const g = groupedNav(items);
   assert.equal(g[1].items[0], items.find((i) => i.href === '/orders'));
+});
+
+// ---------------------------------------------------------------------------
+// (Week 31 Day 4, Interest and visits) activeHref: only the best-matching menu line lights up.
+// ---------------------------------------------------------------------------
+import { activeHref } from '../src/lib/navGroups.js';
+
+// REAL LIFE: on /reports/interest both Reports and Interest and visits match; only the longer one may light up.
+test('6. activeHref picks the longest matching menu address', () => {
+  assert.equal(activeHref('/reports/interest', items), '/reports/interest');
+  assert.equal(activeHref('/reports/stock', items), '/reports');
+  assert.equal(activeHref('/reports', items), '/reports');
+  assert.equal(activeHref('/orders/123', items), '/orders');
+});
+
+// REAL LIFE: a page that is not in the menu lights nothing, and bad input never crashes the menu.
+test('7. activeHref returns null when nothing matches or the input is damaged', () => {
+  assert.equal(activeHref('/nowhere', items), null);
+  assert.equal(activeHref('/reports/interesting', items), '/reports', 'a longer word is not a sub-page');
+  assert.equal(activeHref(undefined, items), null);
+  assert.equal(activeHref('/orders', null), null);
 });
