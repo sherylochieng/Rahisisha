@@ -18,9 +18,14 @@
  * HOW TO USE: <ContactButtons buttons={contactButtons(buying, { shopName, productName, url })} />
  * REUSE IN FUTURE PROJECTS: any shop-like page that offers chat and call: pass your own buttons.
  * WHEN SOMETHING GOES WRONG: nothing shows -> the shop's numbers are invalid or the switches are off.
+ *
+ * UPDATE (Week 31 Day 4, Interest and visits):
+ *      New optional prop onTap(id): called with the tapped button id so ProductBuyBox can count WhatsApp and Call taps (apps/web/src/lib/trackEvent.js kindForButton). Callers that pass nothing behave exactly as before. Nothing was removed.
  */
 
-export default function ContactButtons({ buttons, className = '' }) {
+// (Week 31 Day 4, Interest and visits) onTap(id) is optional: called with the tapped button's id ('inquiry' = Ask on WhatsApp, 'call' = Call shop)
+// so the product page can count the tap. Nothing else about the buttons changes, and callers that pass nothing behave exactly as before.
+export default function ContactButtons({ buttons, className = '', onTap = null }) {
   if (!Array.isArray(buttons) || buttons.length === 0) return null;
   return (
     <div className={`flex gap-2 ${className}`}>
@@ -28,6 +33,7 @@ export default function ContactButtons({ buttons, className = '' }) {
         <a
           key={b.id}
           href={b.href}
+          onClick={onTap ? () => onTap(b.id) : undefined}
           {...(b.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           className="flex h-12 flex-1 flex-col items-center justify-center rounded-lg border-2 border-brand-navy bg-white px-2 text-sm font-semibold leading-tight text-brand-navy transition hover:bg-gray-50 active:scale-95"
         >

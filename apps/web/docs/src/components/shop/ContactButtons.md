@@ -89,3 +89,7 @@ nothing shows -> the shop's numbers are invalid or the switches are off.
 - **Why This File Exists:** one place draws the outline buttons so the product page and the checkout note look and behave the same (DRY).
 - **What It Solves:** a shopper taps Ask on WhatsApp and WhatsApp opens with the product name and link typed in.
 - **How To Use:** <ContactButtons buttons={contactButtons(buying, { shopName, productName, url })} />
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+New optional prop onTap(id): called with the tapped button id so ProductBuyBox can count WhatsApp and Call taps (apps/web/src/lib/trackEvent.js kindForButton). Callers that pass nothing behave exactly as before. Nothing was removed.
