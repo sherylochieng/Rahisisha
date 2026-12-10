@@ -69,3 +69,7 @@ New optional prop `setupNav`: a "Set up my shop (2 of 4)" chip first in the row 
 
 ## UPDATE (Week 31 Day 2, button always visible)
 The setup chip also stays when the shop is ready (quiet style, "Ready").
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+The active line is now chosen by activeHref (apps/web/src/lib/navGroups.js), so Reports and Interest and visits are never both lit. One line changed: the old test pathname === href || startsWith(href + '/') now lives inside activeHref.

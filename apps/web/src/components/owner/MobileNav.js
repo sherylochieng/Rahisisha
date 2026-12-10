@@ -70,6 +70,9 @@
 //
 // PIECE 6: ready true  =  "A REAL LINK"
 //   A tall, thumb-sized button (py-2.5) that goes to the page.
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   The active line is now chosen by activeHref (apps/web/src/lib/navGroups.js), so Reports and Interest and visits are never both lit. One line changed: the old test pathname === href || startsWith(href + '/') now lives inside activeHref.
 // =============================================================================
 
 import Link from 'next/link';
@@ -77,6 +80,7 @@ import { usePathname } from 'next/navigation';
 
 // The SAME list the Sidebar uses (see DANGER)
 import { NAV_ITEMS } from './Sidebar';
+import { activeHref } from '../../lib/navGroups';   // (Week 31 Day 4) picks the one best-matching menu line
 // (Week 31 Day 1) NavBadge: the same small count as in the Sidebar (todayBadge comes from (authed)/layout.js).
 import NavBadge from './NavBadge';
 
@@ -99,7 +103,8 @@ export default function MobileNav({ todayBadge = null, setupNav = null }) {
           </li>
         )}
         {NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+          // (Week 31 Day 4) activeHref picks the ONE best match, so on /reports/interest only Interest and visits is lit, not Reports too.
+          const isActive = item.href === activeHref(pathname, NAV_ITEMS);
 
           // NOT BUILT YET: grey text, no link
           if (!item.ready) {
