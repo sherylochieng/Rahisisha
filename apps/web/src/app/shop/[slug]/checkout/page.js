@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════════════════════
 // FILE: apps/web/src/app/shop/[slug]/checkout/page.js
 // ALSO RELATED (Week 31 Day 4): apps/web/src/lib/shopperBuying.js : buying.handPay decides the checkout words (added Week 31 Day 4).
+// ALSO RELATED (Week 31 Day 4): apps/web/src/components/shop/OrdersLink.js : the Orders button now sits in this page's header too, so a shopper can reach My orders without going back to the shop home page. Checked by apps/web/tests/shopperLayout.test.mjs.
 // ═══════════════════════════════════════════════════════════
 //
 // WHY THIS FILE EXISTS
@@ -90,6 +91,8 @@ import { CartProvider } from '../../../../components/shop/CartProvider';
 import OtherBasketsNote from '../../../../components/shop/OtherBasketsNote';
 import CheckoutFlow from '../../../../components/shop/CheckoutFlow';
 import ShopFooter from '../../../../components/shop/ShopFooter';
+// (Week 31 Day 4) the same Orders button the shop home page has, so My orders is one tap from checkout too.
+import OrdersLink from '../../../../components/shop/OrdersLink';
 
 // Ask the API for the shop (its name). null means "no such shop".
 async function getShop(params) {
@@ -126,15 +129,22 @@ export default async function CheckoutPage({ params }) {
       <div className="flex min-h-screen flex-col bg-gray-50">
         {/* THE SHOP'S NAME BOARD, with a way back to the shelves */}
         <header className="bg-brand-navy text-white">
-          <div className="mx-auto max-w-lg px-4 py-6">
-            <Link
-              href={`/shop/${slug}`}
-              className="text-sm text-gray-300 transition hover:text-white"
-            >
-              ← Back to the shop
-            </Link>
-            <h1 className="mt-3 font-display text-2xl font-bold">{shop.name}</h1>
-            <p className="mt-1 text-sm text-gray-300">{orderingOpen ? 'Checkout. Pay with M-Pesa.' : 'Contact the shop to order.'}</p>
+          {/* (Week 31 Day 4) flex + justify-between: the words on the left, the Orders button on the right. min-w-0 lets a long shop name wrap instead of pushing the button off the screen. */}
+          <div className="mx-auto flex max-w-lg items-start justify-between gap-4 px-4 py-6">
+            <div className="min-w-0">
+              <Link
+                href={`/shop/${slug}`}
+                className="text-sm text-gray-300 transition hover:text-white"
+              >
+                ← Back to the shop
+              </Link>
+              <h1 className="mt-3 font-display text-2xl font-bold">{shop.name}</h1>
+              <p className="mt-1 text-sm text-gray-300">{orderingOpen ? 'Checkout. Pay with M-Pesa.' : 'Contact the shop to order.'}</p>
+            </div>
+            {/* (Week 31 Day 4) My orders, one tap away. Same button as the shop home page. */}
+            <div className="shrink-0">
+              <OrdersLink slug={slug} variant="row" />
+            </div>
           </div>
         </header>
 
