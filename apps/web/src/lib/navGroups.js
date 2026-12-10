@@ -22,6 +22,9 @@
  *
  * UPDATE (Week 31 Day 4, Interest and visits):
  *      Group 'grow' now lists /reports and /reports/interest. New function activeHref(pathname, items): the one menu line that best matches the page (longest address wins). Tested in apps/web/tests/navGroups.test.mjs tests 6 and 7. Nothing was removed.
+ *
+ * UPDATE (Week 31 Day 5, owner menu, Settings and page intros):
+ *      Money group now lists /sales, /payments, /costs; shop group lists /setup, /shop-profile, /setup/buying, /settings; new group Help with /guide. Nothing was removed.
  */
 
 // -----------------------------------------------------------------------------
@@ -32,9 +35,11 @@ export const NAV_GROUPS = [
   { id: 'day', label: 'Your day', icon: 'sun', hrefs: ['/dashboard', '/today'] },
   { id: 'sell', label: 'Sell to customers', icon: 'bag', hrefs: ['/orders', '/inbox', '/customers'] },
   { id: 'products', label: 'Your products', icon: 'box', hrefs: ['/products', '/stock'] },
-  { id: 'money', label: 'Track your money', icon: 'cash', hrefs: ['/sales', '/payments'] },
+  { id: 'money', label: 'Track your money', icon: 'cash', hrefs: ['/sales', '/payments', '/costs'] },   // (Week 31 Day 5) Costs joins: it feeds the profit shown in Sales
   { id: 'grow', label: 'Grow your business', icon: 'trend', hrefs: ['/reports', '/reports/interest'] },
-  { id: 'shop', label: 'My shop', icon: 'store', hrefs: ['/shop-profile', '/setup/buying', '/settings'] },
+  { id: 'shop', label: 'My shop', icon: 'store', hrefs: ['/setup', '/shop-profile', '/setup/buying', '/settings'] },   // (Week 31 Day 5) Setup joins
+  // (Week 31 Day 5) Help: the Guide page, how to use Rahisisha
+  { id: 'help', label: 'Help', icon: 'book', hrefs: ['/guide'] },
 ];
 
 // -----------------------------------------------------------------------------

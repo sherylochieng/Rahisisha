@@ -50,3 +50,7 @@ Groups hold links only; unlisted pages still show.
 ## UPDATE (Week 31 Day 4, Interest and visits)
 
 Group 'grow' now lists /reports and /reports/interest. New function activeHref(pathname, items): the one menu line that best matches the page (longest address wins). Tested in apps/web/tests/navGroups.test.mjs tests 6 and 7. Nothing was removed.
+
+## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+
+Money group now lists /sales, /payments, /costs; shop group lists /setup, /shop-profile, /setup/buying, /settings; new group Help with /guide. Nothing was removed.
