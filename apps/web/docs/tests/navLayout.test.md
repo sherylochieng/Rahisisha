@@ -26,3 +26,7 @@ Test 1 protects the phone menu.
 
 ## UPDATE (Week 31 Day 2)
 Test 7 now expects `setupNavView` to return `Ready` (not `null`) when the shop is complete, because the button stays.
+
+## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+
+Test 4 expects <NavIcon name={item.icon} /> on items and none on headings; test 6 ignores the closed old MobileNav comment. Nothing important was removed.

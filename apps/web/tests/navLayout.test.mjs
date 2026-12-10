@@ -10,6 +10,9 @@
  * WHY THIS FILE EXISTS: layout rules that pure functions cannot prove; it reads the source (without comment lines).
  * HOW TO USE: node --test tests/navLayout.test.mjs
  * WHEN A TEST FAILS: see the guide; tests 1 (the flat list is kept) and 4 (icons are decoration only) matter most.
+ *
+ * UPDATE (Week 31 Day 5, owner menu, Settings and page intros):
+ *      Test 4 expects <NavIcon name={item.icon} /> on items and none on headings; test 6 ignores the closed old MobileNav comment. Nothing important was removed.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +57,9 @@ test('3. the setup button is conditional and links to the setup page', () => {
 test('4. icons are decoration only', () => {
   assert.match(icon, /aria-hidden="true"/);
   assert.match(icon, /stroke="currentColor"/);
-  assert.match(sidebar, /<NavIcon name=\{group\.icon\} \/>/);
+  // (Week 31 Day 5) headings are words only now; every item draws its OWN icon from the one NAV_ITEMS list.
+  assert.match(sidebar, /<NavIcon name=\{item\.icon\} \/>/);
+  assert.doesNotMatch(sidebar, /<NavIcon name=\{group\.icon\} \/>/);
 });
 
 // REAL LIFE: the menu is a named landmark, so a screen reader user can jump to it.
@@ -66,7 +71,9 @@ test('5. the menu is a labelled nav', () => {
 test('6. the layout builds setupNav once and gives it to both menus', () => {
   assert.match(layout, /setupNavView\(setupData\)/);
   assert.match(layout, /setupNav=\{setupNav\}/);
-  assert.equal((layout.match(/setupNav=\{setupNav\}/g) || []).length, 2);
+  // (Week 31 Day 5) the two menus are now the Sidebar and the phone MobileBottomBar; the old MobileNav line is kept only as a closed comment, so it is not counted.
+  const live = layout.split('\n').filter((l) => !l.includes('*/}')).join('\n');
+  assert.equal((live.match(/setupNav=\{setupNav\}/g) || []).length, 2);
 });
 
 // REAL LIFE: the button shows the same count as the thin line, and says Ready (but stays) once the shop is ready.
