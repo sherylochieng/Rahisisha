@@ -123,3 +123,17 @@ Tabs now come from visibleTabs(hasWallet); Waiting for payment is first and show
 ## Week 31 Day 4 update: shared pills and one header
 
 The tab row and the method chips are now two shared FilterPills (the same orange-outline pills as Orders and Stock) instead of hand-styled links. The Waiting tab shows its count in the label, for example Waiting for payment (3).
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+New prop `filters` keeps the search word and days when you tap a method chip.
+
+**Line by line (new pieces only):**
+
+- The chips call paymentsHref with `...filters`.
+
+**Real life:** Search 3500, tap Till: only Till payments of KES 3,500 remain.
+
+**When something goes wrong:** Chip drops the search -> filters is not passed from PaymentsHeader.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

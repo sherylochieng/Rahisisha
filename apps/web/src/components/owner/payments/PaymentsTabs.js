@@ -37,6 +37,9 @@
  *
  * EXPLAINED PIECE BY PIECE:
  *      Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
+ *
+ * ALSO (Week 31 Day 4, Reports and Payments search):
+ *      New prop filters keeps the search word and days when you switch a method chip. See apps/web/tests/paymentsSearch.test.mjs.
  */
 
 import FilterPills from '../../shared/FilterPills';
@@ -44,7 +47,7 @@ import { visibleTabs, METHOD_CHIPS, paymentsHref } from '../../../lib/paymentsVi
 
 // (Week 31 Day 4) Both rows are the shared FilterPills (the same pills as Orders and Stock: orange outline on the chosen one), not hand-styled links.
 // Real life: Waiting for payment (3) | Paid orders on one row, and under Paid orders the chips All | Till | Paybill | Send money.
-export default function PaymentsTabs({ view, method, hasWallet = false, waitingCount = 0 }) {
+export default function PaymentsTabs({ view, method, hasWallet = false, waitingCount = 0, filters = {} }) {
   // The tabs. The waiting count goes in the label so it reads "Waiting for payment (3)".
   const tabs = visibleTabs(hasWallet).map((t) => ({
     key: t.id,
@@ -52,7 +55,8 @@ export default function PaymentsTabs({ view, method, hasWallet = false, waitingC
     href: paymentsHref({ view: t.id, explicit: true }),
   }));
   // The method chips (only for paid orders).
-  const chips = METHOD_CHIPS.map((c) => ({ key: c.id, label: c.label, href: paymentsHref({ view: 'orders', method: c.id, explicit: true }) }));
+  // (Week 31 Day 4) a chip keeps the search word and paid days, so Till narrows what you searched instead of starting again.
+  const chips = METHOD_CHIPS.map((c) => ({ key: c.id, label: c.label, href: paymentsHref({ view: 'orders', method: c.id, explicit: true, q: filters.q || '', from: filters.from || null, to: filters.to || null }) }));
   return (
     <div className="space-y-3">
       <FilterPills label="Payments views" items={tabs} current={view} />
