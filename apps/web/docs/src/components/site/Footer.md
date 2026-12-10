@@ -45,3 +45,7 @@ Bottom bar = the small print, built in Kenya.
 ## ADDED (Week 30 Day 3, marketplace pages, batch 1): section links now point to /sell
 
 The footer's three section links changed from `/#features`, `/#services`, `/#about` to `/sell#features`, `/sell#services`, `/sell#about`, because the owner landing page moved to `/sell`. Nothing else changed.
+
+## UPDATE (Week 31 Day 5, Become a seller revamp)
+
+The Product links come from the same SITE_NAV list as the top bar. The blurb no longer says grow with AI (not built yet). The old links Features, Services and About are noted in a comment.

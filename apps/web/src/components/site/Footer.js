@@ -18,7 +18,11 @@
 // HOW TO USE
 //   import Footer from '../components/site/Footer';
 // ═══════════════════════════════════════════════════════════
+//
+// UPDATE (Week 31 Day 5, Become a seller revamp)
+//   The Product links come from the same SITE_NAV list as the top bar. The blurb no longer says grow with AI (not built yet). The old links Features, Services and About are noted in a comment.
 import Link from 'next/link';
+import { SITE_NAV } from '../../lib/sellContent';   // (Week 31 Day 5) the same menu links as the top bar
 // No 'use client' needed — no interactivity, pure display
 // This is a Server Component — renders on the server, faster
 
@@ -39,7 +43,7 @@ export default function Footer() {
           </div>
           <p className="text-gray-400 text-sm leading-relaxed">
             Business management built for small businesses in Kenya.
-            Manage customers, track sales, and grow with AI.
+            Your own business website, with orders, payments and profit tracked from your phone.
           </p>
         </div>
 
@@ -49,21 +53,8 @@ export default function Footer() {
             Product
           </h4>
           <ul className="space-y-3">
-            <li>
-              <Link href="/sell#features" className="text-gray-400 hover:text-white text-sm transition-colors">
-                Features
-              </Link>
-            </li>
-            <li>
-              <Link href="/sell#services" className="text-gray-400 hover:text-white text-sm transition-colors">
-                Services
-              </Link>
-            </li>
-            <li>
-              <Link href="/sell#about" className="text-gray-400 hover:text-white text-sm transition-colors">
-                About
-              </Link>
-            </li>
+            {/* (Week 31 Day 5) from SITE_NAV; the old links were Features, Services and About. */}
+            {SITE_NAV.map((l) => (<li key={l.href}><Link href={l.href} className="text-gray-400 hover:text-white text-sm transition-colors">{l.label}</Link></li>))}
           </ul>
         </div>
 
