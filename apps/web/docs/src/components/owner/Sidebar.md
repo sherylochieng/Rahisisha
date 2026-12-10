@@ -76,3 +76,7 @@ NAV_ITEMS has a new line Interest and visits (/reports/interest). The active lin
 ## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
 
 Every menu line now has an icon (NavIcon) and the headings are words only. New lines Costs (/costs), Setup (/setup), Guide (/guide); Settings is now ready (/settings). Lines are drawn with <NavIcon name={item.icon} /> instead of the old indent. Nothing was removed except the group-heading icon.
+
+## UPDATE (Week 31 Day 5, phone bar colour and hover)
+
+Sidebar rows now tint orange on hover and deeper while pressed (old hover noted beside the class). Nothing was removed.

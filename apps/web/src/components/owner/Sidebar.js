@@ -207,7 +207,8 @@ export default function Sidebar({ shopName, todayBadge = null, setupNav = null }
                     className={`flex items-center gap-2.5 rounded-lg py-2 pl-3 pr-3 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-brand-orange text-white'
-                        : 'text-white/80 hover:bg-white/10 hover:text-white'
+                        // (Week 31 Day 5, hover) orange tint on hover and a deeper one while pressed. The old hover was 'hover:bg-white/10 hover:text-white'; put that back to undo.
+                        : 'text-white/80 hover:bg-brand-orange/25 hover:text-white active:bg-brand-orange/40'
                     }`}
                   >
                     <NavIcon name={item.icon} />
