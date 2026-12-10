@@ -66,3 +66,17 @@ Safe address words, honest "No cost yet", defaults left out, same words as the A
 
 ## UPDATE (Week 31 Day 2, tab C)
 `STOCK_REPORT_TABS` gained a third entry: `{ key: 'buy', label: 'What to buy', href: '/reports/stock/buy' }`. The rules of that tab live in [stockBuyView.md](stockBuyView.md). Nothing else changed.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+REPORTS_HUB gained three entries (payments, unpaid, sales) pointing at the new report pages.
+
+**Line by line (new pieces only):**
+
+- Each entry is `{ key, title, text, href }` like the stock one.
+
+**Real life:** The hub draws one StatTile per entry.
+
+**When something goes wrong:** A card does nothing -> its href is wrong; tests: apps/web/tests/reportsView.test.mjs checks the four hrefs.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

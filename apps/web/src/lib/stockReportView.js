@@ -39,6 +39,15 @@
  *
  * EXPLAINED PIECE BY PIECE: constants, parseStockReportParams, stockReportHref and stockReportApiPath, stockReportTiles, stockCostNote,
  *      stockReportRows, stockReportEmpty.
+ *
+ * ALSO (Week 31 Day 4, Reports and Payments search):
+ *      REPORTS_HUB now also lists Payments received, Unpaid orders and Sales by category (apps/web/src/app/(authed)/reports/payments/page.js, unpaid/page.js, sales/page.js).
+ *
+ * WHY IT IS USED:
+ *      Used by the Stock report pages and the Reports hub page.
+ *
+ * PRACTICAL EXAMPLE:
+ *      stockReportHref({ tab: "value" }) builds the Stock report address; REPORTS_HUB draws the four hub cards.
  */
 
 import { kes } from './salesView.js';
@@ -67,6 +76,10 @@ export const STOCK_REPORT_TABS = [
 // The reports the hub lists.
 export const REPORTS_HUB = [
   { key: 'stock', title: 'Stock report', text: 'How much money is in your stock, and what to do about it.', href: '/reports/stock' },
+  // (Week 31 Day 4) the three money reports.
+  { key: 'payments', title: 'Payments received', text: 'Money that came in, by day and by way of paying.', href: '/reports/payments' },
+  { key: 'unpaid', title: 'Unpaid orders', text: 'Who still owes you, oldest first, with a WhatsApp reminder.', href: '/reports/unpaid' },
+  { key: 'sales', title: 'Sales by category', text: 'Which kind of product earns the most.', href: '/reports/sales' },
 ];
 
 // The table: four columns on a wide screen. The grey bar and every row share STOCK_REPORT_GRID so the columns line up.
