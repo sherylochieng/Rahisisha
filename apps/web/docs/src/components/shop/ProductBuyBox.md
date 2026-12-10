@@ -69,3 +69,7 @@ After the first add, "Add to basket" becomes a - n + stepper (edits this product
 ## Week 31 Day 3 additions (shopper side of How customers buy)
 
 New props `buying` (default: Order now only) and `shopName`. When Order now is on the bar is as before, with the orange button now reading **Order now** (it said Buy now). Ask on WhatsApp and Call shop are outline buttons (`ContactButtons`) under it, side by side. When Order now is off the basket buttons and View basket are hidden. The page link typed into the WhatsApp message is read in the browser after load.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+Now uses useTrackEvent (apps/web/src/hooks/useTrackEvent.js) and kindForButton (apps/web/src/lib/trackEvent.js) to count a tap on Ask on WhatsApp or Call shop for this product. Guide: apps/web/docs/src/hooks/useTrackEvent.md. Nothing was removed.

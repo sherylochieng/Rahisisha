@@ -94,6 +94,9 @@
 //   justAdded (state) = the assistant saying "added!" right after you put it in.
 //   panelOpen (state) = whether the basket is lifted onto the counter to review.
 // ═══════════════════════════════════════════════════════════
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   Now uses useTrackEvent (apps/web/src/hooks/useTrackEvent.js) and kindForButton (apps/web/src/lib/trackEvent.js) to count a tap on Ask on WhatsApp or Call shop for this product. Guide: apps/web/docs/src/hooks/useTrackEvent.md. Nothing was removed.
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -102,6 +105,8 @@ import BasketPanel from './BasketPanel';
 import StockBadge from '../shared/StockBadge';
 import { formatKes } from '../../lib/format';
 import ContactButtons from './ContactButtons';
+import { useTrackEvent } from '../../hooks/useTrackEvent';   // (Week 31 Day 4, Interest and visits) counts taps on Ask on WhatsApp and Call shop
+import { kindForButton } from '../../lib/trackEvent';
 import { DEFAULT_BUYING, canOrder, contactButtons } from '../../lib/shopperBuying';
 import { addItem, hasLine, quantityOf, saveCart } from '../../lib/cart';
 import { minusAction, plusDisabled, productCountNote } from '../../lib/basketPanel';
@@ -121,6 +126,8 @@ import {
 export default function ProductBuyBox({ slug, product, buying = DEFAULT_BUYING, shopName = '' }) {
   const router = useRouter();
   const { items, add, setQty, remove } = useCart();
+  // (Week 31 Day 4) track('whatsapp_tap', product.id) when the shopper taps Ask on WhatsApp; kindForButton ignores any other button.
+  const { track } = useTrackEvent(slug);
 
   // The shopper's choices: which size, and what to tell them.
   const [chosenId, setChosenId] = useState(null);
@@ -316,7 +323,7 @@ export default function ProductBuyBox({ slug, product, buying = DEFAULT_BUYING, 
         )}
 
         {/* (Week 31 Day 3) Ask on WhatsApp and Call shop: outline buttons under Order now, side by side. */}
-        <ContactButtons buttons={contacts} className={ordering ? 'mt-2' : ''} />
+        <ContactButtons buttons={contacts} className={ordering ? 'mt-2' : ''} onTap={(id) => { const kind = kindForButton(id); if (kind) track(kind, product.id); }} />
 
         {/* (Batch 1) Bold "View basket" with this product's count under it; opens the pop-up. */}
         {ordering && inBasket > 0 && (
