@@ -118,3 +118,17 @@ No cards -> the summary request failed (the page passes null on purpose); the ta
 - **Why This File Exists:**   The page drew the same title, cards and tabs three times, once per tab. One block means one place to change.
 - **What It Solves:**   Real life: you add a fourth card; you edit PaymentsCards once and all three tabs show it.
 - **How To Use:**   Put it first inside the page's wrapper, then draw the tab's own content under it.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+New prop `filters` is passed through to PaymentsTabs.
+
+**Line by line (new pieces only):**
+
+- No visual change.
+
+**Real life:** Same as PaymentsTabs.
+
+**When something goes wrong:** See PaymentsTabs.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

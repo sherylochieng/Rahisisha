@@ -60,6 +60,9 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   Title row from PageHeader; the cards for this view; the tab pills with the waiting count.
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   New prop filters passes the search word and days to the method chips (PaymentsTabs). See apps/web/src/components/owner/payments/PaymentsSearch.js.
 // =============================================================================
 
 import PageHeader from '../../shared/PageHeader';
@@ -68,13 +71,13 @@ import PaymentsTabs from './PaymentsTabs';
 import { summaryCardsView } from '../../../lib/paymentsView';
 
 // The top of every Payments tab. view = 'waiting' | 'orders' | 'wallet'.
-export default function PaymentsHeader({ summary, view, method = 'all', hasWallet = false }) {
+export default function PaymentsHeader({ summary, view, method = 'all', hasWallet = false, filters = {} }) {
   const cards = summaryCardsView(summary, view);
   return (
     <>
       <PageHeader title="Payments" />
       <PaymentsCards cards={cards} />
-      <PaymentsTabs view={view} method={method} hasWallet={hasWallet} waitingCount={cards ? cards.count : 0} />
+      <PaymentsTabs view={view} method={method} hasWallet={hasWallet} waitingCount={cards ? cards.count : 0} filters={filters} />
     </>
   );
 }
