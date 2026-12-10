@@ -4,6 +4,8 @@
 //
 // RELATED FILES
 //   apps/api/docs/src/services/manualPaymentParams.md  its own guide
+//   apps/api/src/services/reportRange.js  (Week 31 Day 4) parseIsoDay and daysBetween for the from and to filter
+//   apps/api/src/utils/orderOwnerRules.js  (Week 31 Day 4) MAX_SEARCH_LENGTH, and buildSearchClause which the Payments list uses with the parsed search word
 //   apps/api/src/controllers/ownerPayment.controller.js  calls parseMarkPaid
 //   apps/api/src/controllers/paymentsList.controller.js  calls parsePaymentsFilter
 //   apps/api/src/services/manualPayment.service.js  receives the checked code
@@ -67,7 +69,14 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   PIECE 1 the lists  PIECE 2 parseMarkPaid (the code)  PIECE 3 parsePaymentsFilter (the filters)
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   parsePaymentsFilter also returns search, from and to (a word up to 60 letters, and two real days that are in order and at most 366 days apart, using apps/api/src/services/reportRange.js). Older tests 5 and 6 in apps/api/tests/manualPaymentParams.test.js were widened to expect the three new keys.
 // =============================================================================
+
+// (Week 31 Day 4) shared rules for the new search and day filter on Payments (one place for the length limit and the day checks).
+import { MAX_SEARCH_LENGTH } from '../utils/orderOwnerRules.js';
+import { parseIsoDay, daysBetween, MAX_RANGE_DAYS } from './reportRange.js';
 
 // PIECE 1: the allowed words, same as the CHECKs in migration 045.
 export const PAY_METHOD_WORDS = ['stk', 'till', 'paybill', 'send'];
@@ -113,9 +122,33 @@ export function parsePaymentsFilter(query) {
     } else confirmedBy = q.confirmedBy;
   }
 
+  // (Week 31 Day 4) search words: name, phone, order number, M-Pesa code or amount (the same rule as the Orders search).
+  let search = null;
+  if (q.q !== undefined && q.q !== '') {
+    if (typeof q.q !== 'string') details.q = 'q must be text';
+    else if (q.q.trim().length > MAX_SEARCH_LENGTH) details.q = `Search text can be at most ${MAX_SEARCH_LENGTH} characters`;
+    else search = q.q.trim() === '' ? null : q.q.trim();
+  }
+
+  // (Week 31 Day 4) optional day range on the day the order was PAID, Nairobi days written YYYY-MM-DD. Either end may be left out.
+  let from = null;
+  let to = null;
+  if (q.from !== undefined && q.from !== '') {
+    from = parseIsoDay(q.from);
+    if (!from) details.from = 'from must be a real day written YYYY-MM-DD';
+  }
+  if (q.to !== undefined && q.to !== '') {
+    to = parseIsoDay(q.to);
+    if (!to) details.to = 'to must be a real day written YYYY-MM-DD';
+  }
+  if (from && to) {
+    if (from > to) details.to = 'to cannot be before from';
+    else if (daysBetween(from, to) > MAX_RANGE_DAYS) details.to = `the range can be at most ${MAX_RANGE_DAYS} days`;
+  }
+
   const parsed = parseInt(q.limit, 10);
   const limit = Math.min(Math.max(Number.isNaN(parsed) ? 50 : parsed, 1), 100);
 
   if (Object.keys(details).length > 0) return { ok: false, details };
-  return { ok: true, value: { method, confirmedBy, limit } };
+  return { ok: true, value: { method, confirmedBy, limit, search, from, to } };
 }

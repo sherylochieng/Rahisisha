@@ -155,3 +155,19 @@ export function parsePaymentsFilter(query) {
 - **Danger:** If the code check is loosened, a code with spaces or lower case stops matching the search box (which looks for upper-case codes). If the filter lists drift from the database CHECKs, the page offers a filter that never matches.
 - **Rules:** 1. Mark as paid accepts only the key "code". The code is optional; when given it is trimmed, upper-cased, and must be 8 to 12 letters and digits. 2. Payments filters: method is all, stk, till, paybill or send; confirmedBy is mpesa or owner; limit is 1 to 100 (default 50).
 - **If something goes wrong:** Symptom: 400 "An M-Pesa code is 8 to 12 letters and numbers". Cause: spaces or symbols inside the code. Fix: paste the code only. Symptom: 400 on method. Cause: the page sent an unknown word. Fix: use one of METHODS.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+parsePaymentsFilter also reads q (search word), from and to (paid days).
+
+**Line by line (new pieces only):**
+
+- `search`: trimmed, at most 60 letters (MAX_SEARCH_LENGTH), empty means no search.
+- `from`/`to`: both real days (YYYY-MM-DD), from not after to, at most 366 days apart (reportRange.js helpers), otherwise a 400 message.
+- The result is now `{ method, confirmedBy, limit, search, from, to }`; callers that ignored the new keys behave as before.
+
+**Real life:** Amina types the days the wrong way round; the web page swaps them, and the API still refuses a backwards range from anyone else.
+
+**When something goes wrong:** A 400 on a search -> the word was over 60 letters or the days were backwards or too far apart. Older tests 5 and 6 were widened to expect the three new keys (search, from, to as null).
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
