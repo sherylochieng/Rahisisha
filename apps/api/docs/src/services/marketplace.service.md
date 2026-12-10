@@ -271,3 +271,11 @@ SELECT MIN(town) AS town, COUNT(*)::int AS shop_count FROM matching GROUP BY low
 Real life: you type "dress". Kitengela has 9 shops but only 3 sell dresses, so its chip says 3. Nairobi sells only shoes, so it drops out of the list.
 
 When something goes wrong: if a town chip number does not match the list, compare the `HAVING` here with the `HAVING` in `searchMarketplaceShops`; they must stay identical. Test 32 in `marketplace.routes.test.js` guards this.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- **Search by town.** In `listMarketplaceProducts` the search word now also matches the shop's town (`b.town ILIKE $1`), so typing `nairobi` finds products from Nairobi shops, as the shops search already did.
+- **Verified only.** A new `$8` switch (`NOT $8 OR t.verified_at IS NOT NULL`) keeps only products from verified shops. Both are plain parameters, never spliced into the SQL, so there is no new injection door.
+- **When something goes wrong:** the town search returns nothing -> the shop has no town saved on its business card; Verified only returns nothing -> no verified shop has listed products. Nothing else in this guide changed.
+
+Nothing was removed from this guide by this update.

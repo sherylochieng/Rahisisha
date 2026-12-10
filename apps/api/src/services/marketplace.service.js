@@ -1,5 +1,8 @@
 // =============================================================================
 // FILE: apps/api/src/services/marketplace.service.js   (Week 30 Day 3, marketplace data API (step 3))
+//
+// UPDATE (Week 31 Day 5, products search by town and a Verified filter)
+//   listMarketplaceProducts: the search word now also matches the shop town (type nairobi and see products from Nairobi shops, as the shops search already does), and a new $8 verified switch keeps only products from verified shops. Both are plain parameters, never spliced into the SQL. Everything else is unchanged.
 // =============================================================================
 //
 // RELATED FILES
@@ -160,10 +163,11 @@ export async function listMarketplaceProducts(params) {
               c.slug AS category_slug, c.name AS category_name
          ${LISTED_FROM}
          ${LISTED_WHERE}
-          AND ($1::text IS NULL OR p.name ILIKE $1 OR t.name ILIKE $1)
+          AND ($1::text IS NULL OR p.name ILIKE $1 OR t.name ILIKE $1 OR b.town ILIKE $1)
           AND ($2::text IS NULL OR c.slug = $2)
           AND ($3::text IS NULL OR t.slug = $3)
           AND ($4::text IS NULL OR lower(b.town) = $4)
+          AND (NOT $8::boolean OR t.verified_at IS NOT NULL)
           AND ${sort.after}
         ORDER BY ${sort.order}
         LIMIT $5`,
@@ -175,6 +179,7 @@ export async function listMarketplaceProducts(params) {
         params.limit + 1,                       // one spare row tells us another page exists
         params.cursor ? params.cursor.value : null,
         params.cursor ? params.cursor.id : null,
+        params.verified === true,               // (Week 31 Day 5) only verified shops when switched on
       ]
     );
 
