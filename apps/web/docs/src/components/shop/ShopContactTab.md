@@ -103,3 +103,7 @@ Use it like this: `<ShopContactTab shop={shop} />`
 ## ADDED (About and Contact page)
 
 Now the Contact SECTION of the merged page (`id="contact"`). It draws `ShopContactButtons` (Show contact, WhatsApp) from `shop.contacts`, the location with an "Open in Maps" link (only when the shop has a town), and the hours, areas and delivery note through `tidyLine`/`tidyText`. The older "numbers never here" rule now reads: only draw `shop.contacts`, which the API sends only while the owner's switch is on. The line about numbers coming on the receipt shows only when there are no public numbers.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+New optional prop slug, passed to ShopContactButtons so the Contact tab taps are counted. Nothing was removed.

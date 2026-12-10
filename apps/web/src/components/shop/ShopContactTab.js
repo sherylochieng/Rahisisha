@@ -18,6 +18,9 @@
 // HOW TO USE: <ShopContactTab shop={shop} />
 // REUSE IN FUTURE PROJECTS: any shop-like site: a "Visit us" tab.
 // WHEN SOMETHING GOES WRONG: only the payment line shows -> the owner has not filled in area, hours or delivery note.
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   New optional prop slug, passed to ShopContactButtons so the Contact tab taps are counted. Nothing was removed.
 // =============================================================================
 import ShopContactButtons from './ShopContactButtons';
 import { mapsHref } from '../../lib/shopMaps';
@@ -37,7 +40,8 @@ function Row({ label, value }) {
 // Contact sign jumps to). It holds the two buttons (Show contact, WhatsApp) when the owner allows public numbers,
 // the location with "Open in Maps", the hours and the delivery details. Texts go through tidyLine/tidyText so they
 // read cleanly whatever the owner typed.
-export default function ShopContactTab({ shop }) {
+// (Week 31 Day 4) slug lets the contact buttons count taps for Interest and visits.
+export default function ShopContactTab({ shop, slug = '' }) {
   const town = tidyLine(shop.town);
   const area = tidyLine(shop.area);
   const hours = tidyLine(shop.hours);
@@ -51,7 +55,7 @@ export default function ShopContactTab({ shop }) {
       <h2 className="font-display text-lg font-bold text-brand-navy">Contact {shop.name}</h2>
 
       {/* The two buttons: Show contact (tap to reveal, tap the number to call) and WhatsApp. */}
-      <ShopContactButtons contacts={shop.contacts} shopName={shop.name} />
+      <ShopContactButtons contacts={shop.contacts} shopName={shop.name} slug={slug} />
 
       {any ? (
         <dl className="mt-2 divide-y divide-gray-100">
