@@ -223,3 +223,22 @@ New PIECE 10: keepConfirmedRows(rows, done) returns [{ row, saved }]: every row 
 ## Week 31 Day 4 update: shared pills and one header
 
 summaryCardsView(summary, view) now takes the current view and sets active on the matching card.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+Search and day filter helpers, and one shared word list.
+
+**Line by line (new pieces only):**
+
+- `paymentsQuery`/`paymentsHref` accept q, from, to and keep them in every link (Older, Back, chips).
+- `parsePaymentsFilters(sp)` : trims and caps the word at PAYMENTS_SEARCH_MAX (60), checks both days with `realDay`, swaps a backwards range.
+- `filterSummary(filters, totals)` : "3 orders found, KES 1,000.00 in total" or empty when no filter.
+- `waitingSummary(count)` : "2 waiting orders found" / "No waiting orders found."
+- `waitingPath(q)` : the waiting list API address with the word encoded.
+- `methodLabel(id)` : the owner's word for a way of paying; the Payments report uses it so both screens agree.
+
+**Real life:** Amina searches Wanjiru, taps Older payments, and still sees only Wanjiru.
+
+**When something goes wrong:** A link loses the search -> a new link did not pass q/from/to. Tests: apps/web/tests/paymentsSearch.test.mjs.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

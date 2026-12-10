@@ -72,6 +72,9 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   PIECE 1 constants and chips   PIECE 2 parsePaymentsSearch   PIECE 3 paymentsQuery   PIECE 4 paymentsHref   PIECE 5 rowView   PIECE 6 totalsView
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   Search and day filter: paymentsQuery/paymentsHref take q, from and to; new parsePaymentsFilters, filterSummary, waitingSummary, realDay, methodLabel and PAYMENTS_SEARCH_MAX. Used by apps/web/src/components/owner/payments/PaymentsSearch.js and apps/web/src/lib/reportsView.js. Tested by apps/web/tests/paymentsSearch.test.mjs.
 // =============================================================================
 
 import { formatKes, formatNairobiTime } from './format.js';
@@ -123,21 +126,29 @@ export function parsePaymentsSearch(sp, fallback = 'orders') {
 }
 
 // PIECE 3: paymentsQuery({ method, cursor }) -> '?limit=50&method=till&cursor=...'. method=all sends nothing.
-export function paymentsQuery({ method = 'all', cursor = null } = {}) {
+export function paymentsQuery({ method = 'all', cursor = null, q: word = '', from = null, to = null } = {}) {
   let q = `?limit=${PAYMENTS_PAGE_SIZE}`;
+  // (Week 31 Day 4) the search word and the paid-day range go to the API as they are typed (the API checks them again).
+  if (word) q += `&q=${encodeURIComponent(word)}`;
+  if (from) q += `&from=${encodeURIComponent(from)}`;
+  if (to) q += `&to=${encodeURIComponent(to)}`;
   if (method !== 'all' && METHOD_WORDS[method]) q += `&method=${encodeURIComponent(method)}`;
   if (cursor && CURSOR_PATTERN.test(cursor)) q += `&cursor=${encodeURIComponent(cursor)}`;
   return q;
 }
 
 // PIECE 4: paymentsHref({ view, method, cursor }) -> the address for a tab, a chip or "Older payments". The default view and method are left out.
-export function paymentsHref({ view = 'orders', method = 'all', cursor = null, explicit = false } = {}) {
+export function paymentsHref({ view = 'orders', method = 'all', cursor = null, explicit = false, q = '', from = null, to = null } = {}) {
   const parts = [];
   if (view === 'wallet') parts.push('view=wallet');
   // (Week 31 Day 4) waiting is always spelled out. orders is spelled out when explicit is true, because the page may now open on Waiting by default and a plain /payments would send the owner back to it.
   if (view === 'waiting') parts.push('view=waiting');
   if (view === 'orders' && explicit) parts.push('view=orders');
   if (view !== 'wallet' && method !== 'all' && METHOD_WORDS[method]) parts.push(`method=${encodeURIComponent(method)}`);
+  // (Week 31 Day 4) search and day range stay in the address so they survive a refresh, the Back button and a bookmark. The wallet has no search.
+  if (view !== 'wallet' && q) parts.push(`q=${encodeURIComponent(q)}`);
+  if (view === 'orders' && from) parts.push(`from=${encodeURIComponent(from)}`);
+  if (view === 'orders' && to) parts.push(`to=${encodeURIComponent(to)}`);
   if (cursor) parts.push(`cursor=${encodeURIComponent(cursor)}`);
   return parts.length ? `${PAYMENTS_PAGE_HREF}?${parts.join('&')}` : PAYMENTS_PAGE_HREF;
 }
@@ -238,8 +249,9 @@ export function waitingRowView(row) {
 
 // PIECE 9: waitingPath() -> the API address of the waiting list, oldest first so the order that has waited longest is on top.
 // Real life: GET /orders?view=waiting&sort=oldest&limit=50.
-export function waitingPath() {
-  return `/orders?view=waiting&sort=oldest&limit=${PAYMENTS_PAGE_SIZE}`;
+export function waitingPath(q = '') {
+  // (Week 31 Day 4) the same search box works on the waiting list: Orders already understands q (name, phone, ORD- number, M-Pesa code, amount).
+  return `/orders?view=waiting&sort=oldest&limit=${PAYMENTS_PAGE_SIZE}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
 }
 
 // PIECE 10 (Week 31 Day 4): keepConfirmedRows(rows, done) -> the rows to draw, as [{ row, saved }].
@@ -254,5 +266,49 @@ export function keepConfirmedRows(rows, done) {
   const present = new Set(list.map((r) => r.id));
   for (const d of kept) if (!present.has(d.id)) out.push({ row: d.row, saved: d.saved });
   return out;
+}
+
+// PIECE 11 (Week 31 Day 4): parsePaymentsFilters(sp) -> { q, from, to } read from the page address. Kept apart from parsePaymentsSearch so the older rules and their tests stay exactly as they were.
+// q: trimmed text of at most 60 characters ('' when absent). from and to: a real day written YYYY-MM-DD, else null (junk in the address is ignored, never an error page).
+// Real life: /payments?view=orders&q=wanjiru&from=2026-12-01 -> { q: 'wanjiru', from: '2026-12-01', to: null }.
+export const PAYMENTS_SEARCH_MAX = 60;
+export function realDay(text) {
+  if (typeof text !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const d = new Date(`${text}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== text ? null : text;
+}
+export function parsePaymentsFilters(sp) {
+  const s = sp && typeof sp === 'object' ? sp : {};
+  const first = (v) => (Array.isArray(v) ? v[0] : v);
+  const raw = first(s.q);
+  const q = typeof raw === 'string' ? raw.trim().slice(0, PAYMENTS_SEARCH_MAX) : '';
+  let from = realDay(first(s.from));
+  let to = realDay(first(s.to));
+  // A backwards range would be refused by the API, so swap it here instead of showing an error: from 5 Dec to 1 Dec means 1 Dec to 5 Dec.
+  if (from && to && from > to) [from, to] = [to, from];
+  return { q, from, to };
+}
+
+// PIECE 12 (Week 31 Day 4): filterSummary({ q, from, to }, totals) -> the one line under the search box, or '' when nothing is filtered.
+// Real life: q = wanjiru, 2 orders, KES 8,400 -> 2 orders found, KES 8,400 in total.
+export function filterSummary(filters, totals) {
+  const f = filters || {};
+  if (!f.q && !f.from && !f.to) return '';
+  const count = totals && Number.isInteger(totals.count) ? totals.count : 0;
+  const cents = totals && Number.isInteger(totals.totalCents) ? totals.totalCents : 0;
+  if (count === 0) return 'No orders found. Try a different word or day.';
+  return `${count} ${count === 1 ? 'order' : 'orders'} found, ${formatKes(cents)} in total`;
+}
+
+// PIECE 13 (Week 31 Day 4): waitingSummary(count) -> the line under the search box on the Waiting tab.
+// Real life: 3 -> "3 waiting orders found"; 0 -> "No waiting orders found."
+export function waitingSummary(count) {
+  const n = Number.isInteger(count) ? count : 0;
+  return n === 0 ? 'No waiting orders found.' : `${n} waiting ${n === 1 ? 'order' : 'orders'} found`;
+}
+
+// PIECE 14 (Week 31 Day 4): methodLabel(id) -> the owner's word for a way of paying ('stk' -> 'M-Pesa prompt'), or '' when unknown. Used by the Payments report so both screens use the same words.
+export function methodLabel(id) {
+  return METHOD_WORDS[id] && id !== 'all' ? METHOD_WORDS[id] : '';
 }
 
