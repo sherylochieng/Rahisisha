@@ -68,3 +68,7 @@ NAV_ITEMS: added 'How customers buy' (/setup/buying) after Shop profile; removed
 ## Week 31 Day 4 update
 
 Menu label Inbox renamed Customer messages; the link still goes to /inbox.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+NAV_ITEMS has a new line Interest and visits (/reports/interest). The active line is now chosen by activeHref (apps/web/src/lib/navGroups.js) so Reports and Interest and visits are never both lit. The old test pathname === href || startsWith(href + '/') is replaced by that helper on one line; its rule is kept inside activeHref.

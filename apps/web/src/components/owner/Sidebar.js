@@ -70,6 +70,9 @@
 //
 // WHEN SOMETHING GOES WRONG
 //   Symptom: the screen or number looks wrong. Cause: usually the data this file reads or a shared helper it calls. Look at RELATED FILES, run the matching test, fix the shared helper, not a copy.
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   NAV_ITEMS has a new line Interest and visits (/reports/interest). The active line is now chosen by activeHref (apps/web/src/lib/navGroups.js) so Reports and Interest and visits are never both lit. The old test pathname === href || startsWith(href + '/') is replaced by that helper on one line; its rule is kept inside activeHref.
 // =============================================================================
 
 // Link: Next.js's link that changes page without a full reload
@@ -81,7 +84,7 @@ import { usePathname } from 'next/navigation';
 import NavBadge from './NavBadge';
 // (Week 31 Day 2, Sidebar groups) the headings, the icons and the "Set up my shop" button.
 import NavIcon from './NavIcon';
-import { groupedNav } from '../../lib/navGroups';
+import { groupedNav, activeHref } from '../../lib/navGroups';
 
 // The menu as a list. ready: true = the page exists, false = coming soon
 // Week 29 Day 4: Inbox and Payments added (ready). `export` so MobileNav can
@@ -102,6 +105,7 @@ export const NAV_ITEMS = [
   { label: 'Customers', href: '/customers', ready: true },
   // (Week 31 Day 2) Reports: the hub for the Stock report (and later a Sales report).
   { label: 'Reports',   href: '/reports',   ready: true },
+  { label: 'Interest and visits', href: '/reports/interest', ready: true },   // (Week 31 Day 4) lives under Reports, but gets its own menu line
   // (Week 30 Day 3, Batch 4b) the owner's business card
   { label: 'Shop profile', href: '/shop-profile', ready: true },
   // (Week 31 Day 3) How customers buy: the three switches (Order now, Ask on WhatsApp, Call shop) and the pay details.
@@ -171,7 +175,8 @@ export default function Sidebar({ shopName, todayBadge = null, setupNav = null }
             </p>
             <div className="space-y-1">
               {group.items.map((item) => {
-                const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+                // (Week 31 Day 4) activeHref picks the ONE best match, so on /reports/interest only Interest and visits is lit, not Reports too.
+                const isActive = item.href === activeHref(pathname, NAV_ITEMS);
 
                 if (!item.ready) {
                   return (
