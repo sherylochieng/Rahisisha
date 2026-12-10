@@ -49,3 +49,15 @@ onClick close   = tapping a link closes the menu so it does not cover the page.
 ## ADDED (Week 30 Day 3, marketplace pages, batch 1): section links now point to /sell
 
 The owner landing page moved from `/` to `/sell` (the marketplace home now owns `/`). So the three section links in this navbar changed from `/#features`, `/#services`, `/#about` to `/sell#features`, `/sell#services`, `/sell#about`, in both the desktop row and the phone menu. Nothing else changed. Real life: clicking Features on the landing page still scrolls to Features, instead of going to the marketplace home. The logo still points to `/`, which is now the marketplace.
+
+## UPDATE (Week 31 Day 5, Become a seller revamp)
+
+The top links now come from SITE_NAV (apps/web/src/lib/sellContent.js): Features, How it works, Plans, FAQ, Contact. The old links Features, Services and About are noted in a comment. The phone menu is taller so all links fit. Nothing else was removed.
+
+## UPDATE (Week 31 Day 5, no hover shadow)
+
+The Start button no longer gets a shadow on hover. It still lifts a little and darkens. Nothing else in this guide changed.
+
+## UPDATE (Week 31 Day 5, one set of words)
+
+The buttons now read **Sign in** and **Start free** (top bar and phone menu), the same words as the hero, the call to action strips and the phone bottom bar. Links and styling are unchanged. Nothing else in this guide changed.

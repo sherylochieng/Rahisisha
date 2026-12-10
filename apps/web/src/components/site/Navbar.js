@@ -21,9 +21,19 @@
 'use client';
 // 'use client' — needed because we use useState for the mobile menu toggle
 // If we didn't have the mobile menu, this could be a Server Component
+//
+// UPDATE (Week 31 Day 5, Become a seller revamp)
+//   The top links now come from SITE_NAV (apps/web/src/lib/sellContent.js): Features, How it works, Plans, FAQ, Contact. The old links Features, Services and About are noted in a comment. The phone menu is taller so all links fit. Nothing else was removed.
+//
+// UPDATE (Week 31 Day 5, calmer story, no hover shadows, white and grey)
+//   The Start button no longer gets a shadow on hover (it still lifts and darkens).
+//
+// UPDATE (Week 31 Day 5, one set of words)
+//   The buttons now read Sign in and Start free (desktop and phone menu), the same words as the hero, the strips and the phone bottom bar. Links and styling are unchanged.
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { SITE_NAV } from '../../lib/sellContent';   // (Week 31 Day 5) one list of menu links, shared with the footer
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -51,16 +61,9 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop nav links — hidden on mobile */}
+        {/* (Week 31 Day 5) the links now come from SITE_NAV (apps/web/src/lib/sellContent.js). The old hard-coded links were Features (#features), Services (#services) and About (#about). */}
         <div className="hidden md:flex items-center gap-8">
-          <Link href="/sell#features" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
-            Features
-          </Link>
-          <Link href="/sell#services" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
-            Services
-          </Link>
-          <Link href="/sell#about" className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">
-            About
-          </Link>
+          {SITE_NAV.map((l) => (<Link key={l.href} href={l.href} className="text-sm text-gray-500 hover:text-brand-navy transition-colors font-medium">{l.label}</Link>))}
         </div>
 
         {/* Desktop CTA buttons — hidden on mobile */}
@@ -69,15 +72,15 @@ export default function Navbar() {
             href="/login"
             className="text-sm text-gray-600 hover:text-brand-navy font-medium transition-colors px-4 py-2"
           >
-            Log in
+            Sign in
           </Link>
           <Link
             href="/signup"
-            className="text-sm bg-brand-orange hover:bg-brand-orange-dark text-white font-semibold rounded-lg px-5 py-2.5 transition-all hover:shadow-lg hover:shadow-orange-200 hover:-translate-y-0.5"
+            className="text-sm bg-brand-orange hover:bg-brand-orange-dark text-white font-semibold rounded-lg px-5 py-2.5 transition-all hover:-translate-y-0.5"
           >
             {/* hover:-translate-y-0.5 — button lifts slightly on hover */}
             {/* hover:shadow-lg — shadow appears on hover for depth */}
-            Get started free
+            Start free
           </Link>
         </div>
 
@@ -97,30 +100,22 @@ export default function Navbar() {
       </div>
 
       {/* Mobile menu — slides down when hamburger is clicked */}
-      <div className={`md:hidden transition-all duration-300 overflow-hidden ${menuOpen ? 'max-h-64 opacity-100' : 'max-h-0 opacity-0'}`}>
+      <div className={`md:hidden transition-all duration-300 overflow-hidden ${menuOpen ? 'max-h-[28rem] opacity-100' : 'max-h-0 opacity-0'}`}>
         {/* max-h animation — smooth slide open/close without JS height calculations */}
         <div className="px-6 pb-6 flex flex-col gap-4 border-t border-gray-100 pt-4">
-          <Link href="/sell#features" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
-            Features
-          </Link>
-          <Link href="/sell#services" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
-            Services
-          </Link>
-          <Link href="/sell#about" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
-            About
-          </Link>
+          {SITE_NAV.map((l) => (<Link key={l.href} href={l.href} className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>{l.label}</Link>))}
           <Link href="/login" className="text-sm text-gray-600 hover:text-brand-navy font-medium" onClick={() => setMenuOpen(false)}>
-            Log in
+            Sign in
           </Link>
           <Link
             href="/signup"
             className="text-sm bg-brand-orange text-white font-semibold rounded-lg px-5 py-2.5 text-center transition-colors hover:bg-brand-orange-dark"
             onClick={() => setMenuOpen(false)}
           >
-            Get started free
+            Start free
           </Link>
         </div>
       </div>
     </nav>
   );
-}
+}
