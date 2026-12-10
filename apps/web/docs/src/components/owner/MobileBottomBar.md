@@ -163,3 +163,7 @@ Symptom: the bar covers the last card. Cause: spacer missing in the layout. Fix:
 - **Why This File Exists:**   On a phone the old menu was a row of chips you scrolled sideways, hiding most pages. This is the bar fixed to the bottom of the screen with the four pages you use all day, and a More button for the rest.
 - **What It Solves:**   Real life: Mama Achieng taps Orders with her thumb without scrolling anything, then Payments, then More to reach Customers.
 - **How To Use:**   Render it once inside the owner layout and add a spacer of the same height after the page.
+
+## UPDATE (Week 31 Day 5, phone bar colour and hover)
+
+The bar is now navy (brand-navy) with soft white tabs and an orange lit tab, so it is easy to see. Quiet tabs get a light hover and a pressed colour. The old white look is noted beside the class strings. Nothing else was removed.

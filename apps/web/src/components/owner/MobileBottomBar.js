@@ -70,6 +70,9 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   It reads the address, asks mobileNav which tab is lit, draws four links and a More button, and shows MoreSheet when More is open.
+//
+// UPDATE (Week 31 Day 5, phone bar colour and hover)
+//   The bar is now navy (brand-navy) with soft white tabs and an orange lit tab, so it is easy to see. Quiet tabs get a light hover and a pressed colour. The old white look is noted beside the class strings. Nothing else was removed.
 // =============================================================================
 'use client';
 
@@ -84,8 +87,10 @@ import { barItems, barActiveHref, isMoreActive } from '../../lib/mobileNav';
 
 // Short class strings, written whole so Tailwind can see them. Lit = orange text, quiet = grey.
 const TAB = 'flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px]';
+// (Week 31 Day 5, colour) The bar is now navy like the sidebar so it stands out. The old look was: LIT unchanged, QUIET = 'text-gray-500' on a white bar.
+// Quiet tabs are soft white; a press (phones) or hover (mouse) lights them a little; the page you are on is orange.
 const LIT = 'font-semibold text-brand-orange';
-const QUIET = 'text-gray-500';
+const QUIET = 'text-white/70 transition-colors hover:bg-white/10 hover:text-white active:bg-white/15';
 
 // MobileBottomBar({ todayBadge, setupNav }) -> the bar fixed to the bottom of a phone screen.
 // todayBadge and setupNav are passed on to the sheet, which shows them (the Today count and the Set up my shop button).
@@ -100,7 +105,7 @@ export default function MobileBottomBar({ todayBadge = null, setupNav = null }) 
   return (
     <>
       {/* md:hidden: phones only. The desktop keeps the sidebar. pb-[env(safe-area-inset-bottom)] keeps the tabs clear of the phone's home bar. */}
-      <nav aria-label="Main menu" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Main menu" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/10 bg-brand-navy pb-[env(safe-area-inset-bottom)] md:hidden">
         {barItems(NAV_ITEMS).map((item) => (
           <Link key={item.href} href={item.href} className={`${TAB} ${item.href === litHref ? LIT : QUIET}`}>
             <NavIcon name={item.icon} className="h-[22px] w-[22px]" />
