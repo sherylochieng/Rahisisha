@@ -1,5 +1,8 @@
 // =============================================================================
 // FILE: apps/api/src/services/marketplaceFilters.js   (Week 30 Day 3, marketplace data API (step 3))
+//
+// UPDATE (Week 31 Day 5, products search by town and a Verified filter)
+//   parseMarketplaceQuery now also reads verified (1 or true, anything else is off) and returns it in params. The same word the shops search already uses. Nothing else changed.
 // =============================================================================
 //
 // RELATED FILES
@@ -169,6 +172,9 @@ export function parseMarketplaceQuery(query = {}) {
     else town = query.town.trim().toLowerCase();
   }
 
+  // The verified switch (Week 31 Day 5): 1 or true means only products from verified shops; anything else is off. Same rule as the shops search.
+  const verified = query.verified === '1' || query.verified === 'true';
+
   // The sort.
   let sort = 'newest';
   if (query.sort !== undefined && query.sort !== '') {
@@ -193,5 +199,5 @@ export function parseMarketplaceQuery(query = {}) {
 
 // If any field was wrong, return ALL the wrong fields together; otherwise return the clean params for the service.
   if (Object.keys(details).length > 0) return { ok: false, details };
-  return { ok: true, params: { q, likeQ: likePattern(q), category, shop, town, sort, limit, cursor } };
+  return { ok: true, params: { q, likeQ: likePattern(q), category, shop, town, verified, sort, limit, cursor } };
 }

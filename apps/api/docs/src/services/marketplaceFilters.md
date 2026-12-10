@@ -214,3 +214,10 @@ In plain words: If any field was wrong, return ALL the wrong fields together; ot
 
 ## 17. IF YOU ONLY READ THIS PART
 Pure checks, named errors, sort-bound bookmarks. If you add a sort, change three places: SORT_WORDS, KIND, and the service's SORTS.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- **New word `verified`.** `parseMarketplaceQuery` now reads `verified` (only `1` or `true` turn it on; anything else is off) and returns it in `params`, the same rule as the shops search. Example: `?verified=1` gives `params.verified === true`.
+- **When something goes wrong:** Verified only shows everything -> the word is not `1` or `true`, or the web page is not sending it. Nothing else in this guide changed.
+
+Nothing was removed from this guide by this update.
