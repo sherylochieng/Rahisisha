@@ -107,6 +107,9 @@
 //   apps/web/src/components/owner/payments/PaymentsCards.js  the cards
 //   apps/web/src/components/owner/payments/WaitingList.js  the waiting tab
 //   apps/api/src/services/paymentsSummary.service.js  the summary it reads
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   Reads the search word and days (parsePaymentsFilters), passes them to the API and to every link, and draws apps/web/src/components/owner/payments/PaymentsSearch.js on Waiting and Paid orders.
 // =============================================================================
 
 import Link from 'next/link';
@@ -117,9 +120,10 @@ import EmptyState from '../../../components/shared/EmptyState';
 // (Week 31 Day 3, How customers buy) the default view is now Paid orders (by method, with who confirmed). The wallet ledger below is untouched and opens at ?view=wallet.
 import PaymentsHeader from '../../../components/owner/payments/PaymentsHeader';   // (Week 31 Day 4) one top block (title, cards, tab pills) for every tab
 import PaidOrdersList from '../../../components/owner/payments/PaidOrdersList';
-import { parsePaymentsSearch, paymentsQuery, PAYMENTS_API_PATH, summaryCardsView, waitingPath } from '../../../lib/paymentsView';
+import { parsePaymentsSearch, parsePaymentsFilters, filterSummary, paymentsQuery, PAYMENTS_API_PATH, summaryCardsView, waitingPath, waitingSummary } from '../../../lib/paymentsView';
 // (Week 31 Day 4) the three cards on top, the Waiting for payment list with Mark as paid, and the shop name for the WhatsApp receipt.
 import WaitingList from '../../../components/owner/payments/WaitingList';
+import PaymentsSearch from '../../../components/owner/payments/PaymentsSearch';   // (Week 31 Day 4) search box and paid-day filter
 import { ownerShop } from '../../../lib/ownerShop';
 
 const PAGE_SIZE = 50;
@@ -165,28 +169,32 @@ export default async function PaymentsPage({ searchParams }) {
   const hasWallet = summary?.hasWallet === true;
   // With no ?view= in the address, open on Waiting for payment when something waits for the owner, otherwise on Paid orders.
   const choice = parsePaymentsSearch(sp, waitingCount > 0 ? 'waiting' : 'orders');
+  // (Week 31 Day 4) search word and paid days from the address (junk is ignored).
+  const filters = parsePaymentsFilters(sp);
   const rawCursor = sp && typeof sp.cursor === 'string' ? sp.cursor : undefined;
 
   // (Week 31 Day 3) Paid orders view (the default): ask GET /v1/payments and draw it. The wallet ledger code below runs only for ?view=wallet.
   // (Week 31 Day 4) Waiting for payment: the oldest waiting orders first, each with Mark as paid.
   if (choice.view === 'waiting') {
-    const res = await serverGetPage(waitingPath());
+    const res = await serverGetPage(waitingPath(filters.q));
     const shop = await ownerShop();
     return (
       <div className="space-y-6">
         <PaymentsHeader summary={summary} view="waiting" hasWallet={hasWallet} />
-        <WaitingList rows={res.data} shopName={shop.name} />
+        <PaymentsSearch view="waiting" q={filters.q} summary={waitingSummary(res.data.length)} />
+        <WaitingList rows={res.data} shopName={shop.name} searching={Boolean(filters.q)} />
       </div>
     );
   }
 
   if (choice.view === 'orders') {
-    const res = await serverGetPage(`${PAYMENTS_API_PATH}${paymentsQuery(choice)}`);
+    const res = await serverGetPage(`${PAYMENTS_API_PATH}${paymentsQuery({ ...choice, ...filters })}`);
     const shop = await ownerShop();
     return (
       <div className="space-y-6">
-        <PaymentsHeader summary={summary} view="orders" method={choice.method} hasWallet={hasWallet} />
-        <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method={choice.method} cursor={choice.cursor} shopName={shop.name} />
+        <PaymentsHeader summary={summary} view="orders" method={choice.method} hasWallet={hasWallet} filters={filters} />
+        <PaymentsSearch view="orders" method={choice.method} q={filters.q} from={filters.from} to={filters.to} summary={filterSummary(filters, res.totals)} />
+        <PaidOrdersList rows={res.data} totals={res.totals} nextCursor={res.nextCursor} method={choice.method} cursor={choice.cursor} shopName={shop.name} filters={filters} />
       </div>
     );
   }

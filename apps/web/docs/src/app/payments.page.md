@@ -88,3 +88,20 @@ Now reads /payments/summary (errors become null so the page still opens), shows 
 ## Week 31 Day 4 update: shared pills and one header
 
 The title, cards and tabs are drawn once by PaymentsHeader for all three tabs (it was repeated three times). The page still reads the summary to choose the default tab.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+The page reads the search word and days, passes them to the API and to every link, and draws the new PaymentsSearch on Waiting and Paid orders.
+
+**Line by line (new pieces only):**
+
+- `parsePaymentsFilters(sp)` reads q/from/to.
+- `waitingPath(filters.q)` and `paymentsQuery({...choice, ...filters})` send them to the API.
+- `<PaymentsSearch>` draws the box (and, on Paid orders, the two day boxes).
+- `filterSummary` / `waitingSummary` write the line under the box.
+
+**Real life:** Amina searches a customer name and sees the matching orders and their total.
+
+**When something goes wrong:** Search does nothing -> check the address has q=; PaymentsSearch uses the shared useSearchBoxUrl hook (guide: docs/src/hooks/useSearchBoxUrl.md).
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
