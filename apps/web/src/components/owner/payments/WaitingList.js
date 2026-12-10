@@ -13,7 +13,7 @@
 //   apps/web/src/app/(authed)/payments/page.js  loads the rows (GET /v1/orders?view=waiting) and draws this list
 //   apps/web/src/components/shared/EmptyState.js  the empty message
 //   apps/api/src/controllers/ownerPayment.controller.js  POST /v1/orders/:id/mark-paid, the other end
-//   apps/web/tests/paymentsPage.test.mjs  checks the wiring
+//   apps/web/tests/buyingLayout.test.mjs  checks the wiring (this line pointed at a test file that does not exist)
 //
 // WHY THIS FILE EXISTS
 //   Money confirmation belongs on the money page. The owner sees every order waiting for payment in one list, checks their M-Pesa, and confirms each one with one tap.
@@ -73,6 +73,9 @@
 // EXPLAINED PIECE BY PIECE
 //   Row: one order (it only draws; the list holds the paid state). It shows the name, order number, amount and the "customer says they paid" hint, and the compact Mark as paid. When the API says yes, it switches to a green Paid line with the receipt link and refreshes the page data.
 //   WaitingList: the empty state or the list of rows.
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   New prop searching changes the empty message to No waiting orders match. See apps/web/src/components/owner/payments/PaymentsSearch.js.
 // =============================================================================
 
 import { useState } from 'react';
@@ -120,7 +123,7 @@ function Row({ row, shopName, paid, onPaid }) {
 
 // WaitingList: remembers every order confirmed during this visit ({ id, row, at, saved }) so its Paid line and receipt link stay on screen after the page data refreshes.
 // Real life: Amina confirms three orders, the cards above update at once, and she can still tap Send receipt on each until she leaves the page.
-export default function WaitingList({ rows, shopName }) {
+export default function WaitingList({ rows, shopName, searching = false }) {
   const router = useRouter();
   const [done, setDone] = useState([]);
 
@@ -132,7 +135,9 @@ export default function WaitingList({ rows, shopName }) {
 
   const shown = keepConfirmedRows(rows, done);
   if (shown.length === 0) {
-    return <EmptyState title="Nothing waiting for you." message="Orders that customers have been shown your payment details for will appear here until you confirm them." />;
+    return searching
+      ? <EmptyState title="No waiting orders match." message="Try a different word, or clear the search." />
+      : <EmptyState title="Nothing waiting for you." message="Orders that customers have been shown your payment details for will appear here until you confirm them." />;
   }
   return (
     <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white">

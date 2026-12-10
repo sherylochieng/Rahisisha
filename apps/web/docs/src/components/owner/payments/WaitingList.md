@@ -182,3 +182,17 @@ A row stays after Mark as paid -> the API refused (the red message under the box
 ## Week 31 Day 4 fix: receipt link disappearing
 
 Fix: the Paid line and Send receipt link vanished after Mark as paid, because router.refresh() makes the API stop sending that order and the row was unmounted with its state. The paid state now lives in WaitingList (a `done` list) and keepConfirmedRows puts confirmed orders back for the rest of the visit. Row only draws now. If the link disappears again, check that no useState sits inside Row and that keepConfirmedRows(rows, done) is still called.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+New prop `searching` shows "No waiting orders match." when a search finds nothing. One header line that named a test file that does not exist was corrected to buyingLayout.test.mjs.
+
+**Line by line (new pieces only):**
+
+- `searching` defaults to false.
+
+**Real life:** Search for a name with no waiting order and read why the list is empty.
+
+**When something goes wrong:** Wrong empty message -> the page did not pass searching.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
