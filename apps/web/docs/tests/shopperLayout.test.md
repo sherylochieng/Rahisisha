@@ -115,3 +115,12 @@ see the guide; tests 1, 3 and 5 matter most (a closed shop, an unsafe link, a po
 
 - **Why This File Exists:** wiring rules that pure functions cannot prove; it reads the source without comment lines.
 - **How To Use:** node --test tests/shopperLayout.test.mjs
+
+## Week 31 Day 4 update (Orders button on the checkout page)
+
+One test was added at the end: **the Orders button is in the header of the shop home, product and checkout pages.**
+
+- **Real life:** Wanjiru is on the checkout page and wants to see her orders. Before this, only the shop home and product pages had the Orders button, so she had to go back to the home page first.
+- **How it checks:** it reads each of the three page files (comments removed) and looks for the `OrdersLink` import and the `<OrdersLink slug={slug}` use.
+- **When it fails:** a page lost its Orders button. Put `<OrdersLink slug={slug} variant="row" />` back in that page's header. The related file is `apps/web/src/components/shop/OrdersLink.js`.
+- **Nothing was removed:** the earlier tests and their sections are unchanged.

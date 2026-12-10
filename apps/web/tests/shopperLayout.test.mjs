@@ -82,3 +82,12 @@ test('7. the form passes manual and the flow remembers it', () => {
   assert.match(flow, /mode: saved\.manual \? 'manual' : 'paying'/);
   assert.match(flow, /<ManualPayView/);
 });
+
+// (Week 31 Day 4) REAL LIFE: a shopper on the checkout page must be able to open My orders without going back to the shop home page.
+test('the Orders button is in the header of the shop home, product and checkout pages', () => {
+  for (const p of ['src/app/shop/[slug]/page.js', 'src/app/shop/[slug]/p/[id]/page.js', 'src/app/shop/[slug]/checkout/page.js']) {
+    const s = code(p);
+    assert.match(s, /import OrdersLink/, p);
+    assert.match(s, /<OrdersLink slug=\{slug\}/, p);
+  }
+});
