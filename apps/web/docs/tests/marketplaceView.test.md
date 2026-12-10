@@ -135,3 +135,9 @@ Run npm test in apps/web first, then read the failing test name as a sentence.
 | the towns API query keeps the search word, category and verified switch only | Picking a town makes the other towns vanish, or the counts ignore what was typed | Medium | `toTownsApiQuery` in `marketplaceView.js` |
 
 REAL LIFE: the town chips are counted for what the shopper typed, but never for the town itself or the sort. The three checks cover a full set of words, only a town and a sort (empty result), and no argument at all.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- The first test now expects `verified: false` by default. A new test checks `verified` is on only for `1` and travels in the address (`/explore?q=dress&verified=1`) and in the API query. If it fails, fix `marketplaceView.js` first. Nothing else in this guide changed.
+
+Nothing was removed from this guide by this update.

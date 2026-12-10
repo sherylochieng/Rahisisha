@@ -27,7 +27,7 @@ const apiProduct = (extra = {}) => ({
 
 // REAL LIFE: a shopper opens a bare /products link and must get the default list.
 test('an empty address gives no filters and newest first', () => {
-  assert.deepEqual(readMarketplaceParams({}), { q: '', category: '', town: '', sort: 'newest' });
+  assert.deepEqual(readMarketplaceParams({}), { q: '', category: '', town: '', verified: false, sort: 'newest' });
 });
 // REAL LIFE: a pasted link with spaces must still search for the word.
 test('search words are trimmed', () => {
@@ -130,4 +130,16 @@ test('the towns API query keeps the search word, category and verified switch on
     { q: 'dress', category: 'womens-fashion', verified: '1' });
   assert.deepEqual(toTownsApiQuery({ town: 'nairobi', sort: 'newest' }), {});
   assert.deepEqual(toTownsApiQuery(), {});
+});
+
+// ---- (Week 31 Day 5, products page gets the same filters as the shops page) ADDED ----
+// REAL LIFE: "Verified only" on Explore products. Only ?verified=1 may turn it on, or a stray word would hide products.
+test('products: verified is on only for 1 and travels in the address and the API query', () => {
+  assert.equal(readMarketplaceParams({ verified: '1' }).verified, true);
+  for (const bad of ['true', '0', 'yes', '', ['1', '1']]) assert.equal(readMarketplaceParams({ verified: bad }).verified, false);
+  assert.equal(marketplaceHref('/explore', { q: 'dress', verified: true }), '/explore?q=dress&verified=1');
+  assert.equal(marketplaceHref('/explore', { q: 'dress', verified: false }), '/explore?q=dress');
+  assert.equal(pageHref('/explore', { verified: true }, 'abc'), '/explore?verified=1&cursor=abc');
+  assert.deepEqual(toApiQuery({ q: 'dress', verified: true }, { limit: 24 }), { q: 'dress', verified: '1', limit: 24 });
+  assert.deepEqual(toApiQuery({ q: 'dress', verified: false }), { q: 'dress' });
 });
