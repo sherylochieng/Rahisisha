@@ -189,3 +189,11 @@ Link to it: <Link href="/explore?category=shoes">. Nothing to call.
 ## UPDATED (Week 30 Day 3, live search)
 
 The `SearchBar` on this page now has `live baseParams={params}`: products update about half a second after you stop typing (2 letters or more), keeping category, sort and the other filters. Enter still works. See [SearchBar.md](../../../components/market/SearchBar.md), [useLiveSearch.md](../../../hooks/useLiveSearch.md) and [liveSearch.md](../../../lib/liveSearch.md).
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- The sort, category and town pills are now the shared [ProductFilters](../../../components/market/ProductFilters.md) rows: sort, **Verified only**, categories (8 shown, **More categories** with a search box) and towns (6 shown, **More towns**), exactly like Explore shops.
+- Towns come from the same shops/towns call as the shops page and follow what was searched. The search box says **Search products, shops or towns** and the API now matches the shop town. **Clear filters** also clears Verified only.
+- **When something goes wrong:** no town pills -> no listed shop has a town yet, or the API is older than this change.
+
+Nothing was removed from this guide by this update.

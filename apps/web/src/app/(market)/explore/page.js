@@ -1,5 +1,8 @@
 // =============================================================================
 // FILE: apps/web/src/app/(market)/explore/page.js   (Week 30 Day 3, marketplace pages, batch 1)
+//
+// UPDATE (Week 31 Day 5, same filters as Explore shops)
+//   The sort, category and town chips are now the shared ProductFilters component (sort, Verified only, categories with More categories, towns with More towns), the same as the shops page. Towns come from the shops/towns call and follow the search. The search box says Search products, shops or towns and also matches the shop town. Clear filters also clears Verified only.
 // =============================================================================
 //
 // RELATED FILES
@@ -52,10 +55,11 @@
 import Link from 'next/link';
 
 import ProductCard from '../../../components/market/ProductCard';
+import ProductFilters from '../../../components/market/ProductFilters';
 import SearchBar from '../../../components/market/SearchBar';
 import EmptyState from '../../../components/shared/EmptyState';
-import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops } from '../../../lib/marketplaceApi';
-import { SORT_LABELS, SORT_WORDS, cardView, marketplaceHref, pageHref, readMarketplaceParams, toApiQuery } from '../../../lib/marketplaceView';
+import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShopTowns } from '../../../lib/marketplaceApi';
+import { cardView, marketplaceHref, pageHref, readMarketplaceParams, toApiQuery, toTownsApiQuery } from '../../../lib/marketplaceView';
 
 export const metadata = { title: 'Explore products' };
 
@@ -73,48 +77,31 @@ export default async function ProductsPage({ searchParams }) {
   const params = readMarketplaceParams(sp);
   const cursor = typeof sp?.cursor === 'string' ? sp.cursor : '';
 
-  const [first, categories, shopRows] = await Promise.all([
+  // (Week 31 Day 5) towns come from the same shops/towns call the Explore shops page uses, counted for what was searched.
+  const [first, categories, townRows] = await Promise.all([
     fetchMarketplaceProducts(toApiQuery(params, { limit: 24, cursor })),
     fetchMarketplaceCategories(),
-    fetchMarketplaceShops(24),
+    fetchMarketplaceShopTowns(toTownsApiQuery(params)),
   ]);
 
   // An old or wrong bookmark: start again from page one rather than showing an error.
   const data = first === null && cursor ? await fetchMarketplaceProducts(toApiQuery(params, { limit: 24 })) : first;
 
   const cards = (data?.products || []).map(cardView);
-  const towns = [...new Set((shopRows || []).map((s) => s.town).filter(Boolean))].slice(0, 8);
-  const here = (change) => marketplaceHref('/explore', { ...params, ...change });
-  const searching = params.q || params.category || params.town;
+  const searching = params.q || params.category || params.town || params.verified;
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-3.5">
       {/* Live: results follow the typing (see hooks/useLiveSearch.js); Enter still works. */}
-      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} live baseParams={params} />
+      <SearchBar categories={categories || []} defaultQ={params.q} defaultCategory={params.category} placeholder="Search products, shops or towns" live baseParams={params} />
 
       <div className="mt-3 flex items-baseline justify-between">
         <h1 className="text-[15px] font-medium">{params.q ? `Results for “${params.q}”` : 'Explore products'}</h1>
         {searching && <Link href="/explore" className="text-xs text-orange-600 hover:underline">Clear filters</Link>}
       </div>
 
-      {/* Sort chips. */}
-      <div className="mt-2.5 flex gap-2 overflow-x-auto pb-0.5">
-        {SORT_WORDS.map((s) => <Chip key={s} href={here({ sort: s })} on={params.sort === s}>{SORT_LABELS[s]}</Chip>)}
-      </div>
-      {/* Category chips (only categories that have products). */}
-      {categories && categories.length > 0 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
-          <Chip href={here({ category: '' })} on={!params.category}>All</Chip>
-          {categories.map((c) => <Chip key={c.slug} href={here({ category: c.slug })} on={params.category === c.slug}>{c.name}</Chip>)}
-        </div>
-      )}
-      {/* Town chips, taken from where the shops really are. */}
-      {towns.length > 0 && (
-        <div className="mt-2 flex gap-2 overflow-x-auto pb-0.5">
-          <Chip href={here({ town: '' })} on={!params.town}><i className="ti ti-map-pin" aria-hidden="true" />Anywhere</Chip>
-          {towns.map((t) => <Chip key={t} href={here({ town: t.toLowerCase() })} on={params.town === t.toLowerCase()}>{t}</Chip>)}
-        </div>
-      )}
+      {/* (Week 31 Day 5) the same filter rows as Explore shops: sort, Verified only, categories, towns. */}
+      <ProductFilters params={params} categories={categories || []} townRows={townRows || []} />
 
       <section className="mt-3.5">
         {data === null ? (
