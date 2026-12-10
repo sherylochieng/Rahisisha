@@ -217,7 +217,7 @@ DB_HOST="${DB_HOST:-localhost}"
 DB_PORT="${DB_PORT:-5432}"
 ADMIN_USER="${ADMIN_USER:-postgres}"      # may drop/create databases
 APP_USER="${APP_USER:-rahisisha_user}"    # the user the app logs in as
-EXPECTED_POLICIES=30                      # 20 tenant_isolation + login_lookup (whatsapp_dedupe in migration 024; daraja_configs and payment_attempts in 025; ussd_events in 026), from isolation-proof.md. CHANGED (Week 30 Day 3): + platform_admin_only (028) + admin_read_memberships (029) = 23 CHANGED (Week 30 Day 3, Batch 3b-1): + tenant_read + admin_all on notifications (031) = 25 CHANGED (Week 30 Day 3, Batch 4a-1): + categories_read + admin_all on categories (032) = 27 CHANGED (Week 30 Day 3, marketplace data API): + marketplace_read on brand_profiles, products and product_variants (038) = 30
+EXPECTED_POLICIES=31                      # 20 tenant_isolation + login_lookup (whatsapp_dedupe in migration 024; daraja_configs and payment_attempts in 025; ussd_events in 026), from isolation-proof.md. CHANGED (Week 30 Day 3): + platform_admin_only (028) + admin_read_memberships (029) = 23 CHANGED (Week 30 Day 3, Batch 3b-1): + tenant_read + admin_all on notifications (031) = 25 CHANGED (Week 30 Day 3, Batch 4a-1): + categories_read + admin_all on categories (032) = 27 CHANGED (Week 30 Day 3, marketplace data API): + marketplace_read on brand_profiles, products and product_variants (038) = 30 CHANGED (Week 31 Day 4, Interest and visits): + tenant_isolation on shop_events (046) = 31
 
 # Always work from the repo root, wherever the script was started
 cd "$(dirname "$0")/.."
