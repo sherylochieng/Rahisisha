@@ -18,15 +18,21 @@
 // HOW TO USE: <ShopContactButtons contacts={shop.contacts} shopName={shop.name} />
 // REUSE IN FUTURE PROJECTS: a school fee tracker: "Show contact" for the bursar's line and a WhatsApp button for parents.
 // WHEN SOMETHING GOES WRONG: no buttons -> the owner switched the numbers off or has not filled them in. Tapping Call does nothing on a laptop -> normal, laptops have no phone; the number is still shown.
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   New optional prop slug: with it, a tap on WhatsApp or on the Call number is counted (apps/web/src/hooks/useTrackEvent.js). Without it (the marketplace list) nothing is counted. Nothing was removed.
 // =============================================================================
 'use client';
 
 import { useState } from 'react';
 
 import { contactActions, tapMessage } from '../../lib/shopContacts';
+import { useTrackEvent } from '../../hooks/useTrackEvent';   // (Week 31 Day 4, Interest and visits) counts the WhatsApp and Call taps
 
 // ShopContactButtons({ contacts, shopName }): the two buttons.
-export default function ShopContactButtons({ contacts, shopName = 'the shop' }) {
+// (Week 31 Day 4) slug is optional: with it, a tap on WhatsApp or on the Call number is counted for Interest and visits; without it (the marketplace list) nothing is counted.
+export default function ShopContactButtons({ contacts, shopName = 'the shop', slug = '' }) {
+  const { track } = useTrackEvent(slug);
   // false until the shopper taps "Show contact"
   const [shown, setShown] = useState(false);
   // '' or the short line explaining why a tapped button had nothing to open
@@ -41,7 +47,7 @@ export default function ShopContactButtons({ contacts, shopName = 'the shop' }) 
       <div className="flex flex-wrap gap-3">
         {call && shown ? (
           // revealed: the number itself, and tapping it dials
-          <a href={call.href} className={navy}>
+          <a href={call.href} onClick={() => track('call_tap')} className={navy}>
             Call {call.number}
           </a>
         ) : (
@@ -56,7 +62,7 @@ export default function ShopContactButtons({ contacts, shopName = 'the shop' }) 
           </button>
         )}
         {whatsapp ? (
-          <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={orange}>
+          <a href={whatsapp.href} onClick={() => track('whatsapp_tap')} target="_blank" rel="noopener noreferrer" className={orange}>
             WhatsApp
           </a>
         ) : (

@@ -108,3 +108,7 @@ Use it like this: `<ShopContactButtons contacts={shop.contacts} shopName={shop.n
 ## CHANGED (at least one number)
 
 Both buttons are now always drawn. "Show contact" reveals the call number (or the WhatsApp number when there is no call number) as a tap-to-call link. A button with nothing to open shows a short line under the buttons (`tapMessage`): "This shop has not added a WhatsApp number yet.", "This shop has not added a phone number yet.", or "This shop shares its numbers on your receipt after you pay." when the owner keeps the numbers private. This replaces the older rule that drew nothing when a number was missing.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+New optional prop slug: with it, a tap on WhatsApp or on the Call number is counted (apps/web/src/hooks/useTrackEvent.js). Without it (the marketplace list) nothing is counted. Nothing was removed.
