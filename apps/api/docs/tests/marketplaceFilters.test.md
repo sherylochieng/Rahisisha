@@ -216,3 +216,10 @@ In plain words: REAL LIFE: every wrong field is named at once, so the web page c
 
 ## 17. IF YOU ONLY READ THIS PART
 Read the failing test name as a sentence, find its row, fix the rule.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- **Test 14 (new):** `verified` is on only for `1` or `true`. REAL LIFE: a stray word must not hide products on Explore products. Test 1 now also expects `verified: false` by default.
+- **How to use when it fails:** open `marketplaceFilters.js` and check the `verified` line. Nothing else in this guide changed.
+
+Nothing was removed from this guide by this update.

@@ -82,7 +82,7 @@ test('1. no filters means newest first, 24 per page, nothing else asked', () => 
   const r = parseMarketplaceQuery({});
   expect(r.ok).toBe(true);
   expect(r.params).toEqual({
-    q: null, likeQ: null, category: null, shop: null, town: null,
+    q: null, likeQ: null, category: null, shop: null, town: null, verified: false,
     sort: 'newest', limit: DEFAULT_LIMIT, cursor: null,
   });
 });
@@ -172,4 +172,11 @@ test('12. damaged bookmarks are refused', () => {
 test('13. all bad fields are reported together', () => {
   const r = parseMarketplaceQuery({ sort: 'x', limit: '0', category: 'Bad Word' });
   expect(Object.keys(r.details).sort()).toEqual(['category', 'limit', 'sort']);
+});
+
+// REAL LIFE (Week 31 Day 5): "verified shops only" on the Explore products page. If any word other than 1 or true switched it on, the page would hide products by accident.
+test('14. verified is on only for 1 or true', () => {
+  expect(parseMarketplaceQuery({ verified: '1' }).params.verified).toBe(true);
+  expect(parseMarketplaceQuery({ verified: 'true' }).params.verified).toBe(true);
+  for (const bad of ['0', 'yes', '', 'TRUE ', undefined]) expect(parseMarketplaceQuery({ verified: bad }).params.verified).toBe(false);
 });
