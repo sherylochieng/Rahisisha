@@ -185,3 +185,9 @@ Read the test name as a sentence, open the file named in RELATED FILES, fix the 
 - **Why This File Exists:**   The bar, intro card, Settings and Log out are wired together.
 - **What It Solves:**   Real life: The phone bar vanishes or owners cannot log out.
 - **How To Use:**   Run node --test tests/batch4Layout.test.mjs from apps/web.
+
+## UPDATE (Week 31 Day 5, phone bar colour and hover)
+
+New test 9 pins the navy bar and the hover and pressed colours. Nothing was removed.
+
+New test 10 pins the sidebar hover and pressed colours.

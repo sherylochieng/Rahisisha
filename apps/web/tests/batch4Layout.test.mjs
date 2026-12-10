@@ -60,6 +60,9 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   Each test is a numbered rule with a REAL LIFE line saying who is hurt if it fails.
+//
+// UPDATE (Week 31 Day 5, phone bar colour and hover)
+//   New test 9 pins the navy bar and the hover and pressed colours. Nothing was removed.
 // =============================================================================
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,4 +128,22 @@ test('7. the intro card has Got it, reopen link and safe storage', () => {
 // REAL LIFE: the Guide renders every step.
 test('8. the Guide page draws guideSteps', () => {
   assert.match(src('src/app/(authed)/guide/page.js'), /guideSteps\(\)\.map/);
+});
+
+// REAL LIFE: a white bar was hard to see; the bar must be navy and rows must react to hover and press.
+test('9. the phone bar is navy and the More rows have hover and pressed colours', () => {
+  const bar = src('src/components/owner/MobileBottomBar.js');
+  const sheet = src('src/components/owner/MoreSheet.js');
+  assert.match(bar, /bg-brand-navy/);
+  assert.match(bar, /hover:bg-white\/10/);
+  assert.match(bar, /active:bg-white\/15/);
+  assert.match(sheet, /hover:bg-orange-50/);
+  assert.match(sheet, /active:bg-orange-100/);
+});
+
+// REAL LIFE: the sidebar rows should visibly react to the mouse, as the phone More sheet does.
+test('10. sidebar rows have an orange hover and pressed colour', () => {
+  const side = src('src/components/owner/Sidebar.js');
+  assert.match(side, /hover:bg-brand-orange\/25/);
+  assert.match(side, /active:bg-brand-orange\/40/);
 });
