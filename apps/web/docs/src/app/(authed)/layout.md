@@ -44,3 +44,7 @@ The layout also asks `GET /setup` (a failed request is caught, so it only hides 
 
 ## UPDATE (Week 31 Day 2, Sidebar groups)
 The one `GET /setup` answer now feeds the thin line AND the "Set up my shop" button in both menus (`setupNav` passed to `Sidebar` and `MobileNav`). Nothing removed.
+
+## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+
+The phone top menu (MobileNav) is replaced by MobileBottomBar (apps/web/src/components/owner/MobileBottomBar.js); the old line is kept as a comment. PageIntro renders once at the top of main, a spacer keeps content above the bar, and the back-to-top button sits higher on phones. Nothing else was removed.

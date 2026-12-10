@@ -50,6 +50,9 @@
 // UPDATE (Week 30 Day 5, products page revamp, batch A): the wrapper round the Sidebar got "bg-brand-navy".
 //   The Sidebar is sticky now (one screen tall, stays in view), so this wrapper, which is as tall as the whole page, paints
 //   the navy behind it. Nothing else changed.
+//
+// UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+//   The phone top menu (MobileNav) is replaced by MobileBottomBar (apps/web/src/components/owner/MobileBottomBar.js); the old line is kept as a comment. PageIntro (apps/web/src/components/owner/PageIntro.js) renders once at the top of main, a spacer keeps content above the bar, and the back-to-top button sits higher on phones. Nothing else was removed.
 // =============================================================================
 
 // requireSession: the bouncer. Returns { user, tenant } or redirects to /login
@@ -59,7 +62,9 @@ import { requireSession } from '../../lib/session';
 import Sidebar from '../../components/owner/Sidebar';
 
 // Week 29 Day 4: the phone-sized menu (the Sidebar is hidden below md)
-import MobileNav from '../../components/owner/MobileNav';
+// import MobileNav from '../../components/owner/MobileNav';   // (Week 31 Day 5) the old top chip row: replaced by the bottom bar below. The file is kept, just not drawn.
+import MobileBottomBar from '../../components/owner/MobileBottomBar';   // (Week 31 Day 5) the phone bottom bar and its More sheet
+import PageIntro from '../../components/owner/PageIntro';   // (Week 31 Day 5) the small "What is this page?" card at the top of each page
 
 // (Week 30 Day 3, Products page step 2c) the Top button that appears after scrolling down
 import BackToTopButton from '../../components/shared/BackToTopButton';
@@ -108,7 +113,8 @@ export default async function AuthedLayout({ children }) {
         {/* min-w-0 — lets long content shrink instead of pushing the layout wide */}
 
         {/* Phones only: the menu bar (Sidebar is hidden on small screens) */}
-        <MobileNav todayBadge={todayBadge} setupNav={setupNav} />
+        {/* (Week 31 Day 5) the old top chip row is replaced by the bottom bar (drawn at the end of this layout)
+        <MobileNav todayBadge={todayBadge} setupNav={setupNav} /> */}
 
         {/* Header: who is logged in */}
         <header className="bg-white border-b border-gray-100 px-4 sm:px-8 py-4 flex items-center justify-between gap-2">
@@ -122,12 +128,21 @@ export default async function AuthedLayout({ children }) {
         <SetupLine line={setupLine} />
 
         {/* The page the visitor asked for */}
-        <main className="flex-1 p-4 sm:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-8">
+          {/* (Week 31 Day 5) the intro card: what this page is and how it helps. It finds its own text from the page address. */}
+          <PageIntro />
+          {children}
+        </main>
+        {/* (Week 31 Day 5) a spacer as tall as the phone bottom bar, so the last card is never hidden behind it. Phones only. */}
+        <div className="h-20 md:hidden" aria-hidden="true" />
       </div>
 
       {/* (2c) A small Top button, fixed at the bottom right. It shows only after scrolling far down, so every
           owner page with a long list gets a way back up. */}
-      <BackToTopButton />
+      {/* (Week 31 Day 5) bottomClass lifts the button above the phone bottom bar; on desktop it keeps its old place. */}
+      <BackToTopButton bottomClass="bottom-20 md:bottom-5" />
+      {/* (Week 31 Day 5) the phone bottom bar (hidden on desktop by its own md:hidden) */}
+      <MobileBottomBar todayBadge={todayBadge} setupNav={setupNav} />
     </div>
   );
 }
