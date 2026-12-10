@@ -80,6 +80,9 @@
 //   :orderId                      = the customer's ticket number in the address.
 //   asyncHandler(...)             = the safety net: if the function fails, the
 //                                   customer gets a clean error, never a hang.
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   New public route POST /v1/storefront/:slug/events (shopEvents.controller.js) with its own rate limit of 60 a minute per address: records a visit, a WhatsApp or Call tap, or a product view. No personal data. Nothing was removed.
 
 import { Router } from 'express';
 import {
@@ -92,6 +95,9 @@ import {
 } from '../controllers/checkout.controller.js';
 // (Week 31 Day 3) The shop window's "which buttons?" answer (switches only, never pay details).
 import { getPublicBuying } from '../controllers/buying.controller.js';
+// (Week 31 Day 4, Interest and visits) the public tracking door and its brake.
+import { postShopEvent } from '../controllers/shopEvents.controller.js';
+import { createPublicRateLimit } from '../middleware/publicRateLimit.js';
 // (Week 30 Day 3) The shopper's delivery number and the Orders button lookup, in their own controller file.
 import { saveDeliveryPhone, lookupOrders } from '../controllers/orderTracking.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
@@ -126,5 +132,8 @@ router.post('/orders/:orderId/said-paid', asyncHandler(sayCheckoutPaid));
 
 // (Week 31 Day 3) GET /v1/storefront/:slug/buying -> { checkout, inquiry, call, callNumber } so the product page draws the right buttons
 router.get('/buying', asyncHandler(getPublicBuying));
+
+// (Week 31 Day 4, Interest and visits) POST /v1/storefront/:slug/events records a visit, a WhatsApp tap, a Call tap or a product opened (204, nothing returned). PUBLIC, so it has its own rate limit (60 a minute per address).
+router.post('/events', createPublicRateLimit({ max: 60 }), asyncHandler(postShopEvent));
 
 export default router;
