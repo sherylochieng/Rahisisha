@@ -46,6 +46,9 @@
 // HOW TO RUN:
 //   cd apps/api
 //   npm test -- tests/isolation.test.js
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   shop_events is in TENANT_TABLES and has a seeded row, so it joins the cross-shop attack loop and the coverage guard. Nothing was removed.
 // =============================================================================
 
 // pg: PostgreSQL client, used to talk to the database directly
@@ -76,6 +79,7 @@ const TENANT_TABLES = [
   'payment_attempts',  // migration 025. Has an `id`, so it joins the attack loop
   'ussd_events',       // migration 026. Has an `id`, so it joins the attack loop
   'notifications',     // migration 031. Has an `id`. Shops may only READ their own rows
+  'shop_events',       // migration 046 (Week 31 Day 4). Has an `id`, so it joins the attack loop
 ];
 
 // The attack loop below uses `WHERE id = $1`, so it only fits tables that have
@@ -195,6 +199,9 @@ beforeAll(async () => {
   ids.notifications = await one(
     "INSERT INTO notifications (tenant_id, template) VALUES ($1, 'shop.verified') RETURNING id", [A]);
   await client.query("SELECT set_config('app.platform_admin', 'off', true)");
+  // shop_events (migration 046, Week 31 Day 4, Interest and visits): one visit for Acme.
+  ids.shop_events = await one(
+    "INSERT INTO shop_events (tenant_id, kind) VALUES ($1, 'visit') RETURNING id", [A]);
   ids.wallet_entries = await one(
     "INSERT INTO wallet_entries (tenant_id, amount_cents, reason) VALUES ($1, 100, 'sale') RETURNING id", [A]);
   ids.content_posts = await one(

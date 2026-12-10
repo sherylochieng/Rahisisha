@@ -315,3 +315,7 @@ Migration 031 added the outbox table `notifications`. It has a `tenant_id` and f
 **Counts:** the notifications loop adds 4 checks and the new block adds 2. The two coverage guards are unchanged in number. In the sandbox, `isolation.test.js` and the new `notifications.outbox.test.js` passed together (96 checks; see isolation-proof.md).
 
 **How I know the new write check has teeth:** a shop-side INSERT policy was added on purpose and the "even for her own shop" check failed. The policy was then removed.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+shop_events is in TENANT_TABLES and has a seeded row, so it joins the cross-shop attack loop and the coverage guard. Nothing was removed.
