@@ -211,3 +211,10 @@ Symptom: "Nothing here yet". Cause: no shop has switched its shop and a product 
 The marketplace home page, rahisishabiashara.com. It follows your homepage design: navy hero, search, category icons, shops, product grid, the "Have something to sell?" band and Show more.
 
 Nothing to call: open /. To change how many products show, change the limit numbers at the top.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- The single **Newest** pill under the search box is replaced by the shared [ProductFilters](../../components/market/ProductFilters.md) rows (sort, Verified only, categories, towns). Each pill opens Explore with that filter on. The search box now says **Search products, shops or towns**.
+- Everything else on the home page is unchanged.
+
+Nothing was removed from this guide by this update.

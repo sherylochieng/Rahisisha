@@ -1,5 +1,8 @@
 // =============================================================================
 // FILE: apps/web/src/app/(market)/page.js   (Week 30 Day 3, marketplace pages, batch 1)
+//
+// UPDATE (Week 31 Day 5, same filters as Explore shops)
+//   The single Newest chip under the search box is replaced by the shared ProductFilters rows (sort, Verified only, categories, towns), the same as Explore shops. Each pill opens Explore with that filter on. The search box now says Search products, shops or towns. Everything else on the home page is unchanged.
 // =============================================================================
 //
 // RELATED FILES
@@ -57,11 +60,12 @@ import Link from 'next/link';
 
 import CategoryRow from '../../components/market/CategoryRow';
 import ProductCard from '../../components/market/ProductCard';
+import ProductFilters from '../../components/market/ProductFilters';
 import SearchBar from '../../components/market/SearchBar';
 import ShopCard from '../../components/market/ShopCard';
 import EmptyState from '../../components/shared/EmptyState';
-import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops } from '../../lib/marketplaceApi';
-import { cardView, shopCardView } from '../../lib/marketplaceView';
+import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops, fetchMarketplaceShopTowns } from '../../lib/marketplaceApi';
+import { cardView, readMarketplaceParams, shopCardView } from '../../lib/marketplaceView';
 
 export const metadata = {
   title: 'Shop from small businesses across Kenya',
@@ -81,10 +85,11 @@ function SectionHead({ title, note, href, linkText }) {
 
 export default async function MarketHome() {
   // Three reads at the same time. Each may come back null; the page copes.
-  const [productData, categories, shopRows] = await Promise.all([
+  const [productData, categories, shopRows, townRows] = await Promise.all([
     fetchMarketplaceProducts({ limit: 8 }),
     fetchMarketplaceCategories(),
     fetchMarketplaceShops(3),
+    fetchMarketplaceShopTowns({}),   // (Week 31 Day 5) the town chips, every town with shops
   ]);
 
   const cards = (productData?.products || []).map(cardView);
@@ -115,10 +120,9 @@ export default async function MarketHome() {
 
       {/* SEARCH + category icons. */}
       <section className="px-4 pt-3.5">
-        <SearchBar categories={categories || []} />
-        <div className="mt-2.5 flex flex-wrap gap-2">
-          <Link href="/explore" className="rounded-full border border-brand-orange bg-orange-100 px-3 py-1 text-xs text-orange-800">Newest</Link>
-        </div>
+        <SearchBar categories={categories || []} placeholder="Search products, shops or towns" />
+        {/* (Week 31 Day 5) the same filter rows as Explore. Tapping a pill opens Explore with that filter on. */}
+        <ProductFilters params={readMarketplaceParams({})} categories={categories || []} townRows={townRows || []} />
       </section>
       <CategoryRow categories={categories || []} />
 
