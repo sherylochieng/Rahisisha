@@ -184,3 +184,7 @@ Symptom: page behind scrolls. Cause: the scroll lock effect was removed. Symptom
 - **Why This File Exists:**   The More button needs somewhere to show every page that is not on the bottom bar. This is the sheet that slides up, grouped like the sidebar, with the Set up my shop button on top when setup is not finished.
 - **What It Solves:**   Real life: Mama Achieng taps More, taps Costs, the sheet closes and the Costs page opens.
 - **How To Use:**   Give it open and onClose from useDisclosure, plus the current pathname.
+
+## UPDATE (Week 31 Day 5, phone bar colour and hover)
+
+Rows are soft rounded buttons: orange tint on hover and a deeper tint while pressed; the page you are on is navy with an orange icon. The old row look is noted beside the code. Nothing else was removed.

@@ -68,6 +68,9 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   While open it locks the page scroll and listens for Escape. It draws a backdrop and a panel with the setup button, then each group's heading and rows.
+//
+// UPDATE (Week 31 Day 5, phone bar colour and hover)
+//   Rows are soft rounded buttons: orange tint on hover and a deeper tint while pressed; the page you are on is navy with an orange icon. The old row look is noted beside the code. Nothing else was removed.
 // =============================================================================
 'use client';
 
@@ -122,13 +125,14 @@ export default function MoreSheet({ open, onClose, pathname, todayBadge = null, 
           <div key={group.id}>
             <p className="px-1 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-gray-400">{group.label}</p>
             {group.items.map((item) => {
-              const row = 'flex min-h-[44px] items-center gap-3 border-t border-gray-100 px-1 text-sm';
+              // (Week 31 Day 5, colour) Rows are now soft rounded buttons: orange tint on hover (mouse) and a deeper tint while pressed (phone). The old row was 'flex min-h-[44px] items-center gap-3 border-t border-gray-100 px-1 text-sm'.
+              const row = 'flex min-h-[44px] items-center gap-3 rounded-lg px-2 text-sm transition-colors';
               if (!item.ready) {
                 return <div key={item.href} className={`${row} text-gray-300`}><NavIcon name={item.icon} />{item.label}<span className="ml-auto text-[10px] uppercase">soon</span></div>;
               }
               return (
-                <Link key={item.href} href={item.href} onClick={onClose} className={`${row} ${item.href === lit ? 'font-semibold text-brand-orange' : 'text-brand-navy'}`}>
-                  <NavIcon name={item.icon} />
+                <Link key={item.href} href={item.href} onClick={onClose} className={`${row} ${item.href === lit ? 'bg-brand-navy font-semibold text-white' : 'text-brand-navy hover:bg-orange-50 active:bg-orange-100'}`}>
+                  <NavIcon name={item.icon} className={item.href === lit ? 'h-[17px] w-[17px] text-brand-orange' : undefined} />
                   <span>{item.label}</span>
                   {item.href === '/today' && <NavBadge text={todayBadge} light={false} />}
                 </Link>
