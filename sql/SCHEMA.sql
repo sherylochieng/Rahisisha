@@ -55,6 +55,8 @@
 --      owner's per-product marketplace switch; written directly into table 5 above)
 --  35. marketplace_read policies, takedown columns and indexes (migration 038, Week 30
 --      Day 3, marketplace data API: the read-only public window; written near the end of this file)
+--  36. shop_events (migration 046, Week 31 Day 4, Interest and visits: one small row per visit,
+--      WhatsApp tap, Call tap or product opened; no personal data; table 27 below)
 -- =============================================================
 
 
@@ -886,6 +888,37 @@ CREATE POLICY tenant_isolation ON ussd_events
 
 
 -- =============================================================
+-- TABLE 27: shop_events (migration 046, Week 31 Day 4, Interest and visits)
+-- One small row per moment on the public shop: a visit, a WhatsApp tap,
+-- a Call tap or a product opened. No personal data is stored (no name,
+-- phone, address, IP or location). The Interest and visits report counts them.
+-- =============================================================
+CREATE TABLE IF NOT EXISTS shop_events (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id   UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  kind        TEXT NOT NULL,
+  product_id  UUID REFERENCES products(id) ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'shop_events_kind_chk') THEN
+    ALTER TABLE shop_events ADD CONSTRAINT shop_events_kind_chk
+      CHECK (kind IN ('visit', 'whatsapp_tap', 'call_tap', 'product_view'));
+  END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS shop_events_tenant_kind_idx
+  ON shop_events (tenant_id, kind, created_at DESC);
+ALTER TABLE shop_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shop_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS tenant_isolation ON shop_events;
+CREATE POLICY tenant_isolation ON shop_events
+  USING      (tenant_id = NULLIF(current_setting('app.current_tenant', TRUE), '')::UUID)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.current_tenant', TRUE), '')::UUID);
+ALTER TABLE shop_events OWNER TO rahisisha_user;
+
+
+-- =============================================================
 -- RLS CONTEXT FUNCTION
 -- Called at the start of every request by tenantContext.js:
 --   SELECT set_tenant_context('<tenantId>');
@@ -1175,4 +1208,7 @@ CREATE INDEX IF NOT EXISTS product_variants_product_idx
 --   - FORCE ROW LEVEL SECURITY
 --   - A tenant_isolation policy using current_setting('app.current_tenant')
 --   - A (tenant_id, ...) composite index for fast filtered queries
--- =============================================================
+-- =============================================================
+
+-- UPDATE (Week 31 Day 4, Interest and visits)
+-- Footer note: 27 tables now (TABLE 27 shop_events added by migration 046); the rule list above applies to it too. Nothing was removed.
