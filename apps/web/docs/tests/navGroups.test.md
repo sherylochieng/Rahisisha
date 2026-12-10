@@ -25,3 +25,7 @@ Tests 1 and 3 keep every page reachable.
 ## UPDATE (Week 31 Day 4, Interest and visits)
 
 Tests 6 and 7 pin activeHref (apps/web/src/lib/navGroups.js). Nothing was removed.
+
+## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+
+The item pattern accepts icon, test 2 expects the Help group and Costs in money, new test 8 checks icons and the new pages. Nothing important was removed.
