@@ -180,3 +180,20 @@ When something goes wrong: a customer's code finds nothing. Likely cause: the or
 ## Week 31 Day 4 update
 
 Added `PAID_ORDER_SQL` (status in paid, packed, sent, delivered), the one definition of a paid order, used by the payments list, summary and dashboard. Change the paid statuses here only.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+The search box rules were moved, unchanged, into one exported function so Orders and Payments search the same way.
+
+**Line by line (new pieces only):**
+
+- `buildSearchClause(search, add)` : returns one SQL piece (name, phone digits, ORD- or hex order number, paid attempt code, o.mpesa_code, and now the amount) or an empty string.
+- `buildOrderFilter` calls it where the long block used to be; every comment that explained the search was kept inside the new function.
+- New: a number of 1 to 7 digits (commas and KES allowed) matches an order whose total is exactly that many shillings.
+- New: `refPrefixFor` strips a leading ORD- so you can type exactly what the order card shows.
+
+**Real life:** Typing ORD-AB12CD34 or 3,500 into either search box finds the order.
+
+**When something goes wrong:** Orders search stopped matching something -> compare buildSearchClause with the old block in git history; the Orders tests (orders.search*) pin it.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

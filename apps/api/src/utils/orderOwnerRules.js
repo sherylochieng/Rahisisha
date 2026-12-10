@@ -36,6 +36,9 @@
 //
 // TRADEOFFS
 //   Gain: one place to change and one place to test. Cost: a reader must follow one import to see the whole picture. Change this only when the behaviour itself changes.
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   The search box rules moved, unchanged, into one shared function buildSearchClause so Orders and Payments search the same way (DRY). New: an amount match (a number like 3500 matches an order of KES 3,500) and the ORD- prefix is accepted. See apps/api/tests/paymentsSearch.happy-path.test.js.
 // =============================================================================
 //
 // EXPLAINED PIECE BY PIECE (simple words, real life)
@@ -100,7 +103,7 @@ export function phoneDigitsFor(q) {
 // The short order number the owner sees (A41F) is the first 6 letters/digits of the order id without dashes.
 // We accept a leading # and 3 to 32 hex characters (0-9, a-f).
 export function refPrefixFor(q) {
-  const cleaned = String(q).replace(/^#/, '').trim();
+  const cleaned = String(q).replace(/^#/, '').trim().replace(/^ORD-/i, '');   // (Week 31 Day 4) also accepts the ORD-AB12CD34 form shown on screen
   return /^[0-9a-f]{3,32}$/i.test(cleaned) ? cleaned.toLowerCase() : null;
 }
 
@@ -163,6 +166,49 @@ export function parseListFilters(query) {
   return { ok: true, value: { status, view, search, sort, paidOnly } };
 }
 
+// (Week 31 Day 4) buildSearchClause(search, add) -> one SQL condition (as text) or null. `add(value)` must push a bound value and return its $n placeholder.
+// Why: the Orders list and the Payments list both search by customer name, phone, order number and M-Pesa code, so the rule lives here once (DRY) instead of being copied.
+// Real life: you type "wanjiru", "0712", "ORD-AB12CD34" or "QK12ABC34D" and the same orders are found on Orders and on Payments.
+// Amount: a plain number such as 3500 also matches an order whose total is KES 3,500 (new in Week 31 Day 4).
+// Safety: every typed word is a bound parameter; the % and _ characters are escaped; the query must alias orders as o and customers as c.
+export function buildSearchClause(search, add) {
+  if (!search) return null;
+  const f = { search };
+  // One search box, four ways to match: the customer name, a phone number, the order number, the M-Pesa code.
+  const alternatives = [];
+  alternatives.push(`c.name ILIKE ${add(`%${escapeLike(f.search)}%`)} ESCAPE '\\'`);
+
+  const digits = phoneDigitsFor(f.search);
+  if (digits) {
+    const p = add(`%${digits}%`);
+    alternatives.push(`c.phone LIKE ${p}`);
+    alternatives.push(`o.delivery_phone LIKE ${p}`);
+  }
+
+  const ref = refPrefixFor(f.search);
+  if (ref) {
+    alternatives.push(`replace(o.id::text, '-', '') LIKE ${add(`${ref}%`)}`);
+  }
+
+  // (Week 30 Day 4, follow-up) The M-Pesa code lives on the paid payment attempt, not on the order itself, so ask "does this
+  // order have a paid attempt with exactly this code?". Row-level security keeps the lookup inside the shop.
+  const receipt = receiptFor(f.search);
+  if (receipt) {
+    alternatives.push(
+      `EXISTS (SELECT 1 FROM payment_attempts pa WHERE pa.order_id = o.id AND pa.status = 'paid' AND pa.mpesa_reference = ${add(receipt)})`
+    );
+  }
+
+  // (Week 31 Day 3) A code the OWNER typed when marking an order paid lives on the order itself (orders.mpesa_code).
+  if (receipt) alternatives.push(`o.mpesa_code = ${add(receipt)}`);
+
+  // (Week 31 Day 4) a plain number (3500 or 3,500 or KES 3500) also matches an order with that total.
+  const amountText = String(search).replace(/[,\s]/g, '').replace(/^KES/i, '');
+  if (/^[0-9]{1,7}$/.test(amountText)) alternatives.push(`o.total_cents = ${add(Number(amountText) * 100)}`);
+
+  return `(${alternatives.join(' OR ')})`;
+}
+
 // buildOrderFilter(filters, firstParam) -> { sql, params }.
 // sql is a list of conditions joined with AND (or "TRUE" when there are none), ready to put after WHERE.
 // params are the values for the placeholders, in order. firstParam is the number the FIRST placeholder gets
@@ -186,37 +232,9 @@ export function buildOrderFilter(filters, firstParam = 1) {
   if (f.view === 'needs_fee_message') parts.push(NEEDS_FEE_MESSAGE_SQL);
   if (f.view === 'waiting') parts.push(WAITING_PAYMENT_SQL);
 
-  if (f.search) {
-    // One search box, four ways to match: the customer name, a phone number, the order number, the M-Pesa code.
-    const alternatives = [];
-    alternatives.push(`c.name ILIKE ${add(`%${escapeLike(f.search)}%`)} ESCAPE '\\'`);
-
-    const digits = phoneDigitsFor(f.search);
-    if (digits) {
-      const p = add(`%${digits}%`);
-      alternatives.push(`c.phone LIKE ${p}`);
-      alternatives.push(`o.delivery_phone LIKE ${p}`);
-    }
-
-    const ref = refPrefixFor(f.search);
-    if (ref) {
-      alternatives.push(`replace(o.id::text, '-', '') LIKE ${add(`${ref}%`)}`);
-    }
-
-    // (Week 30 Day 4, follow-up) The M-Pesa code lives on the paid payment attempt, not on the order itself, so ask "does this
-    // order have a paid attempt with exactly this code?". Row-level security keeps the lookup inside the shop.
-    const receipt = receiptFor(f.search);
-    if (receipt) {
-      alternatives.push(
-        `EXISTS (SELECT 1 FROM payment_attempts pa WHERE pa.order_id = o.id AND pa.status = 'paid' AND pa.mpesa_reference = ${add(receipt)})`
-      );
-    }
-
-    // (Week 31 Day 3) A code the OWNER typed when marking an order paid lives on the order itself (orders.mpesa_code).
-    if (receipt) alternatives.push(`o.mpesa_code = ${add(receipt)}`);
-
-    parts.push(`(${alternatives.join(' OR ')})`);
-  }
+  // (Week 31 Day 4) the search rule moved into buildSearchClause so Payments can reuse it.
+  const searchClause = buildSearchClause(f.search, add);
+  if (searchClause) parts.push(searchClause);
 
   return { sql: parts.length ? parts.join(' AND ') : 'TRUE', params };
 }
