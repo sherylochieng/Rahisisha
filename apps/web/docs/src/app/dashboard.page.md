@@ -52,3 +52,7 @@ Added an amber line above the blue one: '3 orders are waiting for payment (KES 4
 ## Week 31 Day 4 update
 
 The fourth tile is Money received (this week) for shops with no wallet lines, and still Wallet balance for shops that have wallet lines. Both read from GET /v1/dashboard.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+A row of four small tiles (Visits, WhatsApp taps, Calls, Orders this week) sits under the top tiles, each opening apps/web/src/app/(authed)/reports/interest/page.js. Numbers come from apps/web/src/lib/interestView.js interestOverviewTiles. If the request fails the row is hidden. Nothing was removed.

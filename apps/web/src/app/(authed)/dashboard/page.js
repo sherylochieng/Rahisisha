@@ -110,6 +110,9 @@
 // RELATED FILES
 //   apps/web/docs/src/app/dashboard.page.md  its guide
 //   apps/api/src/controllers/dashboard.controller.js  the API this page reads
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   A row of four small tiles (Visits, WhatsApp taps, Calls, Orders this week) sits under the top tiles, each opening apps/web/src/app/(authed)/reports/interest/page.js. Numbers come from apps/web/src/lib/interestView.js interestOverviewTiles. If the request fails the row is hidden. Nothing was removed.
 // =============================================================================
 
 import { serverGet } from '../../../lib/serverApi';
@@ -148,6 +151,7 @@ import SalesBars from '../../../components/owner/SalesBars';
 import BestSellers from '../../../components/owner/BestSellers';
 import BestEarners from '../../../components/owner/BestEarners';   // (Week 31 Day 1, Batch C3) profit and best earners
 import { profitPath } from '../../../lib/profitView';
+import { INTEREST_OVERVIEW_PATH, interestOverviewTiles } from '../../../lib/interestView';   // (Week 31 Day 4, Interest and visits)
 // (Week 31 Day 1) the blue "things need you today" line that opens the Today page
 import { TODAY_API_PATH, needYouLine } from '../../../lib/todayView';
 import { waitingPaymentLine } from '../../../lib/ownerOrdersView';
@@ -211,6 +215,9 @@ export default async function DashboardPage() {
   // (Week 31 Day 1, Batch C3) PROFIT for the Best earners card: this month, the best five. If this request fails for any reason
   // (for example the API is still deploying) the card says "not available" and the rest of Overview still opens.
   const profit = await serverGet(profitPath()).catch(() => null);
+
+  // (Week 31 Day 4, Interest and visits) this week's visits and taps. If the request fails the row is simply hidden (never wrong zeros).
+  const interestTiles = interestOverviewTiles(await serverGet(INTEREST_OVERVIEW_PATH).catch(() => null));
 
   // (Week 31 Day 1) How many things need the owner today (for the blue line under the title). null on failure = no line, page still opens.
   const needYou = needYouLine((await serverGet(TODAY_API_PATH).catch(() => null))?.counts);
@@ -303,6 +310,15 @@ export default async function DashboardPage() {
           <StatTile label="Money received" value={kes(receivedWeek.cents)} hint={`${receivedWeek.orders} paid ${receivedWeek.orders === 1 ? 'order' : 'orders'} this week`} href="/payments?view=orders" />
         )}
       </section>
+
+      {/* (Week 31 Day 4, Interest and visits) A small row under the top tiles: this week's visits, WhatsApp taps, calls and orders. Each tile opens the full report. */}
+      {interestTiles && (
+        <section aria-label="Interest this week" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {interestTiles.map((t) => (
+            <StatTile key={t.label} label={`${t.label} this week`} value={t.value} hint={t.hint} href={t.href} />
+          ))}
+        </section>
+      )}
 
       {/* MIDDLE: the week bars on the left (two thirds); on the right Messages, Needs restocking and Your shop. */}
       <div className="grid gap-3 lg:grid-cols-3">
