@@ -46,3 +46,7 @@ Groups hold links only; unlisted pages still show.
 ## Week 31 Day 3 additions (How customers buy)
 
 `/wallet` left the `money` group (Wallet is now a tab inside Payments) and `/setup/buying` joined the `shop` group, so it shows under My shop. One expectation in tests/navGroups.test.mjs changed to ['Sales', 'Payments'].
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+Group 'grow' now lists /reports and /reports/interest. New function activeHref(pathname, items): the one menu line that best matches the page (longest address wins). Tested in apps/web/tests/navGroups.test.mjs tests 6 and 7. Nothing was removed.
