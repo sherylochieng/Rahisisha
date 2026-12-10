@@ -55,3 +55,7 @@ The big price line was removed from this page file on purpose and now renders in
 ## Week 31 Day 3 additions (shopper side of How customers buy)
 
 The page now reads the shop's buying answer (`fetchStorefrontBuying`) and passes it to ProductBuyBox. The line under the buttons reads 'Contact the shop to order.' when the shop takes no web orders.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+Draws <TrackView> (apps/web/src/components/shop/TrackView.js) counting a visit and a view of this product. Nothing was removed.

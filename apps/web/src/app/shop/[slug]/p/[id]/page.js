@@ -80,6 +80,9 @@
 //                       basket and Buy now, always in thumb reach on a phone.
 //                       "View basket" in it opens the basket panel.
 // ═══════════════════════════════════════════════════════════
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   Draws <TrackView> (apps/web/src/components/shop/TrackView.js) counting a visit and a view of this product. Nothing was removed.
 
 import Link from 'next/link';
 import { tidyText } from '../../../../../lib/tidyText';
@@ -96,6 +99,7 @@ import OrdersLink from '../../../../../components/shop/OrdersLink';
 import ShopFooter from '../../../../../components/shop/ShopFooter';
 import ProductGallery from '../../../../../components/shop/ProductGallery';
 import ProductBuyBox from '../../../../../components/shop/ProductBuyBox';
+import TrackView from '../../../../../components/shop/TrackView';   // (Week 31 Day 4, Interest and visits) counts the visit and this product view
 
 // Ask the API for this one product. null = no such public product.
 async function getProduct(params) {
@@ -131,6 +135,8 @@ export default async function ProductPage({ params }) {
 
   return (
     <CartProvider slug={slug} shopName={shop.name}>
+      {/* (Week 31 Day 4) draws nothing; counts a visit (once a day) and a view of THIS product (once every 30 minutes). */}
+      <TrackView slug={slug} events={[{ kind: 'visit' }, { kind: 'product_view', productId: product.id }]} />
       <div className="min-h-screen bg-gray-50 flex flex-col">
         {/* THE SHOP'S NAME BOARD, with a way back to the whole shop */}
         <header className="bg-brand-navy text-white">
