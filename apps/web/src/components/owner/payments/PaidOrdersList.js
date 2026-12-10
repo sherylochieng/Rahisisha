@@ -37,6 +37,9 @@
  *
  * EXPLAINED PIECE BY PIECE:
  *      Read the comment above each block of code in this file: each says what the piece does, why it exists and what could go wrong, in plain words.
+ *
+ * ALSO (Week 31 Day 4, Reports and Payments search):
+ *      New prop filters keeps the search word and days in the Older and Back links; the empty state says No paid orders match when a search is on. See apps/web/src/components/owner/payments/PaymentsSearch.js.
  */
 
 import Link from 'next/link';
@@ -46,8 +49,11 @@ import { rowView, totalsView, paymentsHref } from '../../../lib/paymentsView';
 import { receiptHref } from '../../../lib/paymentReceipt';
 
 // (Week 31 Day 4) shopName is optional: it only fills the receipt text ("Receipt from Zawadi").
-export default function PaidOrdersList({ rows, totals, nextCursor, method, cursor, shopName = '' }) {
+export default function PaidOrdersList({ rows, totals, nextCursor, method, cursor, shopName = '', filters = {} }) {
   const t = totalsView(totals);
+  // (Week 31 Day 4) the search word and paid days stay on the Older / Back links, and an empty result says so instead of "nothing yet".
+  const keep = { q: filters.q || '', from: filters.from || null, to: filters.to || null };
+  const searching = Boolean(keep.q || keep.from || keep.to);
   return (
     <div className="space-y-4">
       {/* Totals for the chosen filter, from the API. */}
@@ -57,7 +63,10 @@ export default function PaidOrdersList({ rows, totals, nextCursor, method, curso
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="No paid orders here yet." message="Orders customers have paid for show up here, with how they paid." />
+        <EmptyState
+          title={searching ? 'No paid orders match.' : 'No paid orders here yet.'}
+          message={searching ? 'Try a different word or day, or clear the search.' : 'Orders customers have paid for show up here, with how they paid.'}
+        />
       ) : (
         <ul className="divide-y divide-gray-100 rounded-2xl border border-gray-100 bg-white">
           {rows.map((r) => {
@@ -92,8 +101,8 @@ export default function PaidOrdersList({ rows, totals, nextCursor, method, curso
       )}
 
       <div className="flex items-center justify-between text-sm">
-        {cursor ? <Link href={paymentsHref({ view: 'orders', method, explicit: true })} className="font-medium text-brand-orange hover:underline">Back to newest</Link> : <span />}
-        {nextCursor && <Link href={paymentsHref({ view: 'orders', method, cursor: nextCursor, explicit: true })} className="font-medium text-brand-orange hover:underline">Older payments</Link>}
+        {cursor ? <Link href={paymentsHref({ view: 'orders', method, explicit: true, ...keep })} className="font-medium text-brand-orange hover:underline">Back to newest</Link> : <span />}
+        {nextCursor && <Link href={paymentsHref({ view: 'orders', method, cursor: nextCursor, explicit: true, ...keep })} className="font-medium text-brand-orange hover:underline">Older payments</Link>}
       </div>
     </div>
   );

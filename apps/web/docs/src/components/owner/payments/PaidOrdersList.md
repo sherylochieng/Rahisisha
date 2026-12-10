@@ -126,3 +126,17 @@ a row has no method -> an old order the API read as stk; check paymentsList.cont
 ## Week 31 Day 4 update
 
 Each row gets a Send receipt on WhatsApp link (built by paymentReceipt.js, hidden when the order has no valid phone); the shop name is passed in.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+New prop `filters` keeps the search word and days in the Older and Back links; the empty state says "No paid orders match." during a search.
+
+**Line by line (new pieces only):**
+
+- `filters` defaults to no filters so older callers are unchanged.
+
+**Real life:** Search Wanjiru, tap Older: the list stays filtered.
+
+**When something goes wrong:** Older payments loses the search -> filters is not passed from the page.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
