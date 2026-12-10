@@ -53,6 +53,9 @@
 //
 // UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
 //   The phone top menu (MobileNav) is replaced by MobileBottomBar (apps/web/src/components/owner/MobileBottomBar.js); the old line is kept as a comment. PageIntro (apps/web/src/components/owner/PageIntro.js) renders once at the top of main, a spacer keeps content above the bar, and the back-to-top button sits higher on phones. Nothing else was removed.
+//
+// UPDATE (Week 31 Day 5, start every page at the top)
+//   Renders <ScrollToTop /> (apps/web/src/components/shared/ScrollToTop.js) once at the top of main, so tapping from page to page always starts at the top; Back and Forward keep your place. Nothing was removed.
 // =============================================================================
 
 // requireSession: the bouncer. Returns { user, tenant } or redirects to /login
@@ -68,6 +71,7 @@ import PageIntro from '../../components/owner/PageIntro';   // (Week 31 Day 5) t
 
 // (Week 30 Day 3, Products page step 2c) the Top button that appears after scrolling down
 import BackToTopButton from '../../components/shared/BackToTopButton';
+import ScrollToTop from '../../components/shared/ScrollToTop';   // (Week 31 Day 5) every page change starts at the top
 // (Week 31 Day 1) the count on the Today menu item: one small API call per page, caught so a failure only hides the badge.
 import { serverGet } from '../../lib/serverApi';
 import { TODAY_API_PATH, navBadge } from '../../lib/todayView';
@@ -129,6 +133,8 @@ export default async function AuthedLayout({ children }) {
 
         {/* The page the visitor asked for */}
         <main className="flex-1 p-4 sm:p-8">
+          {/* (Week 31 Day 5) invisible: makes every page change start at the top (apps/web/src/hooks/useScrollToTopOnPage.js) */}
+          <ScrollToTop />
           {/* (Week 31 Day 5) the intro card: what this page is and how it helps. It finds its own text from the page address. */}
           <PageIntro />
           {children}

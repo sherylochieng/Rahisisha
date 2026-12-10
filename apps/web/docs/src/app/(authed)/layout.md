@@ -48,3 +48,7 @@ The one `GET /setup` answer now feeds the thin line AND the "Set up my shop" but
 ## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
 
 The phone top menu (MobileNav) is replaced by MobileBottomBar (apps/web/src/components/owner/MobileBottomBar.js); the old line is kept as a comment. PageIntro renders once at the top of main, a spacer keeps content above the bar, and the back-to-top button sits higher on phones. Nothing else was removed.
+
+## UPDATE (Week 31 Day 5, start every page at the top)
+
+Renders <ScrollToTop /> (apps/web/src/components/shared/ScrollToTop.js) once at the top of main, so tapping from page to page always starts at the top; Back and Forward keep your place. Nothing was removed.
