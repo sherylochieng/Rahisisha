@@ -91,13 +91,13 @@ describe('parseMarkPaid', () => {
 describe('parsePaymentsFilter', () => {
   // REAL LIFE: the Payments page opened with no chips selected.
   test('5. no filters means all methods, all confirmers, 50 per page', () => {
-    expect(parsePaymentsFilter({})).toEqual({ ok: true, value: { method: null, confirmedBy: null, limit: 50 } });
+    expect(parsePaymentsFilter({})).toEqual({ ok: true, value: { method: null, confirmedBy: null, limit: 50, search: null, from: null, to: null } }); // (Week 31 Day 4) widened: the answer now also carries search, from and to (all null when not given)
     expect(parsePaymentsFilter({ method: 'all' }).value.method).toBeNull();
   });
 
   // REAL LIFE: the "Till" and "Confirmed by me" chips.
   test('6. a known method and confirmer are accepted', () => {
-    expect(parsePaymentsFilter({ method: 'till', confirmedBy: 'owner' })).toEqual({ ok: true, value: { method: 'till', confirmedBy: 'owner', limit: 50 } });
+    expect(parsePaymentsFilter({ method: 'till', confirmedBy: 'owner' })).toEqual({ ok: true, value: { method: 'till', confirmedBy: 'owner', limit: 50, search: null, from: null, to: null } }); // (Week 31 Day 4) widened, same reason
   });
 
   // REAL LIFE: a made-up chip must be a kind 400, not a database error.

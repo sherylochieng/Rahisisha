@@ -161,3 +161,18 @@ describe('parsePaymentsFilter', () => {
 - **Danger:** If these tests are loosened, junk codes get stored and the search for "QWE12ABCD3" misses the order.
 - **Rules:** Each test name reads as a sentence.
 - **If something goes wrong:** Read the test name, open the rule in manualPaymentParams.js, decide whether the rule or the test is wrong.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+Tests 5 and 6 were widened because parsePaymentsFilter now returns three more keys.
+
+**Line by line (new pieces only):**
+
+- Expected value of tests 5 and 6 now includes `search: null, from: null, to: null`.
+- A comment after the closing bracket says why (a plain explanation of the new keys).
+
+**Real life:** Payments filter rules stay pinned.
+
+**When something goes wrong:** If these two fail, someone removed a key from parsePaymentsFilter. Restore it rather than editing the test.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
