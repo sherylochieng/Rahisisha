@@ -43,10 +43,14 @@
  *
  * EXPLAINED PIECE BY PIECE:
  *      Each router.get line names one URL and the controller that answers it.
+ *
+ * UPDATE (Week 31 Day 4, Interest and visits):
+ *      New route GET /v1/reports/interest (reportsInterest.controller.js): visits, taps and product asks for a period. Nothing was removed.
  */
 
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler.js';
+import { getInterestReport } from '../controllers/reportsInterest.controller.js'; // (Week 31 Day 4) Interest and visits
 import { getStockValue } from '../controllers/stockValue.controller.js';
 import { getStockMoved } from '../controllers/stockMoved.controller.js'; // (Week 31 Day 2) tab B
 import { getStockBuy } from '../controllers/stockBuy.controller.js'; // (Week 31 Day 2) tab C
@@ -67,5 +71,7 @@ router.get('/stock/buy', asyncHandler(getStockBuy));
 router.get('/payments', asyncHandler(getPaymentsReport));
 router.get('/unpaid', asyncHandler(getUnpaidReport));
 router.get('/sales-categories', asyncHandler(getSalesCategories));
+// (Week 31 Day 4) Interest and visits: visits, WhatsApp and Call taps, products asked about, orders.
+router.get('/interest', asyncHandler(getInterestReport));
 
 export default router;

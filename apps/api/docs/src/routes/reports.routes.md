@@ -55,3 +55,7 @@ Three new read-only reports on the same router: GET /payments, /unpaid and /sale
 **When something goes wrong:** 404 on a new report -> the line is missing here. Data from another shop -> the mount lost withTenant (the isolation tests in reportsMoney.happy-path.test.js catch this).
 
 **Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+New route GET /v1/reports/interest (reportsInterest.controller.js): visits, taps and product asks for a period. Nothing was removed.
