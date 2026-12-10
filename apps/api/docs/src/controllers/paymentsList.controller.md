@@ -186,3 +186,20 @@ export async function listPayments(req, res) {
 ## Week 31 Day 4 update
 
 Rows now carry `customerPhone` and `items` (name, label, quantity) so the Paid orders list can build a WhatsApp receipt. The paid-status rule is the shared PAID_ORDER_SQL, not a second copy. If a receipt shows no items, check the json_agg join on order_items.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+GET /v1/payments now understands a search word and a paid-day range, and its totals follow them.
+
+**Line by line (new pieces only):**
+
+- `const conditions = []; const values = []; const add = (v) => { values.push(v); return `$${values.length}`; }` : one list of rules and one list of values, so a placeholder number can never be wrong.
+- `buildSearchClause(f.search, add)` : the same search rules as the Orders page (name, phone, ORD- number, M-Pesa code, amount).
+- `PAID_AT_SQL = COALESCE(o.paid_marked_at, o.updated_at)` : the day money counted as paid, used for the from/to filter in Nairobi days (`localDate`).
+- The page query and the totals query both read `conditions`, so "3 orders, KES 12,000 in total" always describes exactly what the filters show.
+
+**Real life:** Amina searches 3500 with Last week days chosen and sees only paid orders of KES 3,500 from those days, with the total under the box.
+
+**When something goes wrong:** Totals do not match the rows -> a condition was added to only one query. Search finds nothing -> compare with the Orders page; both use buildSearchClause.
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

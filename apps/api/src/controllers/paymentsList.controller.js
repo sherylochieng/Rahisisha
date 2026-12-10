@@ -64,12 +64,17 @@
 //
 // EXPLAINED PIECE BY PIECE
 //   PIECE 1 read the filters  PIECE 2 read the bookmark  PIECE 3 the SELECT  PIECE 4 the totals  PIECE 5 shape the answer
+//
+// ALSO (Week 31 Day 4, Reports and Payments search)
+//   Payments now takes a search word and a paid-day range (q, from, to). One conditions list feeds BOTH the page query and the totals query, so the totals always follow what is on screen.
+//   See apps/api/src/utils/orderOwnerRules.js (buildSearchClause) and apps/api/src/services/manualPaymentParams.js (parsePaymentsFilter). Tested by apps/api/tests/paymentsSearch.happy-path.test.js.
 // =============================================================================
 
 import { parsePaymentsFilter } from '../services/manualPaymentParams.js';
 import { CURSOR_TS_SQL, decodeCursor, encodeCursor } from '../utils/keysetCursor.js';
 import { orderRef } from '../services/manualPayment.service.js';
-import { PAID_ORDER_SQL } from '../utils/orderOwnerRules.js';
+import { PAID_ORDER_SQL, buildSearchClause } from '../utils/orderOwnerRules.js';
+import { localDate } from '../services/orderLineSql.js';   // (Week 31 Day 4) the one Nairobi-day expression
 
 const refuse = (res, message, details) =>
   res.status(400).json({ data: null, error: { code: 'validation', message, ...(details ? { details } : {}) } });
@@ -80,13 +85,14 @@ const BY_SQL = "COALESCE(o.paid_confirmed_by, 'mpesa')";
 // (Week 31 Day 4) the paid definition now lives in orderOwnerRules.js so the summary and the dashboard share it.
 const PAID_SQL = PAID_ORDER_SQL;
 
+// (Week 31 Day 4) the moment the order counts as paid: the owner's confirmation time, else the last update (automatic M-Pesa). Used by the from/to day filter.
+const PAID_AT_SQL = 'COALESCE(o.paid_marked_at, o.updated_at)';
+
 export async function listPayments(req, res) {
-  // PIECE 1: the filters. Real life: the chips at the top of the Payments page.
   const f = parsePaymentsFilter(req.query);
   if (!f.ok) return refuse(res, 'Request validation failed', f.details);
-  const { method, confirmedBy, limit } = f.value;
+  const { method, confirmedBy, limit, search, from, to } = f.value;
 
-  // PIECE 2: the bookmark for "load more".
   let ts = null;
   let id = null;
   if (req.query.cursor) {
@@ -96,7 +102,29 @@ export async function listPayments(req, res) {
     id = c.id;
   }
 
-  // PIECE 3: the page. $4 and $5 are the filters; NULL means "no filter".
+  // (Week 31 Day 4) ONE list of conditions feeds both the page query and the totals query, so the totals always describe exactly what the filters show
+  // (before, the totals could not be narrowed by a search). Every typed value goes in as a bound parameter through `add`.
+  // Real life: you search "wanjiru" for November; the rows and the "3 orders, KES 8,400" line both mean "Wanjiru, November".
+  const values = [];
+  const add = (value) => {
+    values.push(value);
+    return `$${values.length}`;
+  };
+  const conditions = [PAID_SQL];
+  if (method) conditions.push(`${METHOD_SQL} = ${add(method)}`);
+  if (confirmedBy) conditions.push(`${BY_SQL} = ${add(confirmedBy)}`);
+  const searchClause = buildSearchClause(search, add);
+  if (searchClause) conditions.push(searchClause);
+  if (from) conditions.push(`${localDate(PAID_AT_SQL)} >= ${add(from)}::date`);
+  if (to) conditions.push(`${localDate(PAID_AT_SQL)} <= ${add(to)}::date`);
+  const filterSql = conditions.join(' AND ');
+  const filterValues = [...values];
+
+  // The page query adds the cursor and the limit after the filter values.
+  const cursorTs = add(ts);
+  const cursorId = add(id);
+  const pageLimit = add(limit + 1);
+
   const { rows } = await req.db.query(
     `SELECT o.id, o.total_cents, o.created_at, o.paid_marked_at, o.updated_at,
             ${METHOD_SQL} AS method, ${BY_SQL} AS confirmed_by,
@@ -110,13 +138,11 @@ export async function listPayments(req, res) {
             ${CURSOR_TS_SQL('o.created_at')} AS cursor_ts
        FROM orders o
        LEFT JOIN customers c ON c.id = o.customer_id
-      WHERE ${PAID_SQL}
-        AND ($1::timestamptz IS NULL OR (o.created_at, o.id) < ($1::timestamptz, $2::uuid))
-        AND ($4::text IS NULL OR ${METHOD_SQL} = $4)
-        AND ($5::text IS NULL OR ${BY_SQL} = $5)
+      WHERE ${filterSql}
+        AND (${cursorTs}::timestamptz IS NULL OR (o.created_at, o.id) < (${cursorTs}::timestamptz, ${cursorId}::uuid))
       ORDER BY o.created_at DESC, o.id DESC
-      LIMIT $3`,
-    [ts, id, limit + 1, method, confirmedBy],
+      LIMIT ${pageLimit}`,
+    values,
   );
 
   const hasMore = rows.length > limit;
@@ -124,22 +150,19 @@ export async function listPayments(req, res) {
   const last = page[page.length - 1];
   const nextCursor = hasMore ? encodeCursor(last.cursor_ts, last.id) : null;
 
-  // PIECE 4: the totals for the whole filter (not only this page).
+  // The totals use the same filters but no cursor, so they cover every page. The customers join is needed because the search may look at the name or phone.
   const { rows: tot } = await req.db.query(
     `SELECT count(*)::int AS n, COALESCE(sum(o.total_cents), 0) AS cents
        FROM orders o
-      WHERE ${PAID_SQL}
-        AND ($1::text IS NULL OR ${METHOD_SQL} = $1)
-        AND ($2::text IS NULL OR ${BY_SQL} = $2)`,
-    [method, confirmedBy],
+       LEFT JOIN customers c ON c.id = o.customer_id
+      WHERE ${filterSql}`,
+    filterValues,
   );
 
-  // PIECE 5: shape the answer for the page.
   const data = page.map((r) => ({
     orderId: r.id,
     orderRef: orderRef(r.id),
     customerName: r.customer_name,
-    // (Week 31 Day 4) what the WhatsApp receipt needs. Owner-only endpoint: these are the shop's own customers.
     customerPhone: r.customer_phone ?? null,
     items: Array.isArray(r.items) ? r.items : [],
     amountCents: Number(r.total_cents),
