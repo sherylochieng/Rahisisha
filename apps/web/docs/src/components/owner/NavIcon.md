@@ -35,3 +35,7 @@ Three dots where an icon should be: the name is not in `ICONS`.
 
 ## IF YOU ONLY READ THIS PART
 Eight tiny drawings, hidden from screen readers.
+
+## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+
+New icons: dashboard, message, users, warehouse, receipt, chart, eye, cart, settings, tag, book, logout, chevron, help (also store used by Settings). Nothing was removed.
