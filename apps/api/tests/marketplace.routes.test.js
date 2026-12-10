@@ -280,6 +280,22 @@ test('13. the shop and town filters work (town in any case)', async () => {
   expect(keys(await ask('town=Kitengela')).sort()).toEqual(['bag', 'dress', 'nostock']);
 });
 
+// REAL LIFE (Week 31 Day 5): a shopper types a town in the product search box (kitengela) and expects products from shops in that town, like the shops search does.
+test('13b. the product search also finds by the shop town', async () => {
+  const res = await request(app).get('/v1/marketplace/products?q=Kitengela');
+  expect(res.status).toBe(200);
+  expect(res.body.data.products.length).toBeGreaterThan(0);
+  expect(res.body.data.products.every((p) => /kitengela/i.test(p.name + p.shop.name + p.shop.town))).toBe(true);
+  expect(res.body.data.products.some((p) => p.shop.slug === shop.a.slug)).toBe(true);
+});
+
+// REAL LIFE (Week 31 Day 5): "Verified only" on Explore products. Shop A is verified, shop B is not: only A's products may come back.
+test('13c. verified=1 keeps only products from verified shops', async () => {
+  expect(keys(await ask('verified=1')).sort()).toEqual(['bag', 'dress', 'nostock']);
+  expect(keys(await ask('verified=true')).sort()).toEqual(['bag', 'dress', 'nostock']);
+  expect(keys(await ask('verified=0')).includes('shoes')).toBe(true);
+});
+
 // REAL LIFE: "price: low to high" and "high to low" put the cheapest or dearest first.
 test('14. price sorts order the products by price', async () => {
   expect(keys(await ask('sort=price_asc'))).toEqual(['bag', 'shoes', 'nostock', 'dress']);

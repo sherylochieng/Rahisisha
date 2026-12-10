@@ -501,3 +501,10 @@ How to use this when a test fails: read the name as a sentence, find its row, se
 | 32 | the town counts follow the search word, category and verified switch | A shopper types "dress", sees "Nairobi (3)", taps it and finds nothing. They stop trusting the filters. | Medium: nothing leaks, but the shop list feels broken |
 
 How to use it when it fails: read the failing line. If `Nairobi` shows up for the dress word, the `HAVING` in `listMarketplaceShopTowns` lost its search condition. If the category or verified line fails, the matching condition for that switch was removed. If the town word makes other towns vanish, the town was turned into a filter by mistake. If it returns 500, the `WITH matching` query has a typo.
+
+## UPDATE (Week 31 Day 5, products search by town and the same filters as Explore shops)
+
+- **Test 13b (new):** the product search also finds by the shop town (`q=Kitengela`). **Test 13c (new):** `verified=1` or `verified=true` keeps only shop A's products (shop A is the verified one); `verified=0` still shows shop B's.
+- **These need the test database**, like every test in this file. If 13b fails, look at the `b.town ILIKE $1` line in `marketplace.service.js`; if 13c fails, look at the `$8` verified line. Nothing else in this guide changed.
+
+Nothing was removed from this guide by this update.
