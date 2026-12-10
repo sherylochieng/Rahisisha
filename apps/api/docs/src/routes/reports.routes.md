@@ -38,3 +38,20 @@ A second line was added: `GET /v1/reports/stock/moved` handled by `getStockMoved
 
 ## UPDATE (Week 31 Day 2, tab C)
 A third line was added: `GET /v1/reports/stock/buy` handled by `getStockBuy` (see [stockBuy.controller.md](../controllers/stockBuy.controller.md)). The file header gained one RELATED FILES line for it. Nothing else changed.
+
+## Week 31 Day 4 update (Reports and Payments search)
+
+Three new read-only reports on the same router: GET /payments, /unpaid and /sales-categories.
+
+**Line by line (new pieces only):**
+
+- `router.get('/payments', asyncHandler(getPaymentsReport))` : money received by day and by way of paying; `?format=csv` downloads it.
+- `router.get('/unpaid', ...)` : orders waiting for payment, oldest first.
+- `router.get('/sales-categories', ...)` : sales by category.
+- All three sit behind the same requireAuth and withTenant mount in app.js, so each shop only sees its own rows.
+
+**Real life:** Amina opens Reports then Payments received; the web page calls GET /v1/reports/payments?period=month.
+
+**When something goes wrong:** 404 on a new report -> the line is missing here. Data from another shop -> the mount lost withTenant (the isolation tests in reportsMoney.happy-path.test.js catch this).
+
+**Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.

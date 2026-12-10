@@ -6,6 +6,7 @@
  *  - apps/api/src/controllers/stockValue.controller.js : getStockValue (tab A).
  *  - apps/api/src/controllers/stockMoved.controller.js : getStockMoved (tab B, added Week 31 Day 2).
  *  - apps/api/src/controllers/stockBuy.controller.js : getStockBuy (tab C, added Week 31 Day 2).
+ *  - apps/api/src/controllers/reportsMoney.controller.js : (Week 31 Day 4) getPaymentsReport, getUnpaidReport, getSalesCategories.
  *  - apps/api/src/app.js : mounts this router at /v1/reports behind requireAuth and withTenant.
  *  - apps/api/src/routes/today.routes.js : the sibling this one is modelled on.
  *
@@ -18,6 +19,30 @@
  * HOW TO USE: app.use('/v1/reports', requireAuth, withTenant, reportsRouter);
  * REUSE IN FUTURE PROJECTS: any app with several reports: one router, one line per report.
  * WHEN SOMETHING GOES WRONG: 404 -> the mount line is missing in app.js; 401 -> no cookie.
+ *
+ * ALSO (Week 31 Day 4, Reports and Payments search):
+ *      Three new reads: GET /payments, /unpaid and /sales-categories, handled by apps/api/src/controllers/reportsMoney.controller.js. Tested by apps/api/tests/reportsMoney.happy-path.test.js. The web side is apps/web/src/lib/reportsView.js.
+ *
+ * SYSTEM DESIGN PRINCIPLE:
+ *      Separation of concerns (the router is a list; each report has its own controller) and single source of truth.
+ *
+ * WHY IT IS USED:
+ *      app.js mounts it at /v1/reports so the web app has one address space for reports.
+ *
+ * PRACTICAL EXAMPLE:
+ *      GET /v1/reports/payments?period=last_month returns November's money received by day and by way of paying.
+ *
+ * DECISIONS:
+ *      One router and one line per report instead of a router per report: reports are all read-only and share the same safety mount.
+ *
+ * WHERE USED:
+ *      Mounted in apps/api/src/app.js.
+ *
+ * TRADEOFFS:
+ *      Gain: easy to find. Cost: grows by a line per report; split by area if it passes about twenty.
+ *
+ * EXPLAINED PIECE BY PIECE:
+ *      Each router.get line names one URL and the controller that answers it.
  */
 
 import { Router } from 'express';
@@ -25,6 +50,7 @@ import { asyncHandler } from '../middleware/asyncHandler.js';
 import { getStockValue } from '../controllers/stockValue.controller.js';
 import { getStockMoved } from '../controllers/stockMoved.controller.js'; // (Week 31 Day 2) tab B
 import { getStockBuy } from '../controllers/stockBuy.controller.js'; // (Week 31 Day 2) tab C
+import { getPaymentsReport, getUnpaidReport, getSalesCategories } from '../controllers/reportsMoney.controller.js'; // (Week 31 Day 4) money reports
 
 const router = Router();
 
@@ -36,5 +62,10 @@ router.get('/stock/moved', asyncHandler(getStockMoved));
 
 // GET /v1/reports/stock/buy : tab C, what to buy (sold out or running low sizes that sell, with a suggested quantity).
 router.get('/stock/buy', asyncHandler(getStockBuy));
+
+// (Week 31 Day 4) Money reports. Payments and Unpaid orders also answer ?format=csv with a file.
+router.get('/payments', asyncHandler(getPaymentsReport));
+router.get('/unpaid', asyncHandler(getUnpaidReport));
+router.get('/sales-categories', asyncHandler(getSalesCategories));
 
 export default router;
