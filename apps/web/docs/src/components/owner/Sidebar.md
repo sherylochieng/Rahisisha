@@ -72,3 +72,7 @@ Menu label Inbox renamed Customer messages; the link still goes to /inbox.
 ## UPDATE (Week 31 Day 4, Interest and visits)
 
 NAV_ITEMS has a new line Interest and visits (/reports/interest). The active line is now chosen by activeHref (apps/web/src/lib/navGroups.js) so Reports and Interest and visits are never both lit. The old test pathname === href || startsWith(href + '/') is replaced by that helper on one line; its rule is kept inside activeHref.
+
+## UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+
+Every menu line now has an icon (NavIcon) and the headings are words only. New lines Costs (/costs), Setup (/setup), Guide (/guide); Settings is now ready (/settings). Lines are drawn with <NavIcon name={item.icon} /> instead of the old indent. Nothing was removed except the group-heading icon.

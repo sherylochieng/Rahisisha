@@ -73,6 +73,9 @@
 //
 // UPDATE (Week 31 Day 4, Interest and visits)
 //   NAV_ITEMS has a new line Interest and visits (/reports/interest). The active line is now chosen by activeHref (apps/web/src/lib/navGroups.js) so Reports and Interest and visits are never both lit. The old test pathname === href || startsWith(href + '/') is replaced by that helper on one line; its rule is kept inside activeHref.
+//
+// UPDATE (Week 31 Day 5, owner menu, Settings and page intros)
+//   Every menu line now has an icon (NavIcon) and the headings are words only. New lines Costs (/costs), Setup (/setup), Guide (/guide); Settings is now ready (/settings). Lines are drawn with <NavIcon name={item.icon} /> instead of the old indent. Nothing was removed except the group-heading icon.
 // =============================================================================
 
 // Link: Next.js's link that changes page without a full reload
@@ -91,26 +94,31 @@ import { groupedNav, activeHref } from '../../lib/navGroups';
 // reuse the SAME list instead of keeping a second copy.
 export const NAV_ITEMS = [
   // (Week 30 Day 5) the home page is now called Overview (the address stays /dashboard); Sales is new, right under it.
-  { label: 'Overview',  href: '/dashboard', ready: true  },
+  { label: 'Overview',  href: '/dashboard', ready: true, icon: 'dashboard' },
   // (Week 31 Day 1) Today: the "Needs you today" page (orders to pack, messages, low stock, missing costs). Shows a count badge.
-  { label: 'Today',     href: '/today',     ready: true  },
-  { label: 'Sales',     href: '/sales',     ready: true  },
-  { label: 'Customer messages', href: '/inbox', ready: true  },   // (Week 31 Day 4) renamed from Inbox: it lists WhatsApp and USSD messages from customers
-  { label: 'Payments',  href: '/payments',  ready: true  },
-  { label: 'Products',  href: '/products',  ready: true },
+  { label: 'Today',     href: '/today',     ready: true, icon: 'sun' },
+  { label: 'Sales',     href: '/sales',     ready: true, icon: 'receipt' },
+  { label: 'Customer messages', href: '/inbox', ready: true, icon: 'message' },   // (Week 31 Day 4) renamed from Inbox: it lists WhatsApp and USSD messages from customers
+  { label: 'Payments',  href: '/payments',  ready: true, icon: 'cash' },
+  { label: 'Products',  href: '/products',  ready: true, icon: 'box' },
   // (Week 30 Day 5, Batch C1) the Stock page: what you have, add received stock, see its history
-  { label: 'Stock',     href: '/stock',     ready: true },
-  { label: 'Orders',    href: '/orders',    ready: true },
+  { label: 'Stock',     href: '/stock',     ready: true, icon: 'warehouse' },
+  { label: 'Orders',    href: '/orders',    ready: true, icon: 'bag' },
   // (Week 31 Day 2) Customers: who has paid you, who is new, who comes back, who has gone quiet, with a WhatsApp button.
-  { label: 'Customers', href: '/customers', ready: true },
+  { label: 'Customers', href: '/customers', ready: true, icon: 'users' },
   // (Week 31 Day 2) Reports: the hub for the Stock report (and later a Sales report).
-  { label: 'Reports',   href: '/reports',   ready: true },
-  { label: 'Interest and visits', href: '/reports/interest', ready: true },   // (Week 31 Day 4) lives under Reports, but gets its own menu line
+  { label: 'Reports',   href: '/reports',   ready: true, icon: 'chart' },
+  { label: 'Interest and visits', href: '/reports/interest', ready: true, icon: 'eye' },   // (Week 31 Day 4) lives under Reports, but gets its own menu line
   // (Week 30 Day 3, Batch 4b) the owner's business card
-  { label: 'Shop profile', href: '/shop-profile', ready: true },
+  { label: 'Shop profile', href: '/shop-profile', ready: true, icon: 'store' },
   // (Week 31 Day 3) How customers buy: the three switches (Order now, Ask on WhatsApp, Call shop) and the pay details.
-  { label: 'How customers buy', href: '/setup/buying', ready: true },
-  { label: 'Settings',  href: '/settings',  ready: false },
+  { label: 'How customers buy', href: '/setup/buying', ready: true, icon: 'cart' },
+  // (Week 31 Day 5) three new pages in the menu: Costs (type what you paid for each product, so profit shows), Setup (the four steps to get your
+  // shop ready and share it) and Guide (how to use Rahisisha). Each item now carries its own icon, used by the sidebar AND the phone More sheet.
+  { label: 'Costs',     href: '/costs',     ready: true, icon: 'tag' },
+  { label: 'Setup',     href: '/setup',     ready: true, icon: 'rocket' },
+  { label: 'Guide',     href: '/guide',     ready: true, icon: 'book' },
+  { label: 'Settings',  href: '/settings',  ready: true, icon: 'settings' },   // (Week 31 Day 5) the page exists now
 ];
 
 // shopName comes from the layout (the layout already knows the shop)
@@ -170,7 +178,7 @@ export default function Sidebar({ shopName, todayBadge = null, setupNav = null }
           <div key={group.id} className="mb-2">
             {/* The heading: an icon and the group name in small orange capitals. */}
             <p className="flex items-center gap-2 px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-brand-orange">
-              <NavIcon name={group.icon} />
+              {/* (Week 31 Day 5) the heading is words only now: every item under it has its own icon */}
               {group.label}
             </p>
             <div className="space-y-1">
@@ -182,9 +190,9 @@ export default function Sidebar({ shopName, todayBadge = null, setupNav = null }
                   return (
                     <div
                       key={item.href}
-                      className="flex items-center justify-between rounded-lg py-2 pl-9 pr-3 text-sm text-white/30 cursor-not-allowed"
+                      className="flex items-center justify-between rounded-lg py-2 pl-3 pr-3 text-sm text-white/30 cursor-not-allowed"
                     >
-                      <span>{item.label}</span>
+                      <span className="flex items-center gap-2.5"><NavIcon name={item.icon} />{item.label}</span>
                       <span className="text-[10px] uppercase tracking-wide bg-white/10 rounded px-1.5 py-0.5">
                         soon
                       </span>
@@ -196,13 +204,14 @@ export default function Sidebar({ shopName, todayBadge = null, setupNav = null }
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`block rounded-lg py-2 pl-9 pr-3 text-sm font-medium transition-colors ${
+                    className={`flex items-center gap-2.5 rounded-lg py-2 pl-3 pr-3 text-sm font-medium transition-colors ${
                       isActive
                         ? 'bg-brand-orange text-white'
                         : 'text-white/80 hover:bg-white/10 hover:text-white'
                     }`}
                   >
-                    {item.label}
+                    <NavIcon name={item.icon} />
+                    <span>{item.label}</span>
                     {/* (Week 31 Day 1) the count badge, only on Today; it turns white when Today is the lit item */}
                     {item.href === '/today' && <NavBadge text={todayBadge} light={isActive} />}
                   </Link>
