@@ -166,3 +166,7 @@ The decision is `cardAction(product)` in `lib/productPage.js`; the drawing is `c
 ---
 ## ADDED (Week 30 Day 3, Batch 2: size prices shown)
 The card price now reads "From KES x" when a product's sizes cost different amounts (`displayPrice(p, null)`), and the plain price otherwise. Rules: [productPage.md](../lib/productPage.md).
+
+## UPDATE (Week 31 Day 4, Interest and visits)
+
+Draws <TrackView> (apps/web/src/components/shop/TrackView.js) so a visit is counted once per shopper per day, and passes slug to ShopContactTab. Nothing was removed.

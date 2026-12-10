@@ -164,6 +164,9 @@
 //    reach the checkout, at the spot a laptop user looks first (top right). It
 //    draws nothing while the basket is empty.
 // ═══════════════════════════════════════════════════════════
+//
+// UPDATE (Week 31 Day 4, Interest and visits)
+//   Draws <TrackView> (apps/web/src/components/shop/TrackView.js) so a visit is counted once per shopper per day, and passes slug to ShopContactTab. Nothing was removed.
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -198,6 +201,7 @@ import { toCategoryCards } from '../../../lib/shopFeatured';
 import { tidyLine } from '../../../lib/tidyText';
 import ShopAbout from '../../../components/shop/ShopAbout';
 import ShopContactTab from '../../../components/shop/ShopContactTab';
+import TrackView from '../../../components/shop/TrackView';   // (Week 31 Day 4, Interest and visits) counts one visit per shopper per day
 import ProductCard from '../../../components/market/ProductCard';
 import { toShopCard } from '../../../lib/shopCard';
 
@@ -247,6 +251,8 @@ export default async function ShopPage({ params, searchParams }) {
     // (Week 30) CartProvider shares ONE basket with every Add button and the
     // basket bar below. It is a client part inside this server page.
     <CartProvider slug={slug}>
+      {/* (Week 31 Day 4) draws nothing; counts this visit once a day for the Interest and visits report. */}
+      <TrackView slug={slug} events={[{ kind: 'visit' }]} />
     <div className="min-h-screen bg-gray-50 flex flex-col">
 
       {/* THE SHOP'S NAME BOARD */}
@@ -302,7 +308,7 @@ export default async function ShopPage({ params, searchParams }) {
         {tab === 'about' && (
           <div className="space-y-5">
             <ShopAbout shop={shop} slug={slug} cards={toCategoryCards(slug, page.featured)} />
-            <ShopContactTab shop={shop} />
+            <ShopContactTab shop={shop} slug={slug} />
           </div>
         )}
 
