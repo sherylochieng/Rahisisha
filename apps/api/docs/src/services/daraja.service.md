@@ -108,3 +108,34 @@ Additive change to `apiBase`; nothing was removed.
 - **Now:** the override is used only when `NODE_ENV` is NOT `production`. If a stray `DARAJA_API_BASE` line is ever left in a live setting, it is ignored and real Safaricom is used. Real life: the practice desk's call forwarding can never be switched on at the real bank.
 - **Why:** you can now point your local API at a pretend Safaricom ([fake-daraja.md](../../scripts/fake-daraja.md)) to test every payment ending without Safaricom's flaky sandbox. That needs the override to exist in development, so the production lock matters.
 - **Tests:** `daraja.service.test.js` checks 22 (the override wins outside production) and 23 (it is ignored in production).
+
+---
+
+## UPDATE (Week 31 Day 5): ResultCode 4999 means "still processing", not "failed"
+
+RELATED FILES
+
+- [apps/api/src/services/daraja.service.js](../../../src/services/daraja.service.js): the code changed
+- [apps/api/tests/daraja.service.test.js](../../../tests/daraja.service.test.js): check 15b proves it
+- [apps/api/tests/reconcile.service.test.js](../../../tests/reconcile.service.test.js): check 4b proves the whole path
+- [apps/api/src/services/reconcile.service.js](../../../src/services/reconcile.service.js): the quiet check that was marking attempts failed too early
+
+WHY THIS CHANGED
+
+On production (Safaricom sandbox) the 7:28 pm payment was marked failed after 3 seconds with the reason not_paid_confirmed_by_query, and the customer was told the payment did not go through. That reason is written only when queryStkStatus answered "failed". Safaricom's status question answers ResultCode 4999 while the customer still has the prompt and has not finished. The old code treated every ResultCode other than 0 as failed, so 4999 became failed.
+
+WHAT CHANGED
+
+In queryStkStatus, after the "clean answer" test, a ResultCode of 4999 now throws daraja_query_unconfirmed, exactly like the other "we do not know yet" answers. Callers already handle that: reconcileAttempt returns unconfirmed and leaves the attempt pending, and the callback controller leaves it pending too. 9 lines added (comment and code), nothing removed.
+
+WHAT IS NOT PROVEN
+
+The fix is based on the documented meaning of 4999 and on the 3-second failure. The result_code was not saved for query failures, so the exact code Safaricom answered at 7:28 pm is not in the database. If the same symptom shows up after this change, the next step is to save the code in result_desc when the quiet check marks an attempt failed.
+
+HOW TO SEE IT WORKING
+
+Pay on production. The waiting screen should stay on "Check your phone" while you enter your PIN, then turn to paid when the callback arrives.
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: failed within seconds again, with not_paid_confirmed_by_query. Cause: Safaricom answered some other code while the prompt was still open. Where: payment_attempts.result_desc. Fix: log the code and add it to the "still processing" list.

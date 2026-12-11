@@ -463,5 +463,14 @@ export async function queryStkStatus(db, checkoutRequestId) {
   if (!clean) {
     throw fail('daraja_query_unconfirmed', 'Payment status could not be confirmed');
   }
+  // (Week 31 Day 5) ResultCode 4999 means "the transaction is still under processing": the
+  // prompt is on the customer's phone and they have not finished yet. That is NOT a failure.
+  // Before this line it fell through to 'failed', so the screen said "payment did not go
+  // through" within 3 seconds while the customer was still typing their PIN. Now it is
+  // "unconfirmed" like every other "we do not know yet" answer, and the caller waits.
+  // Real life: the till operator says "the customer is still at the card machine", not "no sale".
+  if (String(body.ResultCode) === '4999') {
+    throw fail('daraja_query_unconfirmed', 'Payment status could not be confirmed');
+  }
   return String(body.ResultCode) === '0' ? 'paid' : 'failed';
 }
