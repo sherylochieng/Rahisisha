@@ -9,6 +9,8 @@
 //   apps/web/src/hooks/useScrolledPast.js  (tells it when you have scrolled)
 //   apps/web/src/app/(market)/layout.js  (renders it on every marketplace page)
 //   apps/web/tests/marketHeaderPhone.test.mjs  (checks the phone and computer layouts, Week 31 Day 5)
+//   apps/web/src/components/shared/BrandLogo.js  (draws your logo here, Week 31 Day 5)
+//   apps/web/tests/brandLogoWiring.test.mjs  (checks this header uses it)
 //
 // UPDATE (Week 31 Day 5, roomier phone header)
 //   On a phone the first row held four things (brand, bag, Login, Become a seller) and felt crowded. Now row 1 holds only the brand and the orange Become a seller button, and the second row holds the two links, the bag and Login spread with equal gaps from edge to edge (justify-between). On a computer nothing changes: brand and links on the left, bag, Login and Become a seller on the right. The bag and Login are written once (bagAndLogin) and drawn in both places, so a change is made in one spot. Nothing was removed from the header: every link, the bag and the compact search are all still here.
@@ -64,6 +66,7 @@ import { useScrolledPast } from '../../hooks/useScrolledPast';
 import BagButton from './BagButton';
 import SearchBar from './SearchBar';
 import { categoryIcon } from '../../lib/marketplaceView';
+import BrandLogo from '../shared/BrandLogo';   // (Week 31 Day 5) your logo, drawn in one place
 
 // NavLink: a written link. The page you are on gets an orange underline.
 function NavLink({ href, here, children }) {
@@ -94,7 +97,8 @@ export default function MarketHeader({ categories = [] }) {
       {/* ROW 1: brand on the left, Login + Become a seller on the right. (Week 31 Day 5: on a phone only the brand and Become a seller stay here; the bag and Login move to row 2.) */}
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pb-1.5 pt-2.5 md:py-2.5">
         <div className="flex items-center gap-6">
-          <Link href="/" className="font-display text-[15px] font-semibold text-brand-navy">Rahisisha Biashara</Link>
+          {/* (Week 31 Day 5) Your logo (bag and name, no tagline) replaces the text brand. aria-label keeps the link readable for screen readers; priority loads it at once. */}
+          <Link href="/" aria-label="Rahisisha Biashara home" className="flex items-center"><BrandLogo variant="lockup" height={30} priority /></Link>
           {/* On a computer the two links sit next to the brand. */}
           <nav aria-label="Marketplace" className="hidden items-center gap-5 md:flex">
             <NavLink href="/explore" here={pathname === '/explore'}>Explore products</NavLink>

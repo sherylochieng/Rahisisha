@@ -162,3 +162,25 @@ The top row now has [BagButton](BagButton.md) (a shopping-bag icon with an orang
 - **Truly removed from the code (the lines were rewritten, content kept):** the old right-hand group on row 1 (bag, Login, Become a seller in one group) and the old phone-only links row. Every link, the bag and the button are still on the page, in their new places.
 
 Nothing else was removed from this guide by this update.
+
+## UPDATE (Week 31 Day 5, your logo)
+
+RELATED: [BrandLogo.js](../../../../src/components/shared/BrandLogo.js) ([guide](../shared/BrandLogo.md)) · [brandLogo.js](../../../../src/lib/brandLogo.js) · [wiring test](../../../../tests/brandLogoWiring.test.mjs)
+
+**What changed.** The plain text "Rahisisha Biashara" brand is now your own logo, drawn by the shared BrandLogo component (lockup).
+
+**LINE BY LINE (the new code).**
+
+```jsx
+<Link href="/" aria-label="Rahisisha Biashara home" className="flex items-center"><BrandLogo variant="lockup" height={30} priority /></Link>
+```
+
+Reading it: `variant` chooses the picture for the background ('lockup' for white, 'tile' for navy), `height` is how tall it is in pixels (the width follows the real shape, so it is never stretched), `decorative` means the name is already written next to it so a screen reader does not say it twice, and `priority` loads the logo at once at the top of a page.
+
+**Real life.** A shopper opens the marketplace on a phone and sees your bag and name at the top.
+
+**When something goes wrong.** Symptom: the header looks empty. Cause: BrandLogo import removed or the PNG missing from public/brand.
+
+**Reuse in another project.** Use the same component with your own logo files; only brandLogo.js and the PNGs change.
+
+Nothing was removed from this guide by this update. The removed lines in the code were the old text brand or orange R circle that the logo replaces.
