@@ -268,3 +268,55 @@ Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp 
 **Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
 
 Nothing was removed from this guide by this update.
+
+---
+
+## UPDATE (Week 31 Day 5): the page remembers where the visitor came from
+
+RELATED FILES
+- [apps/web/src/lib/signupSource.js](../../../../src/lib/signupSource.js): all the rules and labels
+- [apps/web/src/components/admin/SourceChip.js](../../../../src/components/admin/SourceChip.js): the one pill
+- [apps/web/tests/signupSourceWiring.test.mjs](../../../../tests/signupSourceWiring.test.mjs): checks the wiring
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+A tiny SourceCapture component sits at the top of the page. It draws nothing and remembers ?ref= in the browser.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- the import of SourceCapture
+- one <SourceCapture /> line
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+Nothing removed. The page stays a static server page.
+
+---
+
+SAFETY
+
+No cookie, no server call, no personal data.
+
+---
+
+TESTS
+
+tests/signupSourceWiring.test.mjs test 1.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: poster signups show No source. Cause: SourceCapture was removed from the page.

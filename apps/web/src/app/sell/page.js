@@ -89,6 +89,7 @@ import CtaBand from '../../components/site/sell/CtaBand';
 import Ticker from '../../components/site/Ticker';
 import CtaStrip from '../../components/site/sell/CtaStrip';
 import StickyCta from '../../components/site/sell/StickyCta';
+import SourceCapture from '../../components/site/SourceCapture';   // (Week 31 Day 5) remembers the ref word (the poster tag) for the signup page
 import { HERO, CTA } from '../../lib/sellContent';
 import { shareMeta } from '../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 
@@ -108,6 +109,8 @@ export default function SellPage() {
   return (
     <div className="min-h-screen bg-white pb-16 md:pb-0">
       <Navbar />
+      {/* (Week 31 Day 5) Draws nothing. Remembers where the visitor came from, so a signup from a poster can be counted. */}
+      <SourceCapture />
 
       {/* Hero: words on the left, the animated story on the right (stacked on a phone). */}
       <section className="mx-auto grid max-w-6xl items-center gap-6 px-6 pb-5 pt-4 md:grid-cols-2 md:gap-10 md:pb-6 md:pt-5">
