@@ -229,5 +229,10 @@ describe('Auth happy path', () => {
 
     // It must be MY shop, not someone else's.
     expect(res.body.tenant.name).toBe('Happy Path Shop');
+
+    // (Week 31 Day 5, shop poster) The shop's plan must come back too, because the website's poster page uses it to decide whether the Rahisisha
+    // branding may be hidden (only the pro plan may). A brand-new shop starts on 'starter'. Real life: if /me stops sending the plan, every shop
+    // would be treated as unable to hide the branding, and a pro shop would lose the option it paid for.
+    expect(res.body.tenant.plan).toBe('starter');
   });
 });
