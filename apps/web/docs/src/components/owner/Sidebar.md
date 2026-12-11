@@ -80,3 +80,25 @@ Every menu line now has an icon (NavIcon) and the headings are words only. New l
 ## UPDATE (Week 31 Day 5, phone bar colour and hover)
 
 Sidebar rows now tint orange on hover and deeper while pressed (old hover noted beside the class). Nothing was removed.
+
+## UPDATE (Week 31 Day 5, your logo)
+
+RELATED: [BrandLogo.js](../../../../src/components/shared/BrandLogo.js) ([guide](../shared/BrandLogo.md)) · [brandLogo.js](../../../../src/lib/brandLogo.js) · [wiring test](../../../../tests/brandLogoWiring.test.mjs)
+
+**What changed.** The orange R circle is now your own logo, drawn by the shared BrandLogo component (tile).
+
+**LINE BY LINE (the new code).**
+
+```jsx
+<BrandLogo variant="tile" height={28} decorative />
+```
+
+Reading it: `variant` chooses the picture for the background ('lockup' for white, 'tile' for navy), `height` is how tall it is in pixels (the width follows the real shape, so it is never stretched), `decorative` means the name is already written next to it so a screen reader does not say it twice, and `priority` loads the logo at once at the top of a page.
+
+**Real life.** An owner opens the dashboard and sees your bag on a small white tile above their shop name.
+
+**When something goes wrong.** Symptom: the logo is invisible. Cause: lockup was used on navy; use tile.
+
+**Reuse in another project.** Use the same component with your own logo files; only brandLogo.js and the PNGs change.
+
+Nothing was removed from this guide by this update. The removed lines in the code were the old text brand or orange R circle that the logo replaces.

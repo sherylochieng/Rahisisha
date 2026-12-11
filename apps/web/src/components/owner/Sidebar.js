@@ -79,6 +79,10 @@
 // =============================================================================
 
 // Link: Next.js's link that changes page without a full reload
+// (Week 31 Day 5, your logo) RELATED FILES FOR THE LOGO
+//   apps/web/src/components/shared/BrandLogo.js  .. draws your logo here (guide: apps/web/docs/src/components/shared/BrandLogo.md)
+//   apps/web/src/lib/brandLogo.js  .. the logo file names and real sizes
+//   apps/web/tests/brandLogoWiring.test.mjs  .. checks this file uses the shared logo and the old R circle is gone
 import Link from 'next/link';
 
 // usePathname: tells us the current address path, for example "/dashboard"
@@ -88,6 +92,7 @@ import NavBadge from './NavBadge';
 // (Week 31 Day 2, Sidebar groups) the headings, the icons and the "Set up my shop" button.
 import NavIcon from './NavIcon';
 import { groupedNav, activeHref } from '../../lib/navGroups';
+import BrandLogo from '../shared/BrandLogo';   // (Week 31 Day 5) your logo, drawn in one place
 
 // The menu as a list. ready: true = the page exists, false = coming soon
 // Week 29 Day 4: Inbox and Payments added (ready). `export` so MobileNav can
@@ -143,9 +148,8 @@ export default function Sidebar({ shopName, todayBadge = null, setupNav = null }
       {/* Top: logo and shop name */}
       <div className="px-6 py-6 border-b border-white/10">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-brand-orange flex items-center justify-center">
-            <span className="text-white font-bold text-sm">R</span>
-          </div>
+          {/* (Week 31 Day 5) Your bag on a small white tile (navy on navy would vanish). decorative: the name is written right beside it. */}
+          <BrandLogo variant="tile" height={28} decorative />
           <span className="font-display font-bold">Rahisisha</span>
         </div>
         {/* The shop that is logged in */}
