@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { pool } from '../../db/pool.js';
 import { isDatabaseDown } from '../../utils/dbDown.js';
 import { seedSampleData } from '../../services/sampleData.service.js';
+// (Week 31 Day 5) cleanSource: makes the "joined from" word safe before it is saved.
+import { cleanSource } from '../../utils/signupSource.js';
 
 const router = Router();
 
@@ -13,6 +15,9 @@ const signupSchema = z.object({
   name:        z.string().min(2).max(100),
   password:    z.string().min(8).max(72),
   tenant_name: z.string().min(2).max(100),
+  // (Week 31 Day 5) Where the visitor came from, for example 'poster'. Optional, and any value is accepted here on purpose:
+  // cleanSource below decides if it is usable, so a bad word can never stop a real signup.
+  source:      z.unknown().optional(),
 });
 
 
@@ -48,6 +53,8 @@ router.post('/signup', async (req, res) => {
   }
 
   const { phone, password, tenant_name, name } = result.data;
+  // (Week 31 Day 5) A clean short word like 'poster', or null when missing or not usable.
+  const signup_source = cleanSource(result.data.source);
 
   const password_hash = await bcrypt.hash(password, 12);
   // `client` starts empty. If the database is down, pool.connect() fails
@@ -61,8 +68,8 @@ router.post('/signup', async (req, res) => {
   const uniqueSlug = await findUniqueSlug(client, baseSlug);
 
     const tenantResult = await client.query(
-  `INSERT INTO tenants (name, slug) VALUES ($1, $2) RETURNING id`,
-  [tenant_name, uniqueSlug],
+  `INSERT INTO tenants (name, slug, signup_source) VALUES ($1, $2, $3) RETURNING id`,
+  [tenant_name, uniqueSlug, signup_source],
     );
   const tenant_id = tenantResult.rows[0].id;
       // Stamp this transaction with the new shop, so the memberships lock lets us in.
