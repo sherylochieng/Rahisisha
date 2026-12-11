@@ -149,6 +149,8 @@ This does not touch the database. A healthy `/health` with a failing `/v1/...` m
 
 Body: `phone` (10 to 20 characters), `name` (2 to 100), `password` (8 to 72), `tenant_name` (2 to 100).
 
+Optional (Week 31 Day 5): `source`, a short word such as `poster` saying where the visitor came from. It is cleaned (1 to 30 of a-z, 0-9, dash, underscore); anything else is ignored and the signup still works. Head office sees it in the shops list and can filter by it (`GET /v1/admin/shops?source=poster`, or `source=none`).
+
 ```bash
 curl -i -c cookies.txt -X POST http://localhost:3000/v1/signup \
   -H "Content-Type: application/json" \
