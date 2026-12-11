@@ -102,3 +102,55 @@ Two read-only calls were added to `adminApi`:
 **`listNotifications({ status, cursor, limit })`** Builds `?status=...&cursor=...&limit=...` from only those three words (empty ones are left out) and calls `GET /admin/notifications`. Because it picks only these words, the page's `refresh` counter (which is part of the list filters) never reaches the server.
 
 **`getNotificationSummary()`** Calls `GET /admin/notifications/summary` and returns `{ queued, sent, failed }`.
+
+---
+
+## UPDATE (Week 31 Day 5): listShops can pass the source filter
+
+RELATED FILES
+- [apps/web/src/lib/signupSource.js](../../../../src/lib/signupSource.js): all the rules and labels
+- [apps/web/src/components/admin/SourceChip.js](../../../../src/components/admin/SourceChip.js): the one pill
+- [apps/web/tests/signupSourceWiring.test.mjs](../../../../tests/signupSourceWiring.test.mjs): checks the wiring
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+adminApi.listShops accepts source and adds ?source= to the address only when it has a value.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- source in the options
+- one params.set line
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+- the signature line listShops({ status, verified, q, cursor, limit } = {}) was rewritten to add source.
+
+---
+
+SAFETY
+
+Only a short word is sent, and the API cleans it again.
+
+---
+
+TESTS
+
+tests/signupSourceWiring.test.mjs test 3.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: the filter button changes nothing. Cause: source is not passed on.

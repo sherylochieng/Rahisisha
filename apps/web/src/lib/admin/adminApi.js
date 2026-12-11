@@ -101,11 +101,13 @@ export const adminApi = {
   //   cursor   = the nextCursor from the previous page (for "Load more")
   //   limit    = page size
   // The answer is { data: [shops], nextCursor, error }.
-  listShops({ status, verified, q, cursor, limit } = {}) {
+  // (Week 31 Day 5) source = the "joined from" filter: 'poster', or 'none' for shops with no source.
+  listShops({ status, verified, q, cursor, limit, source } = {}) {
     const params = new URLSearchParams();
     // Only add a filter when it has a value, so the address stays short and clean.
     if (status) params.set('status', status);
     if (verified) params.set('verified', verified);
+    if (source) params.set('source', source);
     if (q) params.set('q', q);
     if (cursor) params.set('cursor', cursor);
     if (limit) params.set('limit', String(limit));
