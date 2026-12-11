@@ -99,6 +99,7 @@ async function withLock(tenantId, fn) {
 const reply = (status, body) => ({ status, json: async () => body });
 const PAID = (id) => reply(200, { ResponseCode: '0', ResultCode: '0', CheckoutRequestID: id });
 const FAILED = (id) => reply(200, { ResponseCode: '0', ResultCode: '1032', CheckoutRequestID: id });
+const STILL_TYPING = (id) => reply(200, { ResponseCode: '0', ResultCode: '4999', CheckoutRequestID: id });
 const PROCESSING = () => reply(500, { errorCode: '500.001.1001', errorMessage: 'The transaction is being processed' });
 
 // The pretend internet: a token for the login step, then whatever `queryAnswer`
@@ -275,6 +276,20 @@ describe('reconcileAttempt / reconcileOrder (Week 30)', () => {
     const orderId = await makeOrder(tenantA);
     const attempt = await makeAttempt(tenantA, orderId);
     queryAnswer = PROCESSING;
+
+    expect(await reconcile(tenantA, attempt)).toBe('unconfirmed');
+    expect((await attemptRow(tenantA, attempt.id)).status).toBe('pending');
+    expect(await orderStatus(tenantA, orderId)).toBe('created');
+  });
+
+  // CHECK 4b (Week 31 Day 5). Safaricom answers 200 with ResultCode 4999 "still under processing"
+  // (the customer has the prompt but has not finished). The attempt must stay PENDING.
+  // REAL LIFE: this is the 7:28 pm bug. The attempt was marked failed after 3 seconds, the
+  // customer saw "payment did not go through" and was told it was safe to pay again.
+  test('4b. 4999 still under processing: attempt stays pending, order stays open', async () => {
+    const orderId = await makeOrder(tenantA);
+    const attempt = await makeAttempt(tenantA, orderId);
+    queryAnswer = STILL_TYPING;
 
     expect(await reconcile(tenantA, attempt)).toBe('unconfirmed');
     expect((await attemptRow(tenantA, attempt.id)).status).toBe('pending');
