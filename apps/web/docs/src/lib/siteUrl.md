@@ -131,3 +131,9 @@ Symptom: Google shows the old address. Cause: the sitemap was cached by Google o
 - **Why This File Exists:**   One small helper that holds the real public address of Rahisisha Biashara and builds the full address of any page from it.
 - **What It Solves:**   Real life: you move to another domain next year. You change one line here, and every address in the sitemap and robots.txt follows. It is like changing the number on your shop board once, not on every flyer.
 - **How To Use:**   Call siteUrl('/page') wherever a full public address is needed. Example: a share link in an email would use siteUrl('/sell').
+
+## UPDATE (Week 31 Day 5, Open Graph)
+
+Two more files now use this helper: [shareMeta.js](shareMeta.md) (gives the link-preview card a full page address and a full picture address) and [layout.js](../app/layout.md) (uses SITE_URL as metadataBase). Nothing in siteUrl.js changed; only its RELATED FILES grew.
+
+Nothing was removed from this guide by this update.

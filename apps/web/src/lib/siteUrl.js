@@ -8,6 +8,8 @@
 //   apps/web/src/app/robots.js  .. builds the sitemap address with siteUrl
 //   apps/web/tests/siteUrl.test.mjs  .. tests the address rules
 //   apps/web/tests/sitemapRobots.test.mjs  .. checks the sitemap and robots use it
+//   apps/web/src/lib/shareMeta.js  .. also uses siteUrl to give the link-preview card a full page and picture address (Week 31 Day 5)
+//   apps/web/src/app/layout.js  .. uses SITE_URL as metadataBase
 //
 // WHY THIS FILE EXISTS
 //   One small helper that holds the real public address of Rahisisha Biashara and builds the full address of any page from it.
