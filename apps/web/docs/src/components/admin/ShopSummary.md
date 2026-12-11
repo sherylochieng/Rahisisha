@@ -24,3 +24,55 @@ The suspended reason is typed by an admin: plain text only.
 4. `<dl>`: a definition list (screen readers read it well).
 5. Owner and phone: a dash when missing.
 6. `shop.verifiedAt &&`: "Verified on" only for verified shops.
+
+---
+
+## UPDATE (Week 31 Day 5): a Joined from fact on the shop page
+
+RELATED FILES
+- [apps/web/src/lib/signupSource.js](../../../../src/lib/signupSource.js): all the rules and labels
+- [apps/web/src/components/admin/SourceChip.js](../../../../src/components/admin/SourceChip.js): the one pill
+- [apps/web/tests/signupSourceWiring.test.mjs](../../../../tests/signupSourceWiring.test.mjs): checks the wiring
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+The shop page shows a Joined from fact with the SourceChip.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- the import of SourceChip
+- one Fact line
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+Nothing removed.
+
+---
+
+SAFETY
+
+Same chip as the list, so both screens agree.
+
+---
+
+TESTS
+
+tests/signupSourceWiring.test.mjs test 5.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: the fact shows a dash for a poster shop. Cause: GET /v1/admin/shops/:id does not return signupSource.
