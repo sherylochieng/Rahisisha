@@ -20,6 +20,8 @@
 //   apps/web/src/lib/sellerHeroCopy.js  (the words of the hero)
 //   apps/web/tests/sellerHero.test.mjs  (checks the hero and that this page keeps its areas)
 //   apps/web/tests/homeOrder.test.mjs  (checks products come before shops, Week 31 Day 5)
+//   apps/web/src/lib/shareMeta.js  (builds the WhatsApp link-preview card, Week 31 Day 5, Open Graph)
+//   apps/web/tests/shareWiring.test.mjs  (checks this page keeps its card)
 //   apps/web/src/app/sell/page.js  (the owner landing page that used to live here)
 //
 // WHY THIS FILE EXISTS
@@ -77,10 +79,16 @@ import ShopCard from '../../components/market/ShopCard';
 import EmptyState from '../../components/shared/EmptyState';
 import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops, fetchMarketplaceShopTowns } from '../../lib/marketplaceApi';
 import { cardView, readMarketplaceParams, shopCardView } from '../../lib/marketplaceView';
+import { shareMeta } from '../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 
-export const metadata = {
+// (Week 31 Day 5) The words are kept in one object so the browser tab and the WhatsApp card always say the same thing.
+const HOME_WORDS = {
   title: 'Shop from small businesses across Kenya',
   description: 'Browse products from verified small shops in Kenya and pay with M-Pesa.',
+};
+export const metadata = {
+  ...HOME_WORDS,
+  ...shareMeta({ ...HOME_WORDS, path: '/' }),
 };
 
 // A short heading line used by every section.

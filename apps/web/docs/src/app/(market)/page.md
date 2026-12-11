@@ -238,3 +238,29 @@ Nothing else was removed from this guide by this update.
 - **When something goes wrong:** if the shops appear first again, a later edit moved the block back; [homeOrder.test](../../../tests/homeOrder.test.md) names the order that broke.
 
 Nothing was removed from this guide by this update.
+
+## UPDATE (Week 31 Day 5, Open Graph: the WhatsApp link-preview card)
+
+RELATED: [shareMeta.js](../../../../src/lib/shareMeta.js) · [its guide](../../lib/shareMeta.md) · [shareWiring test](../../../../tests/shareWiring.test.mjs)
+
+**What changed.** The home page words moved into one object (HOME_WORDS) so the tab and the card say the same thing, and the card is added with its address '/'. The words themselves are exactly as before.
+
+**LINE BY LINE (the new code).**
+
+```js
+const HOME_WORDS = { title: '...', description: '...' };
+export const metadata = {
+  ...HOME_WORDS,
+  ...shareMeta({ ...HOME_WORDS, path: '/' }),
+};
+```
+
+Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp and Facebook) and `twitter` (read by X). The three dots (`...`) spread them into the metadata, next to the title and description you already had. Because they are added beside the old lines, your browser tab title did not change.
+
+**Real life.** Someone pastes this page's link in a WhatsApp group. WhatsApp reads these tags and draws a card with the title, one sentence and the picture, instead of a bare address.
+
+**When something goes wrong.** Symptom: the card shows the brand picture and sentence instead of the home words. Cause: HOME_WORDS not passed to shareMeta. WhatsApp and Facebook keep an old copy of a card for a while: paste the link into the Facebook Sharing Debugger and press "Scrape Again" to refresh it.
+
+**Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
+
+Nothing was removed from this guide by this update.
