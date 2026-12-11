@@ -91,3 +91,14 @@ One class changed: the card border is `border-gray-200` (was `border-gray-100`) 
 
 ## UPDATE (Week 31 Day 2, Setup checklist)
 New optional prop `onShared`. When given, it is called after Copy link, Share on WhatsApp and Share.... Without it nothing changes. Two lines changed to add the call (`handleCopy`, `handleShare` became small blocks); the function signature gained `onShared`. See [TrackedShopLinkCard.md](TrackedShopLinkCard.md).
+
+
+---
+
+## UPDATE (Week 31 Day 5, shop poster)
+
+New optional prop `posterHref`, which defaults to `POSTER_PAGE_HREF` from [posterView.js](../../../../src/lib/posterView.js). It draws a **Print poster** button next to Copy, WhatsApp and Open. The button opens `/print/poster`, where the seller prints the shop link as a QR code poster, A6 cards or stickers (see [the print page guide](../../app/print.poster.page.md)).
+
+Every page that already draws this card gets the button with no change, because the default is the print page. Pass `posterHref={null}` to hide it.
+
+Only one line changed: the function's first line gained the `posterHref` prop. Everything else was added. The Copy, WhatsApp, Share and Open buttons behave exactly as before. A test in [posterWiring.test.mjs](../../../../tests/posterWiring.test.mjs) checks that none of them was lost.

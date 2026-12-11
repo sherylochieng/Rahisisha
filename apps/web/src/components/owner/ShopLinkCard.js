@@ -58,11 +58,15 @@
 // AFTER the page has loaded, not while it is first being drawn
 import { useCopyLink } from '../../hooks/useCopyLink';
 import { shopShareText, whatsappHref } from '../../lib/shareLinks';
+// (Week 31 Day 5, shop poster) POSTER_PAGE_HREF = the one address of the print page, kept in lib/posterView.js so this button and the page never disagree.
+import { POSTER_PAGE_HREF } from '../../lib/posterView';
 // (previously: import { useEffect, useState } from 'react';)
 
 // (Week 30 Day 5) showOpen = false hides the Open button. The Overview page has a View my shop button at the top, so it
 // passes showOpen={false} and the same action is not shown twice. Everywhere else it stays true (nothing changes).
-export default function ShopLinkCard({ url, shopName, showOpen = true, onShared }) {
+// (Week 31 Day 5, shop poster) posterHref = where the Print poster button goes. It defaults to the print page, so every place that draws this card gets the button with no change.
+// Pass posterHref={null} to hide it. Real life: a page that already has its own print button can hide this one.
+export default function ShopLinkCard({ url, shopName, showOpen = true, onShared, posterHref = POSTER_PAGE_HREF }) {
   // (Week 31 Day 2) onShared is optional: the setup checklist passes it so a copy or share ticks 'Share your shop link'. Without it nothing changes.
   // (Week 30 Day 3, Products page step 2b) The copy / share / "Copied!" behaviour now lives in ONE
   // hook (hooks/useCopyLink.js) and the WhatsApp words in lib/shareLinks.js, because the Products
@@ -185,6 +189,16 @@ export default function ShopLinkCard({ url, shopName, showOpen = true, onShared 
             Open
           </a>
         )}
+
+        {/* (Week 31 Day 5, shop poster) Print the shop link as a QR code poster, cards or stickers for the counter. Same look as the Open button. */}
+        {posterHref && (
+          <a
+            href={posterHref}
+            className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50"
+          >
+            Print poster
+          </a>
+        )}
       </div>
 
       {/* "Copied!" announcement. Always in the page (so screen readers notice
@@ -234,4 +248,12 @@ export default function ShopLinkCard({ url, shopName, showOpen = true, onShared 
 // and the sentence and WhatsApp address in lib/shareLinks.js, so the Products page uses exactly the same
 // behaviour. What the owner sees is unchanged. The old inline code is kept above as comments.
 // RELATED FILES (added): apps/web/src/hooks/useCopyLink.js, apps/web/src/lib/shareLinks.js
+// =============================================================================
+// =============================================================================
+// ADDED IN THE SHOP POSTER BATCH (Week 31 Day 5)
+// =============================================================================
+// A "Print poster" button next to Copy, WhatsApp and Open. It opens /print/poster, where the seller prints the shop link as a QR code
+// poster, A6 cards or stickers. The new prop posterHref defaults to POSTER_PAGE_HREF, so no page that draws this card needs to change.
+// Nothing was removed. The Copy, WhatsApp, Share and Open buttons behave exactly as before.
+// RELATED FILES (added): apps/web/src/lib/posterView.js, apps/web/src/app/print/poster/page.js
 // =============================================================================
