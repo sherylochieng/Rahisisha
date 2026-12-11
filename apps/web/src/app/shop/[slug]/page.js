@@ -168,6 +168,13 @@
 // UPDATE (Week 31 Day 4, Interest and visits)
 //   Draws <TrackView> (apps/web/src/components/shop/TrackView.js) so a visit is counted once per shopper per day, and passes slug to ShopContactTab. Nothing was removed.
 
+// (Week 31 Day 5, Open Graph) LINK PREVIEW CARD
+//   generateMetadata now also returns the WhatsApp / Facebook / X card, built by
+//   apps/web/src/lib/shareMeta.js (guide: apps/web/docs/src/lib/shareMeta.md).
+//   The card shows the shop's name, one sentence and the Rahisisha picture. The browser tab title is unchanged.
+//   Tested by apps/web/tests/shareWiring.test.mjs.
+//   If the card is wrong: paste the link into the Facebook Sharing Debugger, which also clears WhatsApp's old copy.
+
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
@@ -187,6 +194,7 @@ import StockBadge from '../../../components/shared/StockBadge';
 // (Week 30 Day 3, Batch 4a-2) the aisle buttons and the shared address builder
 import CategoryPills from '../../../components/shared/CategoryPills';
 import { shopHref } from '../../../lib/shopHref';
+import { shareMeta } from '../../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 import { productHref } from '../../../lib/productHref';
 import { displayPrice } from '../../../lib/productPage';
 import CardAction from '../../../components/shop/CardAction';
@@ -231,11 +239,14 @@ async function getPage(params, searchParams) {
 
 // The browser tab and link-preview title: the shop's name
 export async function generateMetadata({ params, searchParams }) {
-  const { page } = await getPage(params, searchParams);
+  const { slug, page } = await getPage(params, searchParams);
   if (!page) return { title: 'Shop not found' };
+  const description = `Shop online with ${page.shop.name}. Pay with M-Pesa.`;
   return {
     title: page.shop.name,
-    description: `Shop online with ${page.shop.name}. Pay with M-Pesa.`,
+    description,
+    // (Week 31 Day 5) The WhatsApp card says the shop's name. The address has no filters, so every share of the shop points at the plain shop page.
+    ...shareMeta({ title: page.shop.name, description, path: shopHref(slug) }),
   };
 }
 

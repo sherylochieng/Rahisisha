@@ -170,3 +170,27 @@ The card price now reads "From KES x" when a product's sizes cost different amou
 ## UPDATE (Week 31 Day 4, Interest and visits)
 
 Draws <TrackView> (apps/web/src/components/shop/TrackView.js) so a visit is counted once per shopper per day, and passes slug to ShopContactTab. Nothing was removed.
+
+## UPDATE (Week 31 Day 5, Open Graph: the WhatsApp link-preview card)
+
+RELATED: [shareMeta.js](../../../src/lib/shareMeta.js) · [its guide](../lib/shareMeta.md) · [shareWiring test](../../../tests/shareWiring.test.mjs)
+
+**What changed.** generateMetadata now also reads slug and adds the card. The card title is the shop's name, the address is the plain shop page (no filters), and the picture is the Rahisisha default (shops have no cover picture yet; when they do, pass it as image).
+
+**LINE BY LINE (the new code).**
+
+```js
+const { slug, page } = await getPage(params, searchParams);
+...
+...shareMeta({ title: page.shop.name, description, path: shopHref(slug) }),
+```
+
+Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp and Facebook) and `twitter` (read by X). The three dots (`...`) spread them into the metadata, next to the title and description you already had. Because they are added beside the old lines, your browser tab title did not change.
+
+**Real life.** Someone pastes this page's link in a WhatsApp group. WhatsApp reads these tags and draws a card with the title, one sentence and the picture, instead of a bare address.
+
+**When something goes wrong.** Symptom: the card shows the wrong address. Cause: slug missing in generateMetadata, or shopHref changed. WhatsApp and Facebook keep an old copy of a card for a while: paste the link into the Facebook Sharing Debugger and press "Scrape Again" to refresh it.
+
+**Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
+
+Nothing was removed from this guide by this update.
