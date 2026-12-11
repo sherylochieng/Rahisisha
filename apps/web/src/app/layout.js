@@ -10,7 +10,7 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 
 // (Week 31 Day 5, Open Graph) shareMeta builds the link-preview card (WhatsApp, Facebook, X); SITE_URL is the real public address.
-import { shareMeta } from '../lib/shareMeta';
+import { shareMeta, SHARE } from '../lib/shareMeta';
 import { SITE_URL } from '../lib/siteUrl';
 
 // Inter — clean, readable, used by Linear, Vercel, Notion
@@ -34,7 +34,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 // SITE_DESCRIPTION = one sentence about the whole site. It is used for search results and as the default sentence on a link-preview card.
 // (Week 31 Day 5) The old sentence described the owner dashboard only; this one also says shoppers can buy, so a shared link makes sense to a customer.
-const SITE_DESCRIPTION = 'Shop from small businesses across Kenya and pay by M-Pesa. Sellers get their own online shop, orders and payments in one place.';
+const SITE_DESCRIPTION = SHARE.description;   // (Week 31 Day 5) one sentence, kept in shareMeta.js so the site, the home page and the card always agree
 
 export const metadata = {
   // metadataBase = the address Next.js uses to turn any short address in the metadata into a full one. Link previews need full addresses.

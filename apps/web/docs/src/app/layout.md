@@ -32,10 +32,10 @@ import { SITE_URL } from '../lib/siteUrl';
 shareMeta builds the card; SITE_URL is the real public address (https://rahisishabiashara.com, or NEXT_PUBLIC_SITE_URL when set).
 
 ```js
-const SITE_DESCRIPTION = 'Shop from small businesses across Kenya and pay by M-Pesa. Sellers get their own online shop, orders and payments in one place.';
+const SITE_DESCRIPTION = SHARE.description;
 ```
 
-One sentence about the whole site, kept in a variable so the search description and the card say the same thing. It replaces the old sentence ("Business management for small businesses in Kenya. Manage customers, track sales, and grow with AI.") which described the owner dashboard only. This is the one line that was truly replaced, and why: the site now has a shopper side too.
+One sentence about the whole site, now read from `SHARE.description` in [shareMeta.js](../../../src/lib/shareMeta.js) so the search description, the home page and the card always say the same thing (one place to edit). The sentence is: "Business management for Kenyan SMEs. Your shop is open 24 hours, even when you're not. Manage orders, M-Pesa payments, stock and sales, and get discovered on our marketplace." It is seller-first on purpose: Rahisisha Biashara is business management for owners, and the marketplace is how their products get found. It promises no AI or WhatsApp automation, because those are not live yet. (History: the first version of this batch read "Shop from small businesses across Kenya...", which sounded like a shopping site, and the original read "...grow with AI".)
 
 ```js
 metadataBase: new URL(SITE_URL),
