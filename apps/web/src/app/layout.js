@@ -1,3 +1,6 @@
+// FILE: apps/web/src/app/layout.js
+// (Week 31 Day 5, Open Graph) RELATED FILES: apps/web/src/lib/shareMeta.js (the link-preview card), apps/web/src/lib/siteUrl.js (the real site address),
+// apps/web/docs/src/app/layout.md (guide), apps/web/tests/shareWiring.test.mjs (checks this file keeps metadataBase and the default card).
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 // Next.js has a built-in Google Fonts system
 // It downloads fonts at BUILD time and serves them from your own server
@@ -5,6 +8,10 @@ import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 // This is the correct Next.js way — never use a <link> tag for fonts
 
 import './globals.css';
+
+// (Week 31 Day 5, Open Graph) shareMeta builds the link-preview card (WhatsApp, Facebook, X); SITE_URL is the real public address.
+import { shareMeta } from '../lib/shareMeta';
+import { SITE_URL } from '../lib/siteUrl';
 
 // Inter — clean, readable, used by Linear, Vercel, Notion
 // Perfect for body text, labels, inputs
@@ -25,7 +32,13 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
+// SITE_DESCRIPTION = one sentence about the whole site. It is used for search results and as the default sentence on a link-preview card.
+// (Week 31 Day 5) The old sentence described the owner dashboard only; this one also says shoppers can buy, so a shared link makes sense to a customer.
+const SITE_DESCRIPTION = 'Shop from small businesses across Kenya and pay by M-Pesa. Sellers get their own online shop, orders and payments in one place.';
+
 export const metadata = {
+  // metadataBase = the address Next.js uses to turn any short address in the metadata into a full one. Link previews need full addresses.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Rahisisha Biashara',
     template: '%s — Rahisisha Biashara',
@@ -33,7 +46,9 @@ export const metadata = {
     // %s gets replaced with the page title
     // Result: "Log in — Rahisisha Biashara"
   },
-  description: 'Business management for small businesses in Kenya. Manage customers, track sales, and grow with AI.',
+  description: SITE_DESCRIPTION,
+  // The site-wide default card. path: null = no page address, because this default is inherited by pages like login that have no card of their own.
+  ...shareMeta({ description: SITE_DESCRIPTION, path: null }),
 };
 
 export default function RootLayout({ children }) {
