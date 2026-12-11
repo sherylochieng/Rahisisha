@@ -1,6 +1,9 @@
 // =============================================================================
 // FILE: apps/web/src/app/(market)/page.js   (Week 30 Day 3, marketplace pages, batch 1)
 //
+// UPDATE (Week 31 Day 5, products before shops)
+//   The Products section (with the Have something to sell? band and Show more) now comes right after the search, filters and categories, and the Shops on Rahisisha section (three shop cards and Explore more shops) comes after it. Before, the three stacked shop cards took about a full phone screen before the first product. Only the order changed; no piece was removed. The Products section's top padding went from pt-1 to pt-3 because it now follows the categories directly.
+//
 // UPDATE (Week 31 Day 5, smaller seller hero)
 //   The tall navy hero (headline, sentence, Start selling, or browse below and the KES 300 price card) is replaced by <SellerHero />, about 100px tall instead of 170px. The price card is gone, the button says Start selling for free now and stays orange, or browse below sits under it, and the orange words are kept. All words live in src/lib/sellerHeroCopy.js. Every area below the hero is unchanged.
 //
@@ -16,6 +19,7 @@
 //   apps/web/src/components/market/SellerHero.js  (the smaller navy hero, Week 31 Day 5)
 //   apps/web/src/lib/sellerHeroCopy.js  (the words of the hero)
 //   apps/web/tests/sellerHero.test.mjs  (checks the hero and that this page keeps its areas)
+//   apps/web/tests/homeOrder.test.mjs  (checks products come before shops, Week 31 Day 5)
 //   apps/web/src/app/sell/page.js  (the owner landing page that used to live here)
 //
 // WHY THIS FILE EXISTS
@@ -117,21 +121,8 @@ export default async function MarketHome() {
       </section>
       <CategoryRow categories={categories || []} />
 
-      {/* SHOPS. */}
-      {shops.length > 0 && (
-        <section className="px-4 py-3.5">
-          <SectionHead title="Shops on Rahisisha" />
-          <div className="grid gap-2.5 sm:grid-cols-3">
-            {shops.map((s) => <ShopCard key={s.slug} shop={s} />)}
-          </div>
-          <div className="mt-3 text-center">
-            <Link href="/shops" className="inline-block rounded-lg border border-brand-navy bg-white px-[18px] py-2 text-sm text-brand-navy">Explore more shops</Link>
-          </div>
-        </section>
-      )}
-
       {/* PRODUCTS. */}
-      <section className="px-4 pb-4 pt-1">
+      <section className="px-4 pb-1 pt-3">
         <SectionHead title="Products" />
         {cards.length === 0 ? (
           <EmptyState title="Nothing here yet" message="New products appear here as soon as shops switch them on. Check back soon." />
@@ -161,6 +152,19 @@ export default async function MarketHome() {
           </>
         )}
       </section>
+
+      {/* SHOPS (Week 31 Day 5): now below the products, so a shopper on a phone sees things to buy first. The block itself is unchanged. */}
+      {shops.length > 0 && (
+        <section className="px-4 py-3.5">
+          <SectionHead title="Shops on Rahisisha" />
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {shops.map((s) => <ShopCard key={s.slug} shop={s} />)}
+          </div>
+          <div className="mt-3 text-center">
+            <Link href="/shops" className="inline-block rounded-lg border border-brand-navy bg-white px-[18px] py-2 text-sm text-brand-navy">Explore more shops</Link>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

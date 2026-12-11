@@ -228,3 +228,13 @@ Nothing was removed from this guide by this update.
 - Every area below the hero (search, filters, categories, shops, products, the Have something to sell band, Show more) is unchanged.
 
 Nothing else was removed from this guide by this update.
+
+## UPDATE (Week 31 Day 5, products before shops)
+
+- The **Products** section (two product rows, the **Have something to sell?** band and **Show more**) now comes right after the search, filters and categories. The **Shops on Rahisisha** section (three shop cards and **Explore more shops**) comes after it.
+- **Why:** on a phone the three stacked shop cards took about a full screen before the first product. Shoppers come to buy, so the products now lead. The shops section below still carries the "know who you buy from" idea, with the Verified filter and badges.
+- **What changed in the code:** the shops block was moved below the products block as it was, and the Products section's top padding went from `pt-1` to `pt-3` because it now follows the categories directly. Nothing was removed.
+- **Real life:** a shopper opens the home page on a phone and sees four products with prices straight away, then scrolls to the shops.
+- **When something goes wrong:** if the shops appear first again, a later edit moved the block back; [homeOrder.test](../../../tests/homeOrder.test.md) names the order that broke.
+
+Nothing was removed from this guide by this update.
