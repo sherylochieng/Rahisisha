@@ -4,6 +4,7 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/lib/shareMeta.md  .. the guide for this file
+//   apps/web/src/lib/posterView.js  .. (Week 31 Day 5) imports BUSINESS_LINE from here so the printed poster and the site description say the same sentence
 //   apps/web/src/lib/siteUrl.js  .. gives the full address of the page and of the picture
 //   apps/web/src/app/layout.js  .. the site-wide default card
 //   apps/web/src/app/(market)/page.js  .. home page card
@@ -79,13 +80,17 @@ import { siteUrl } from './siteUrl.js';
 //   description = the sentence used when a page does not have a better one.
 //   image = the default picture (public/share/rahisisha-share.png, 1200x630 is the size WhatsApp, Facebook and X like best).
 // Real life: you change the default sentence here once and every page without its own sentence follows.
+// BUSINESS_LINE = the one short sentence that says what Rahisisha Biashara is. (Week 31 Day 5, shop poster) It lives here so the site description (SHARE.description) and the join band on the printed shop poster (lib/posterView.js) always say the same thing. Change it once and both follow.
+// Real life: you decide the first line should say "SMEs and small shops". You edit this one string and the search description, the link card and the poster all update.
+export const BUSINESS_LINE = 'Business management for Kenyan SMEs.';
+
 export const SHARE = Object.freeze({
   siteName: 'Rahisisha Biashara',
   locale: 'en_KE',
   type: 'website',
   twitterCard: 'summary_large_image',
   // (Week 31 Day 5) Seller-first: Rahisisha Biashara is business management for owners, and the marketplace is how their products get found. It keeps the "24 hours" hook. Nothing here promises AI or WhatsApp automation, which are not live yet.
-  description: 'Business management for Kenyan SMEs. Your shop is open 24 hours, even when you\'re not. Manage orders, M-Pesa payments, stock and sales, and get discovered on our marketplace.',
+  description: BUSINESS_LINE + ' Your shop is open 24 hours, even when you\'re not. Manage orders, M-Pesa payments, stock and sales, and get discovered on our marketplace.',
   image: Object.freeze({
     path: '/share/rahisisha-share.png',
     width: 1200,

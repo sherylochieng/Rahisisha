@@ -188,3 +188,12 @@ Symptom: WhatsApp shows no picture. Cause: the picture address is not a full htt
 - **Why This File Exists:**   One helper that builds the Open Graph and Twitter card data (the title, sentence, picture and address that WhatsApp, Facebook and X show when someone pastes a link).
 - **What It Solves:**   Real life: Mama Njeri sends her shop link to a customer group. The card shows "Njeri Fashions", one sentence and the picture, not just a link.
 - **How To Use:**   In a page file: import { shareMeta } from the lib; in export const metadata or generateMetadata return { title, description, ...shareMeta({ title, description, path }) }. For a product add image: the full photo address.
+
+
+---
+
+## UPDATE (Week 31 Day 5, shop poster)
+
+New export `BUSINESS_LINE = 'Business management for Kenyan SMEs.'`. `SHARE.description` now starts with it (`BUSINESS_LINE + ' Your shop is open 24 hours, ...'`), so the final sentence is **exactly the same as before** (the existing tests still pass unchanged).
+
+Why: the printed shop poster ([posterView.js](../../../src/lib/posterView.js)) has a join band that says the same first sentence. Keeping it in one constant means the website description, the link card and the poster can never drift apart. Change the constant once and all three follow.
