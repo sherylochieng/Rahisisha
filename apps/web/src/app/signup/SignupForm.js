@@ -178,6 +178,8 @@ import Link from 'next/link';
 // Link does client-side navigation — only swaps what changed, instant
 
 import { api } from '../../lib/api';
+// (Week 31 Day 5) the word remembered from the seller page (for example poster), sent with the signup and then forgotten.
+import { browserStorage, forgetSource, recallSource } from '../../lib/signupSource';
 // Our centralised API client (apps/web/src/lib/api.js)
 // All fetch logic lives there — signup, login, me
 // We never write fetch() directly in a form — that would scatter API logic everywhere
@@ -295,6 +297,9 @@ export default function SignupForm() {
       name:        formData.get('name'),         // reads <input name="name">
       password:    formData.get('password'),     // reads <input name="password">
       tenant_name: formData.get('tenant_name'),  // reads <input name="tenant_name">
+      // (Week 31 Day 5) where the visitor came from, for example 'poster'. null when unknown. The API cleans it again,
+      // and a missing or odd word never stops a signup.
+      source:      recallSource(browserStorage()),
     };
     // body is the JSON object we send to POST /v1/signup
 
@@ -316,6 +321,8 @@ export default function SignupForm() {
 
     try {
       await api.signup(body);
+      // (Week 31 Day 5) The word did its job; forget it so it is never sent twice from this phone.
+      forgetSource(browserStorage());
       // Send the signup request to our Express API
       // await means: pause here, wait for the response before continuing
       // If the API returns an error status, api.signup throws — jumps to catch
