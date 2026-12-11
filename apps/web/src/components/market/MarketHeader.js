@@ -8,6 +8,10 @@
 //   apps/web/src/components/market/BagButton.js  (the bag with the number of items across all shops, added Week 30 Day 3)
 //   apps/web/src/hooks/useScrolledPast.js  (tells it when you have scrolled)
 //   apps/web/src/app/(market)/layout.js  (renders it on every marketplace page)
+//   apps/web/tests/marketHeaderPhone.test.mjs  (checks the phone and computer layouts, Week 31 Day 5)
+//
+// UPDATE (Week 31 Day 5, roomier phone header)
+//   On a phone the first row held four things (brand, bag, Login, Become a seller) and felt crowded. Now row 1 holds only the brand and the orange Become a seller button, and the second row holds the two links, the bag and Login spread with equal gaps from edge to edge (justify-between). On a computer nothing changes: brand and links on the left, bag, Login and Become a seller on the right. The bag and Login are written once (bagAndLogin) and drawn in both places, so a change is made in one spot. Nothing was removed from the header: every link, the bag and the compact search are all still here.
 //
 // WHY THIS FILE EXISTS
 //   The marketplace top bar: brand, written links Explore products and Explore shops, Login,
@@ -76,9 +80,18 @@ export default function MarketHeader({ categories = [] }) {
   // True once you have scrolled 260px: then the compact search and chips slide in.
   const scrolled = useScrolledPast(260);
 
+  // (Week 31 Day 5) The bag and Login, written once and drawn in two places: on row 1 for a computer (hidden on a phone) and on row 2 for a phone (hidden on a computer). One definition means they can never drift apart.
+  const bagAndLogin = (
+    <>
+      {/* (baskets) The bag: items waiting across all shops. Opens "Your baskets". */}
+      <BagButton />
+      <Link href="/login" className="text-[13px] text-brand-navy hover:text-orange-600">Login</Link>
+    </>
+  );
+
   return (
     <header className="sticky top-0 z-40 bg-white shadow-[0_1px_0_#E2E8F0]">
-      {/* ROW 1: brand on the left, Login + Become a seller on the right. */}
+      {/* ROW 1: brand on the left, Login + Become a seller on the right. (Week 31 Day 5: on a phone only the brand and Become a seller stay here; the bag and Login move to row 2.) */}
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pb-1.5 pt-2.5 md:py-2.5">
         <div className="flex items-center gap-6">
           <Link href="/" className="font-display text-[15px] font-semibold text-brand-navy">Rahisisha Biashara</Link>
@@ -89,18 +102,21 @@ export default function MarketHeader({ categories = [] }) {
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          {/* (baskets) The bag: items waiting across all shops. Opens "Your baskets". */}
-          <BagButton />
-          <Link href="/login" className="text-[13px] text-brand-navy hover:text-orange-600">Login</Link>
+          {/* (Week 31 Day 5) On a computer the bag and Login sit here, left of the orange button. On a phone they move to row 2. */}
+          <div className="hidden items-center gap-3 md:flex">{bagAndLogin}</div>
           <Link href="/sell" className="rounded-lg bg-brand-orange px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-orange-dark md:px-3.5 md:text-[13px]">Become a seller</Link>
         </div>
       </div>
 
-      {/* ROW 2 (phones only): the two written links, under the brand. */}
-      <nav aria-label="Marketplace" className="mx-auto flex max-w-5xl gap-5 px-4 pb-1 md:hidden">
-        <NavLink href="/explore" here={pathname === '/explore'}>Explore products</NavLink>
-        <NavLink href="/shops" here={pathname === '/shops'}>Explore shops</NavLink>
-      </nav>
+      {/* ROW 2 (phones only, Week 31 Day 5): the two written links, the bag and Login, spread evenly. */}
+      {/* justify-between spreads the four items (two links, bag, Login) with equal gaps from the left edge to the right edge. The nav uses "contents" so the two links and the bag and Login are all direct children of this one row. */}
+      <div className="mx-auto flex max-w-5xl items-center justify-between px-4 pb-1.5 md:hidden">
+        <nav aria-label="Marketplace" className="contents">
+          <NavLink href="/explore" here={pathname === '/explore'}>Explore products</NavLink>
+          <NavLink href="/shops" here={pathname === '/shops'}>Explore shops</NavLink>
+        </nav>
+        {bagAndLogin}
+      </div>
 
       {/* COMPACT ROW: only after scrolling. Search + category chips. */}
       {scrolled && (

@@ -150,3 +150,15 @@ The marketplace top bar: brand, written links Explore products and Explore shops
 ## UPDATED (Week 30 Day 3, baskets): the bag
 
 The top row now has [BagButton](BagButton.md) (a shopping-bag icon with an orange number of items across all shops) between the links and "Login". It links to `/baskets`. Nothing else in the header changed. The bag is a small client component of its own, so the header's scroll behaviour is untouched.
+
+## UPDATE (Week 31 Day 5, roomier phone header)
+
+- **Problem:** on a phone, row 1 held four things (brand, bag, Login, Become a seller) and the whole header felt crowded.
+- **Now, on a phone:** row 1 holds the brand and the orange **Become a seller** button. Row 2 holds **Explore products**, **Explore shops**, the bag ([BagButton](BagButton.md)) and **Login**, spread with equal gaps from the left edge to the right edge (`justify-between`). The links' `nav` uses `contents`, so all four items are direct children of that one row.
+- **On a computer nothing changes:** brand and the two links on the left, the bag, Login and Become a seller on the right.
+- **How it is written:** the bag and Login are defined once as `bagAndLogin` and drawn twice, in a wrapper that is `hidden md:flex` on row 1 (computer) and in a row that is `md:hidden` (phone). One definition means they can never drift apart. The wrappers are switched by CSS only, so the browser shows one of them and the other costs nothing visible.
+- **Real life:** an owner opens the site on a phone and sees a clean top row with one orange button. A shopper finds the bag and Login together at the right end of the links row.
+- **When something goes wrong:** if Login or the bag disappear on a phone, check that the row-2 `md:hidden` wrapper still contains `{bagAndLogin}`. If they show twice on a computer, the row-2 wrapper lost `md:hidden`. The checks are in [marketHeaderPhone.test](../../../tests/marketHeaderPhone.test.md).
+- **Truly removed from the code (the lines were rewritten, content kept):** the old right-hand group on row 1 (bag, Login, Become a seller in one group) and the old phone-only links row. Every link, the bag and the button are still on the page, in their new places.
+
+Nothing else was removed from this guide by this update.
