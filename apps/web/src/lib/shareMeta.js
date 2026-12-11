@@ -84,12 +84,13 @@ export const SHARE = Object.freeze({
   locale: 'en_KE',
   type: 'website',
   twitterCard: 'summary_large_image',
-  description: 'Shop from small businesses across Kenya and pay by M-Pesa. Sellers get their own online shop, orders and payments in one place.',
+  // (Week 31 Day 5) Seller-first: Rahisisha Biashara is business management for owners, and the marketplace is how their products get found. It keeps the "24 hours" hook. Nothing here promises AI or WhatsApp automation, which are not live yet.
+  description: 'Business management for Kenyan SMEs. Your shop is open 24 hours, even when you\'re not. Manage orders, M-Pesa payments, stock and sales, and get discovered on our marketplace.',
   image: Object.freeze({
     path: '/share/rahisisha-share.png',
     width: 1200,
     height: 630,
-    alt: 'Rahisisha Biashara. Shop from small businesses across Kenya. Pay by M-Pesa.',
+    alt: 'Rahisisha Biashara. Business management for Kenyan SMEs. Your shop, open 24 hours.',
   }),
 });
 
