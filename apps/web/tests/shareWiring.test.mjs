@@ -57,7 +57,7 @@
 //   Read the test name, open the file it names in the message, add or restore the shareMeta line, run again.
 //
 // EXPLAINED PIECE BY PIECE
-//   code() reads a file without comment lines; PAGES lists each page and its address; eight tests.
+//   code() reads a file without comment lines; PAGES lists each page and its address; nine tests.
 // =============================================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -83,7 +83,7 @@ const PAGES = [
 test('1. every public page imports and uses shareMeta', () => {
   for (const [file] of PAGES) {
     const c = code(file);
-    assert.match(c, /import \{ shareMeta \} from '.*lib\/shareMeta'/, file + ' does not import shareMeta');
+    assert.match(c, /import \{ shareMeta(, SHARE)? \} from '.*lib\/shareMeta'/, file + ' does not import shareMeta');
     assert.match(c, /\.\.\.shareMeta\(/, file + ' does not spread shareMeta');
   }
 });
@@ -135,4 +135,12 @@ test('8. no owner or admin page uses shareMeta', () => {
   for (const file of ['src/app/(authed)/dashboard/page.js', 'src/app/admin/login/page.js']) {
     assert.ok(!code(file).includes('shareMeta'), file + ' should not have a card');
   }
+});
+
+// REAL LIFE: the site sentence must live in ONE place (shareMeta.js). If the layout or the home page keep their own copy, Google, the home page and WhatsApp can say three different things again.
+test('9. the layout and the home page use the one site sentence from shareMeta', () => {
+  assert.match(code('src/app/layout.js'), /const SITE_DESCRIPTION = SHARE\.description;/);
+  assert.match(code('src/app/(market)/page.js'), /description: SHARE\.description,/);
+  assert.ok(!code('src/app/layout.js').includes('Business management for Kenyan SMEs'));
+  assert.ok(!code('src/app/(market)/page.js').includes('Business management for Kenyan SMEs'));
 });
