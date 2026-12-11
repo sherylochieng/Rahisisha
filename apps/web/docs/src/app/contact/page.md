@@ -175,3 +175,29 @@ Symptom: page says "coming soon". Cause: siteContact.js is empty. Fix: fill CONT
 - **Why This File Exists:**   The page where visitors reach you: a WhatsApp form, a chat button, email, phone, hours and location.
 - **What It Solves:**   Real life: a salon owner has one question before signing up, taps Chat on WhatsApp and gets her answer in minutes.
 - **How To Use:**   Fill the details in lib/siteContact.js, then open /contact.
+
+## UPDATE (Week 31 Day 5, Open Graph: the WhatsApp link-preview card)
+
+RELATED: [shareMeta.js](../../../../src/lib/shareMeta.js) · [its guide](../../lib/shareMeta.md) · [shareWiring test](../../../../tests/shareWiring.test.mjs)
+
+**What changed.** The /contact words moved into one object (CONTACT_WORDS), unchanged, and the card is added with its address '/contact'.
+
+**LINE BY LINE (the new code).**
+
+```js
+const CONTACT_WORDS = { title: '...', description: '...' };
+export const metadata = {
+  ...CONTACT_WORDS,
+  ...shareMeta({ ...CONTACT_WORDS, path: '/contact' }),
+};
+```
+
+Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp and Facebook) and `twitter` (read by X). The three dots (`...`) spread them into the metadata, next to the title and description you already had. Because they are added beside the old lines, your browser tab title did not change.
+
+**Real life.** Someone pastes this page's link in a WhatsApp group. WhatsApp reads these tags and draws a card with the title, one sentence and the picture, instead of a bare address.
+
+**When something goes wrong.** Symptom: no card on /contact. Cause: shareMeta line removed; the shareWiring test names this page. WhatsApp and Facebook keep an old copy of a card for a while: paste the link into the Facebook Sharing Debugger and press "Scrape Again" to refresh it.
+
+**Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
+
+Nothing was removed from this guide by this update.

@@ -8,6 +8,8 @@
 //   apps/web/src/components/site/ContactForm.js  .. the form
 //   apps/web/src/components/site/Navbar.js  .. links here (Contact)
 //   apps/web/tests/siteContact.test.mjs  .. tests the rules
+//   apps/web/src/lib/shareMeta.js  .. builds the WhatsApp link-preview card (Week 31 Day 5, Open Graph)
+//   apps/web/tests/shareWiring.test.mjs  .. checks this page keeps its card
 //
 // WHY THIS FILE EXISTS
 //   The page where visitors reach you: a WhatsApp form, a chat button, email, phone, hours and location.
@@ -70,10 +72,16 @@ import Footer from '../../components/site/Footer';
 import ContactForm from '../../components/site/ContactForm';
 import LiftCard from '../../components/site/sell/LiftCard';
 import { CONTACT, availableWays, whatsappLink } from '../../lib/siteContact';
+import { shareMeta } from '../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 
-export const metadata = {
+// (Week 31 Day 5) One object feeds both the browser tab and the WhatsApp card.
+const CONTACT_WORDS = {
   title: 'Contact | Rahisisha Biashara',
   description: 'Questions before you start? Message Rahisisha Biashara on WhatsApp or reach us by email or phone.',
+};
+export const metadata = {
+  ...CONTACT_WORDS,
+  ...shareMeta({ ...CONTACT_WORDS, path: '/contact' }),
 };
 
 // ContactPage() -> menu, a friendly heading, the form (when WhatsApp is set up), the other ways to reach us, then the footer.
