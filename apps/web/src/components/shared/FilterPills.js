@@ -3,6 +3,7 @@
  *
  * RELATED FILES:
  *  - apps/web/docs/src/components/shared/FilterPills.md : the guide for this file.
+ *  - apps/web/src/app/print/poster/page.js : (Week 31 Day 5) uses it for the poster size pills and the join band pills.
  *  - apps/web/src/lib/theme.js : the recipes (THEME) this component is built from.
  *  - apps/web/docs/src/lib/theme.md : the guide for those recipes.
  *  - apps/web/src/app/(authed)/stock/page.js : the four pills on the Stock page.
