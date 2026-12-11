@@ -115,8 +115,9 @@ function answerKnownError(err, res) {
 export async function listShopsHandler(req, res) {
   try {
     // Pass on ONLY the five words we know. Everything else in the address is ignored.
-    const { status, q, verified, limit, cursor } = req.query;
-    const page = await listShops(pool, { status, q, verified, limit, cursor });
+    // (Week 31 Day 5) source = the "joined from" filter, for example ?source=poster or ?source=none.
+    const { status, q, verified, limit, cursor, source } = req.query;
+    const page = await listShops(pool, { status, q, verified, limit, cursor, source });
     // Same envelope as your inbox and wallet lists.
     return res.status(200).json({ data: page.items, nextCursor: page.nextCursor, error: null });
   } catch (err) {

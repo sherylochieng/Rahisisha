@@ -82,3 +82,56 @@ On success it replies `200` with the updated shop. On a known refusal it sends t
 
 **The four exports**
 `suspendShopHandler`, `reinstateShopHandler`, `verifyShopHandler`, `unverifyShopHandler`. They are built from the same pattern, so they can never drift apart.
+
+---
+
+## UPDATE (Week 31 Day 5): the list door passes ?source= to the service
+
+RELATED FILES
+- [apps/api/src/utils/signupSource.js](../../../src/utils/signupSource.js): cleans the word
+- [sql/migrations/047_signup_source.sql](../../../../../sql/migrations/047_signup_source.sql): the column
+- [apps/api/tests/signup-source.test.js](../../../tests/signup-source.test.js): proves signup saves it
+- [apps/api/tests/adminShops.source.test.js](../../../tests/adminShops.source.test.js): proves the admin sees and filters it
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+GET /v1/admin/shops reads the new query word source and hands it to listShops.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- source in the destructured query
+- source in the listShops options
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+- const { status, q, verified, limit, cursor } = req.query; and the listShops call line were rewritten to include source. Both lines only gained the one word.
+
+---
+
+SAFETY
+
+No new exposure: the door is still behind the platform admin lock (test 6 proves a visitor gets 401).
+
+---
+
+TESTS
+
+tests/adminShops.source.test.js tests 1 to 6.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: the filter does nothing. Cause: the controller does not pass source. Fix: check the two lines.
