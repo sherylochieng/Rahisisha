@@ -57,7 +57,7 @@
 //   Read the test name as a sentence, find who is hurt (see the REAL LIFE comment above it), fix the helper or the picture file, run again.
 //
 // EXPLAINED PIECE BY PIECE
-//   BASE fake address; here() finds files; twelve tests, one rule each.
+//   BASE fake address; here() finds files; fourteen tests, one rule each.
 // =============================================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -162,4 +162,18 @@ test('11. SHARE and its image are frozen', () => {
 test('12. the default sentence makes no commission or price promise', () => {
   assert.ok(!/commission|KES\s*300|300/i.test(SHARE.description));
   assert.ok(!/commission|KES\s*300/i.test(SHARE.image.alt));
+});
+
+// REAL LIFE: you decided the site sells business management to owners first and the marketplace second, with the "24 hours" hook. A later edit must not quietly turn it back into a shopping-site sentence.
+test('13. the default sentence is seller-first with the 24 hours hook and the marketplace', () => {
+  assert.match(SHARE.description, /^Business management for Kenyan SMEs\./);
+  assert.match(SHARE.description, /24 hours/);
+  assert.match(SHARE.description, /marketplace/);
+  assert.match(SHARE.image.alt, /Business management/);
+});
+
+// REAL LIFE: AI and WhatsApp automation are planned but not live. A public sentence must not promise them before they exist.
+test('14. the default sentence promises no AI or WhatsApp automation yet', () => {
+  assert.ok(!/\bAI\b|WhatsApp/i.test(SHARE.description));
+  assert.ok(!/\bAI\b|WhatsApp/i.test(SHARE.image.alt));
 });
