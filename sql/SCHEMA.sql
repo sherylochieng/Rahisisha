@@ -1212,3 +1212,22 @@ CREATE INDEX IF NOT EXISTS product_variants_product_idx
 
 -- UPDATE (Week 31 Day 4, Interest and visits)
 -- Footer note: 27 tables now (TABLE 27 shop_events added by migration 046); the rule list above applies to it too. Nothing was removed.
+
+
+-- =============================================================
+-- Migration 047 (Week 31 Day 5): where a shop joined from
+-- =============================================================
+-- Why: printed posters carry a join QR that opens the seller page with
+-- ?ref=poster. signup_source remembers that short word on the shop so the
+-- platform admin can see and filter shops by where they came from.
+-- Empty (NULL) = no known source. The CHECK only allows 1 to 30 lowercase
+-- letters, numbers, dash or underscore. Additive only; nothing removed.
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS signup_source TEXT;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'tenants_signup_source_chk') THEN
+    ALTER TABLE tenants
+      ADD CONSTRAINT tenants_signup_source_chk
+      CHECK (signup_source IS NULL OR signup_source ~ '^[a-z0-9_-]{1,30}$');
+  END IF;
+END $$;
