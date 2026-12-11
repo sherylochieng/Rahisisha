@@ -67,3 +67,18 @@ Wanjiku's shop is suspended. The dashboard calls `/v1/me` and gets `tenant.statu
 
 **The reply**
 `200 { user, tenant }`. Any failure is logged and answered with a plain `500`, so details never leak.
+
+
+---
+
+## UPDATE (Week 31 Day 5, shop poster)
+
+`GET /v1/me` now also returns the shop's `plan` inside `tenant`: `{ id, name, slug, plan, status, suspended_at, suspended_reason }`.
+
+**Why:** the website's shop poster page decides, on the server, whether a shop may hide the Rahisisha branding. Only the `pro` plan may.
+
+**What changed:** one word added to the `SELECT` (`plan`), plus comments. The column already exists on `tenants` (the admin shops list reads it), so there is no migration and no change to `sql/SCHEMA.sql`. Nothing was removed.
+
+**Safe?** It is the signed-in owner's own shop, returned by the same guarded route as before (`requireAuth`, then `withTenant`). The public shop endpoints are untouched and still never return the plan.
+
+**Test:** `apps/api/tests/auth.happy-path.test.js` now also expects `tenant.plan` to be `starter` for a brand-new shop.
