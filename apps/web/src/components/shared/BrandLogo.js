@@ -4,6 +4,7 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/components/shared/BrandLogo.md  .. the guide for this file
+//   apps/web/src/components/owner/PosterCell.js  .. (Week 31 Day 5) draws the lockup logo in the navy band of the shop poster
 //   apps/web/src/lib/brandLogo.js  .. the file names and real sizes it draws from
 //   apps/web/src/components/market/MarketHeader.js  .. marketplace header (lockup)
 //   apps/web/src/components/site/Navbar.js  .. seller landing page navbar (lockup)
