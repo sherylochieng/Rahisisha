@@ -13,7 +13,7 @@ When a link to Rahisisha Biashara is pasted in WhatsApp, Facebook or X, the app 
 
 ## WHAT IT LOOKS LIKE
 
-White background with an orange bar on top, your own Rahisisha Biashara.com logo (the bag, the R with the cart, the name and your tagline "Join the market . Grow your business") in the middle, and under it the line "Shop from small businesses across Kenya. Pay by M-Pesa." The logo is your exact artwork with the orange swoosh removed.
+White background with an orange bar on top, your own Rahisisha Biashara.com logo in the middle (bag, R with the cart, the name and your tagline "Join the market . Grow your business"), and under it two lines: "Business management for Kenyan SMEs." in navy and "Your shop, open 24 hours, even when you’re not." in orange. The logo is your exact artwork with the orange swoosh removed.
 
 ## HOW TO REPLACE IT
 
