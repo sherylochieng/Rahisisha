@@ -158,8 +158,9 @@ test('9. the hero is a server component', () => {
   assert.doesNotMatch(readFileSync(new URL(`../${HERO}`, import.meta.url), 'utf8'), /'use client'/);
 });
 
-// REAL LIFE: the navbar above the hero was not to change.
-test('10. the navbar file is untouched by this change', () => {
+// REAL LIFE: the navbar above the hero must keep its links and the orange Become a seller button.
+// (Week 31 Day 5: the title said untouched, but the phone layout of the navbar now changes in marketHeaderPhone.test.mjs, so this test only checks the words stay.)
+test('10. the navbar still has its links and the Become a seller button', () => {
   const code = src('src/components/market/MarketHeader.js');
   assert.match(code, /Become a seller/);
   assert.match(code, /Explore products/);
@@ -177,3 +178,9 @@ Read the test name as a sentence, find its REAL LIFE line, then open the file na
 - **Why This File Exists:**   Proves the new hero keeps the shape you chose: smaller, orange button, browse link under it, two orange phrases, no KES 300 card, and that the home page uses it while keeping every area below it.
 - **What It Solves:**   Real life: a later change puts the old hero back by copy and paste. The test names which rule broke.
 - **How To Use:**   cd apps/web && npm test. Example: node --test tests/sellerHero.test.mjs
+
+## UPDATE (Week 31 Day 5, roomier phone navbar)
+
+- Test 10 was renamed from "the navbar file is untouched by this change" to "the navbar still has its links and the Become a seller button". The check itself is unchanged (it still looks for the words Become a seller and Explore products). Reason: the navbar's phone layout now changes on purpose, and that layout is checked in [marketHeaderPhone.test](marketHeaderPhone.test.md).
+
+Nothing else was removed from this guide by this update.
