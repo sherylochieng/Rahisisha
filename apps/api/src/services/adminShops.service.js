@@ -116,6 +116,8 @@ import { withAdminLock } from './platformAdmin.service.js';
 import { recordAdminAudit, ADMIN_AUDIT_ACTIONS } from './adminAudit.service.js';
 import { enqueueNotification, NOTIFICATION_TEMPLATES } from './notifications.service.js';
 import { CURSOR_TS_SQL, decodeCursor, encodeCursor } from '../utils/keysetCursor.js';
+// (Week 31 Day 5) cleanSource and SOURCE_NONE: the one place that knows what a clean "joined from" word looks like.
+import { cleanSource, SOURCE_NONE } from '../utils/signupSource.js';
 
 // A UUID, like 5bc6d791-ad88-41ad-93c2-4663c1d0507f.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -177,6 +179,7 @@ const SHOP_COLUMNS_SQL = `
   t.id, t.name, t.slug, t.plan, t.status, t.created_at,
   t.suspended_at, t.suspended_reason, t.suspended_by,
   t.verified_at, t.verified_by,
+  t.signup_source,
   o.name AS owner_name, o.phone AS owner_phone`;
 
 const SHOP_FROM_SQL = `
@@ -205,6 +208,8 @@ function shapeShop(r) {
     verifiedAt: r.verified_at,
     verifiedBy: r.verified_by,
     verified: r.verified_at !== null,
+    // (Week 31 Day 5) where the shop joined from, for example 'poster'. null = no known source.
+    signupSource: r.signup_source === undefined ? null : r.signup_source,
     // The owner may be missing (a shop with no owner row), so allow null.
     owner: r.owner_name === null || r.owner_name === undefined
       ? null
@@ -232,7 +237,7 @@ function escapeLike(text) {
 // options: { status, q, verified, limit, cursor }
 // ---------------------------------------------------------------------------
 export async function listShops(db, options = {}) {
-  const { status, q, verified, cursor } = options;
+  const { status, q, verified, cursor, source } = options;
 
   // Status filter must be one of the three known words (or not given).
   if (status !== undefined && status !== null && status !== '' && !STATUSES.includes(status)) {
@@ -256,6 +261,18 @@ export async function listShops(db, options = {}) {
   }
 
   // Page size: a number between 1 and 100, default 25.
+  // (Week 31 Day 5) The "joined from" filter. Empty = any shop. 'none' = shops that came by themselves.
+  // Any other word must be a clean word like 'poster', otherwise the admin gets a clear 400 instead of an empty list.
+  // Real life: head office picks Poster and sees only the shops the printed posters brought.
+  let sourceFilter = null;
+  if (source !== undefined && source !== null && source !== '') {
+    if (source === SOURCE_NONE) sourceFilter = SOURCE_NONE;
+    else {
+      sourceFilter = cleanSource(source);
+      if (sourceFilter === null) throw fail('validation', 'Invalid source filter');
+    }
+  }
+
   const parsed = parseInt(options.limit, 10);
   const limit = Math.min(Math.max(Number.isNaN(parsed) ? LIST_DEFAULT : parsed, 1), LIST_MAX);
 
@@ -279,10 +296,11 @@ export async function listShops(db, options = {}) {
           AND ($1::text IS NOT NULL OR t.status <> 'deleted')
           AND ($2::text IS NULL OR t.name ILIKE $2 ESCAPE '\\' OR t.slug ILIKE $2 ESCAPE '\\')
           AND ($3::boolean IS NULL OR (t.verified_at IS NOT NULL) = $3)
+          AND ($7::text IS NULL OR ($7 = 'none' AND t.signup_source IS NULL) OR t.signup_source = $7)
           AND ($4::timestamptz IS NULL OR (t.created_at, t.id) < ($4::timestamptz, $5::uuid))
         ORDER BY t.created_at DESC, t.id DESC
         LIMIT $6`,
-      [statusFilter, pattern, verifiedFilter, ts, id, limit + 1]
+      [statusFilter, pattern, verifiedFilter, ts, id, limit + 1, sourceFilter]
     );
     // More rows than the page size means there is a next page.
     const hasMore = rows.length > limit;

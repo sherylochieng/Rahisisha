@@ -142,3 +142,62 @@ Real life: after the clerk stamps the register, a slip "tell the owner" goes in 
 3. `queueOwnerNotice(...)` is called, and `updated` is returned (it used to be `return readShop(...)`, so the answer to the screen is the same).
 
 Suspend passes `extra: { reason: cleanText }`. The other three pass nothing extra.
+
+---
+
+## UPDATE (Week 31 Day 5): the shop list shows and filters by where a shop joined from
+
+RELATED FILES
+- [apps/api/src/utils/signupSource.js](../../../src/utils/signupSource.js): cleans the word
+- [sql/migrations/047_signup_source.sql](../../../../../sql/migrations/047_signup_source.sql): the column
+- [apps/api/tests/signup-source.test.js](../../../tests/signup-source.test.js): proves signup saves it
+- [apps/api/tests/adminShops.source.test.js](../../../tests/adminShops.source.test.js): proves the admin sees and filters it
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+Every shop row now carries signupSource. The list accepts a source filter: a clean word such as poster, or none for shops with no source. A word that is not clean answers 400 'Invalid source filter'.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- the import of cleanSource and SOURCE_NONE
+- t.signup_source in the shop columns
+- signupSource in shapeShop
+- the source option and its check in listShops
+- one SQL line: ($7::text IS NULL OR ($7 = 'none' AND t.signup_source IS NULL) OR t.signup_source = $7)
+- sourceFilter as the seventh query value
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+- const { status, q, verified, cursor } = options; became const { status, q, verified, cursor, source } = options; so the filter can be read.
+- the values array [statusFilter, pattern, verifiedFilter, ts, id, limit + 1] became the same plus sourceFilter at the end.
+The limit stays $6 and the new value is $7 so no existing number changed.
+
+---
+
+SAFETY
+
+The word is a bound query value ($7), never joined into the SQL text, and it is cleaned first (test 5 tries an injection word).
+
+---
+
+TESTS
+
+tests/adminShops.source.test.js (6 tests) plus the existing adminShops tests, which still pass.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: Poster shows every shop. Cause: the SQL source line is missing. Symptom: 400 Invalid source filter. Cause: the word is not clean (capitals are fine, spaces are not).
