@@ -4,6 +4,7 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/lib/siteUrl.md  .. the guide for this file
+//   apps/web/src/lib/posterView.js  .. (Week 31 Day 5) builds the join-Rahisisha address (/sell?ref=poster) with siteUrl
 //   apps/web/src/app/sitemap.js  .. builds every page address with siteUrl
 //   apps/web/src/app/robots.js  .. builds the sitemap address with siteUrl
 //   apps/web/tests/siteUrl.test.mjs  .. tests the address rules
