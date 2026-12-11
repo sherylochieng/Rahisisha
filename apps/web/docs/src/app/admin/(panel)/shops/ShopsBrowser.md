@@ -36,3 +36,56 @@ Copy this for Receipts and Admins: change the API call, the filters and the tabl
 7. The heading and subtitle.
 8. The controls: `AdminField` for search, two `FilterPills`.
 9. `<ListStates {...list} ...>`: handles loading, empty, error and Load more. Inside it: the count line and `ShopsTable`.
+
+---
+
+## UPDATE (Week 31 Day 5): the Joined from filter
+
+RELATED FILES
+- [apps/web/src/lib/signupSource.js](../../../../../../src/lib/signupSource.js): all the rules and labels
+- [apps/web/src/components/admin/SourceChip.js](../../../../../../src/components/admin/SourceChip.js): the one pill
+- [apps/web/tests/signupSourceWiring.test.mjs](../../../../../../tests/signupSourceWiring.test.mjs): checks the wiring
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+A third row of buttons, Joined from (Any, Poster, No source). It restarts the list like the other filters.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- the import of SOURCE_FILTER_OPTIONS
+- the source state
+- one FilterPills line
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+- filters: { status, verified, q }, was rewritten to include source, so changing it reloads the list.
+
+---
+
+SAFETY
+
+The button words come from one shared list.
+
+---
+
+TESTS
+
+tests/signupSourceWiring.test.mjs test 4.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: choosing Poster shows all shops. Cause: source is missing in the filters object.

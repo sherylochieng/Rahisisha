@@ -65,6 +65,8 @@ import AdminField from '../../../../components/admin/AdminField';
 import FilterPills from '../../../../components/admin/FilterPills';
 import ListStates from '../../../../components/admin/ListStates';
 import ShopsTable from '../../../../components/admin/ShopsTable';
+// (Week 31 Day 5) the buttons of the "Joined from" filter come from the one source file.
+import { SOURCE_FILTER_OPTIONS } from '../../../../lib/signupSource';
 
 // The filter choices. value '' means "no filter".
 const STATUS_OPTIONS = [
@@ -81,13 +83,14 @@ const VERIFIED_OPTIONS = [
 export default function ShopsBrowser() {
   const [status, setStatus] = useState('');
   const [verified, setVerified] = useState('');
+  const [source, setSource] = useState(''); // (Week 31 Day 5) '' = any, 'poster', or 'none'
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 350); // search words after the typing pauses
 
   // The shared list logic: we only say what to fetch and with which filters.
   const list = useCursorList({
     fetchPage: (params) => adminApi.listShops(params),
-    filters: { status, verified, q },
+    filters: { status, verified, q, source },
   });
 
   const count = list.items.length;
@@ -115,6 +118,8 @@ export default function ShopsBrowser() {
         <div className="flex flex-wrap gap-x-8 gap-y-3">
           <FilterPills label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
           <FilterPills label="Verified" options={VERIFIED_OPTIONS} value={verified} onChange={setVerified} />
+          {/* (Week 31 Day 5) Joined from: see only the shops a poster brought, or only the ones with no source. */}
+          <FilterPills label="Joined from" options={SOURCE_FILTER_OPTIONS} value={source} onChange={setSource} />
         </div>
       </div>
 
