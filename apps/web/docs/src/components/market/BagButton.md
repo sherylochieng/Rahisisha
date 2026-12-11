@@ -108,3 +108,12 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 ## IF YOU ONLY READ THIS PART
 
 A bag icon in the header with an orange number: items waiting across all shops. It always shows the icon, shows the number only when there is something, and opens `/baskets`. All the counting is in `useAllBaskets` and `lib/baskets.js`.
+
+## UPDATE (Week 31 Day 5, bigger tap area on a phone)
+
+- On a phone the bag now sits on the second row of the header, beside Login. It looks the same size (`h-8 w-8`), but two classes were added to the link: `after:absolute after:-inset-1 after:content-['']` draws an invisible ring around it, so the part you can tap grows from about 32px to about 40px, a comfortable thumb size, without making the row taller.
+- `md:after:hidden` switches the ring off from the medium breakpoint up, where a mouse is precise and a bigger ring would only overlap Login.
+- **Real life:** a shopper taps the bag with a thumb on a 360px wide phone and opens Your baskets the first time, not the second.
+- **When something goes wrong:** if the bag is hard to hit, check that both `after:` classes are still on the link. The check is in [marketHeaderPhone.test](../../../tests/marketHeaderPhone.test.md).
+
+Nothing was removed from this guide by this update.

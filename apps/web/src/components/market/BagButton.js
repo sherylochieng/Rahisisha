@@ -10,6 +10,9 @@
 //   apps/web/src/components/market/MarketHeader.js  (places it in the sticky header)
 //   apps/web/src/app/(market)/baskets/page.js  (where it leads)
 //
+// UPDATE (Week 31 Day 5, bigger tap area on a phone)
+//   The bag now sits on the second row of the phone header, beside Login. It looks the same size, but an invisible ring (after:-inset-1) makes the part you can tap about 40px wide, so a thumb hits it easily. The ring is switched off from md up, where a mouse is precise.
+//
 // WHY THIS FILE EXISTS
 //   The shopping bag in the sticky header. It shows how many items the shopper has waiting across ALL shops, so they are
 //   reminded of what they have not paid for, and one tap opens "Your baskets".
@@ -88,7 +91,7 @@ export default function BagButton() {
     : 'Your baskets';
 
   return (
-    <Link href="/baskets" aria-label={label} className="relative flex h-8 w-8 items-center justify-center rounded-full text-brand-navy hover:bg-orange-100">
+    <Link href="/baskets" aria-label={label} className="relative flex h-8 w-8 items-center justify-center rounded-full text-brand-navy hover:bg-orange-100 after:absolute after:-inset-1 after:content-[''] md:after:hidden">
       <i className="ti ti-shopping-bag text-[20px]" aria-hidden="true" />
       {showNumber && (
         <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-orange px-1 text-[10px] font-bold text-white">
