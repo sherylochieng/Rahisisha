@@ -218,3 +218,13 @@ Nothing to call: open /. To change how many products show, change the limit numb
 - Everything else on the home page is unchanged.
 
 Nothing was removed from this guide by this update.
+
+## UPDATE (Week 31 Day 5, smaller seller hero)
+
+- The tall navy hero (headline, sentence, **Start selling**, **or browse below** and the **KES 300** price card) is replaced by one line, `<SellerHero />`, from [SellerHero](../../components/market/SellerHero.md). It is about 100px tall instead of 170px.
+- The words live in [sellerHeroCopy](../../lib/sellerHeroCopy.md): the orange button says **Start selling for free now**, **or browse below** sits under it, and the two orange phrases are kept (**Get paid by M-Pesa.** and **Free registration until further notice.**). When commission or paid plans start, change the `offer` line there only.
+- The checks are in [sellerHero.test](../../../tests/sellerHero.test.md) and [sellerHeroCopy.test](../../../tests/sellerHeroCopy.test.md).
+- **Truly removed from the code (18 lines):** the old inline hero comment and its `<section>` (headline, sentence, Start selling button, browse link and the KES 300 price card). Reason: moved to the new component and words file, and the price card was removed on your request. The LINE BY LINE section above still quotes the old hero as history of how the page was first built.
+- Every area below the hero (search, filters, categories, shops, products, the Have something to sell band, Show more) is unchanged.
+
+Nothing else was removed from this guide by this update.

@@ -1,6 +1,9 @@
 // =============================================================================
 // FILE: apps/web/src/app/(market)/page.js   (Week 30 Day 3, marketplace pages, batch 1)
 //
+// UPDATE (Week 31 Day 5, smaller seller hero)
+//   The tall navy hero (headline, sentence, Start selling, or browse below and the KES 300 price card) is replaced by <SellerHero />, about 100px tall instead of 170px. The price card is gone, the button says Start selling for free now and stays orange, or browse below sits under it, and the orange words are kept. All words live in src/lib/sellerHeroCopy.js. Every area below the hero is unchanged.
+//
 // UPDATE (Week 31 Day 5, same filters as Explore shops)
 //   The single Newest chip under the search box is replaced by the shared ProductFilters rows (sort, Verified only, categories, towns), the same as Explore shops. Each pill opens Explore with that filter on. The search box now says Search products, shops or towns. Everything else on the home page is unchanged.
 // =============================================================================
@@ -10,6 +13,9 @@
 //   apps/web/src/lib/marketplaceApi.js
 //   apps/web/src/lib/marketplaceView.js
 //   apps/web/src/components/market/*.js  (SearchBar, CategoryRow, ProductCard, ShopCard)
+//   apps/web/src/components/market/SellerHero.js  (the smaller navy hero, Week 31 Day 5)
+//   apps/web/src/lib/sellerHeroCopy.js  (the words of the hero)
+//   apps/web/tests/sellerHero.test.mjs  (checks the hero and that this page keeps its areas)
 //   apps/web/src/app/sell/page.js  (the owner landing page that used to live here)
 //
 // WHY THIS FILE EXISTS
@@ -62,6 +68,7 @@ import CategoryRow from '../../components/market/CategoryRow';
 import ProductCard from '../../components/market/ProductCard';
 import ProductFilters from '../../components/market/ProductFilters';
 import SearchBar from '../../components/market/SearchBar';
+import SellerHero from '../../components/market/SellerHero';
 import ShopCard from '../../components/market/ShopCard';
 import EmptyState from '../../components/shared/EmptyState';
 import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops, fetchMarketplaceShopTowns } from '../../lib/marketplaceApi';
@@ -99,24 +106,8 @@ export default async function MarketHome() {
 
   return (
     <main className="mx-auto max-w-5xl">
-      {/* HERO: navy, from your design. The price box leads to /sell. */}
-      <section className="bg-brand-navy px-4 pb-5 pt-5 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-[250px] flex-1 basis-72">
-            <h1 className="font-display text-2xl font-semibold">Sell more. <span className="text-brand-orange">Get paid by M-Pesa.</span></h1>
-            <p className="mt-2 text-sm text-slate-300">Open your shop on Rahisisha Biashara and reach shoppers all over Kenya. <span className="text-brand-orange">No commission, you keep all your money.</span></p>
-            <div className="mt-3.5 flex flex-wrap items-center gap-3">
-              <Link href="/sell" className="rounded-lg bg-brand-orange px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-orange-dark">Start selling</Link>
-              <Link href="/explore" className="text-[13px] text-slate-300 underline">or browse below</Link>
-            </div>
-          </div>
-          <Link href="/sell" className="group block min-w-[190px] rounded-xl border-[1.5px] border-brand-orange bg-brand-navy-light px-4 py-3">
-            <p className="text-xs text-slate-300">Start selling from as low as</p>
-            <p className="mt-0.5 text-[22px] font-medium">KES 300</p>
-            <span className="mt-2 inline-block text-[13px] font-medium text-brand-orange group-hover:underline">See all prices</span>
-          </Link>
-        </div>
-      </section>
+      {/* HERO (Week 31 Day 5): the smaller navy seller hero. Words in lib/sellerHeroCopy.js, layout in SellerHero.js. */}
+      <SellerHero />
 
       {/* SEARCH + category icons. */}
       <section className="px-4 pt-3.5">
