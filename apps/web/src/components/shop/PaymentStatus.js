@@ -147,6 +147,8 @@ import { fetchOrderStatus, startPayment, saveDeliveryNote, checkPayment } from '
 // (Week 30 Day 3, payment screen) the way out of "waiting": the other-number form, the number written neatly, and the timing and
 // wording rules (when to offer help, when to ask M-Pesa ourselves, how to say a refusal kindly)
 import ChangeNumberForm from './ChangeNumberForm';
+// (Week 31 Day 5) one shared Cancel and go back button for the waiting and the failed screens.
+import CancelPaymentButton from './CancelPaymentButton';
 import { prettyPhone } from './CheckoutForm';
 // (Payment speed) elapsedSeconds: waiting time from the real clock; quietCheckDue: when to ask M-Pesa quietly
 import { waitStage, secondsLeft, formatCountdown, shouldAutoCheck, describePayError, elapsedSeconds, quietCheckDue } from '../../lib/paymentWait';
@@ -525,6 +527,7 @@ export default function PaymentStatus({ slug, orderId, phoneDisplay, onChangeDet
       checkNote={checkNote}
       onCheck={handleCheck}
       onSendToNumber={handleSendToNumber}
+      onChangeDetails={onChangeDetails}
     />
   );
 }
@@ -572,7 +575,7 @@ function TroubleNote() {
 // WAITING: "Check your phone"
 // ═════════════════════════════════════════════════════════════════════════════
 function WaitingView({
-  phoneDisplay, totalCents, waitedSec, trouble, checking, checkNote, onCheck, onSendToNumber,
+  phoneDisplay, totalCents, waitedSec, trouble, checking, checkNote, onCheck, onSendToNumber, onChangeDetails,
 }) {
   // After 15 seconds with no answer, show the "check my payment" button.
   const canCheck = waitedSec >= CHECK_AFTER_SECONDS;
@@ -677,6 +680,12 @@ function WaitingView({
           </div>
         </div>
       )}
+
+      {/* (Week 31 Day 5) The way out, always there from the first second. It asks "are you sure?" first (confirm), because
+          the M-Pesa request may still be alive on her phone. Back to the form, nothing is cancelled on the server. */}
+      <div className="mt-6 border-t border-gray-100 pt-5">
+        <CancelPaymentButton onCancel={onChangeDetails} confirm />
+      </div>
     </div>
   );
 }
@@ -729,14 +738,11 @@ function FailedView({
       <div className="mt-3">
         <ChangeNumberForm onSend={onSendToNumber} />
       </div>
-      {/* The old link made a fresh order with new details. It stays, with a wording that says what it really does. */}
-      <button
-        type="button"
-        onClick={onChangeDetails}
-        className="mt-3 text-sm text-gray-600 underline hover:text-brand-navy"
-      >
-        Start over with new details
-      </button>
+      {/* (Week 31 Day 5) The old small underlined link "Start over with new details" did the same thing (back to the form), but it was
+          easy to miss. It is now the shared Cancel and go back button. One tap: on this screen nothing can still be charged. */}
+      <div className="mt-3">
+        <CancelPaymentButton onCancel={onChangeDetails} />
+      </div>
     </div>
   );
 }

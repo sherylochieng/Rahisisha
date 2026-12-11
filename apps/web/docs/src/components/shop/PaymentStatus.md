@@ -225,3 +225,62 @@ In `WaitingView`, when `waitStage(waitedSec)` is `expired` (75 seconds), `stuck`
 ## ADDED (Week 30 Day 4, item names on the card)
 
 When the payment is confirmed, the paid receipt line now also gets `itemsText: itemsLabel(order.items)` from the shop's own answer (name and quantity of every line). See [myOrderInfo.md](../../lib/myOrderInfo.md).
+
+---
+
+## UPDATE (Week 31 Day 5): a Cancel button on the waiting and the failed screens
+
+RELATED FILES
+
+- [apps/web/src/components/shop/CancelPaymentButton.js](../../../../src/components/shop/CancelPaymentButton.js): the shared button
+- [apps/web/docs/src/components/shop/CancelPaymentButton.md](CancelPaymentButton.md): its guide
+- [apps/web/tests/cancelPaymentWiring.test.mjs](../../../../tests/cancelPaymentWiring.test.mjs): proves both screens use it
+
+---
+
+WHY THIS CHANGED
+
+The waiting screen had "I've paid, check my payment" and "use a different number" but no clear way out. The failed screen had only a small underlined link, easy to miss. A customer who tapped Pay by mistake could not simply cancel.
+
+---
+
+WHAT CHANGED
+
+- WAITING screen: a Cancel and go back button at the bottom, from the first second. The first tap asks "Go back to the form?" and says the money may still be taken if the PIN was already entered. Keep waiting closes the question. Yes, go back returns to the form.
+- FAILED screen: the same button, one tap (nothing can be charged any more). It sits under Try again and the different-number box.
+- Nothing is cancelled on the server. "Go back" is the same action "use a different number" already used (onChangeDetails: the checkout forgets the slip and shows the form). If the customer had already paid, the order still appears under My orders.
+
+---
+
+LINES ADDED (each with a Week 31 Day 5 comment)
+
+- the import of CancelPaymentButton
+- onChangeDetails given to WaitingView at its call and in its parameters
+- the Cancel block at the bottom of WaitingView
+- the Cancel block in FailedView
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+- WaitingView's parameter line gained onChangeDetails (the line was rewritten with one more name).
+- The small underlined link "Start over with new details" in FailedView was replaced by the shared button. It did exactly the same thing (called onChangeDetails). Keeping both would show two buttons for one action.
+Nothing else was removed.
+
+---
+
+SAFETY
+
+The waiting screen asks first, because the M-Pesa request may still be on the customer's phone. The failed screen does not ask. No new server call.
+
+---
+
+TESTS
+
+tests/cancelPaymentWiring.test.mjs (9 tests). The click behaviour was also checked once in a real browser: one tap on the failed screen, ask then Keep waiting or Yes on the waiting screen.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: the Cancel button does nothing on the waiting screen. Cause: onChangeDetails was not passed to WaitingView. Fix: check the WaitingView call. Symptom: a Cancel shows on the paid screen. Cause: it was added to PaidView by mistake; test 4 fails.
