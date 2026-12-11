@@ -545,6 +545,18 @@ describe('queryStkStatus (ask Safaricom before believing a callback)', () => {
     }
   });
 
+  // CHECK 15b (Week 31 Day 5): ResultCode 4999 = "still under processing". The customer has the
+  // prompt but has not finished their PIN. It must be unconfirmed, NEVER failed.
+  // REAL LIFE: if this fails, a customer who is still typing their PIN sees "payment did not go
+  // through" after 3 seconds, may pay a second time, and the shop is charged twice.
+  test("15b. still under processing (4999): unconfirmed, never 'failed'", async () => {
+    for (const code of ['4999', 4999]) {
+      fetchMock.mockImplementation(happyQuery(code));
+      const err = await withLock(tenantA, (db) => queryStkStatus(db, CHECKOUT_ID)).catch((e) => e);
+      expect(err.code).toBe('daraja_query_unconfirmed');
+    }
+  });
+
   // CHECK 16: per shop. Locked to B, the query goes to B's PRODUCTION address
   // with B's till and nothing of A's.
   test("16. locked to B: B's address and till, never A's", async () => {

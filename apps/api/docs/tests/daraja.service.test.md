@@ -102,3 +102,9 @@ No settings, no lock, or a key copied into another shop: refused.
 | 23. in production the override is ignored: the real Safaricom address is used | A stray `DARAJA_API_BASE` on the live server would send real customers' payments to a fake: the worst case | the `NODE_ENV !== 'production'` part of `apiBase` |
 
 Test 23 is urgent if it ever fails: do not deploy until it passes.
+
+---
+
+## UPDATE (Week 31 Day 5): check 15b
+
+Check 15b sends ResultCode '4999' and 4999 (text and number) and expects daraja_query_unconfirmed. If it fails, queryStkStatus is calling "still under processing" a failure again, and customers will see "payment did not go through" while still typing their PIN. Fix: restore the 4999 block in queryStkStatus. Reconcile check 4b in reconcile.service.test.js proves the same thing end to end (the attempt stays pending and the order stays open).
