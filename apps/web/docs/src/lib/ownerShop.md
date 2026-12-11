@@ -46,3 +46,14 @@ No link in messages: ROOT_DOMAIN or the shop word is missing. Wrong domain: chec
 
 ## IF YOU ONLY READ THIS PART
 Session in, `{ name, url }` out.
+
+
+---
+
+## UPDATE (Week 31 Day 5, shop poster)
+
+`ownerShop()` now also returns `plan`: the shop's plan (`starter`, `growth` or `pro`) as the sign-in check reports it, or an empty string if it is missing. Only the `return` line changed; the name and link are exactly as before.
+
+Why: the shop poster page ([print.poster.page.md](../app/print.poster.page.md)) uses it to decide whether the Rahisisha branding may be hidden. Only `pro` may. A missing plan is treated as a plan that cannot hide it, so the branding always prints unless the server knows the shop is on the premium plan.
+
+The plan is never typed in this file. A test ([posterWiring.test.mjs](../../../tests/posterWiring.test.mjs)) fails if someone hard-codes a plan name here.

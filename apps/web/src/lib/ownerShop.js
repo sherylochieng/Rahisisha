@@ -3,6 +3,7 @@
  *
  * RELATED FILES:
  *  - apps/web/docs/src/lib/ownerShop.md : the guide for this file.
+ *  - apps/web/src/app/print/poster/page.js : (Week 31 Day 5) reads the seller's own shop name and link for the poster.
  *  - apps/web/src/lib/session.js : requireSession (who is signed in, and their shop).
  *  - apps/web/src/lib/shopUrl.js : buildShopUrl (turns the shop word into the public address).
  *  - apps/web/src/app/(authed)/customers/page.js, [id]/page.js : the two pages that call it.
@@ -34,5 +35,7 @@ export async function ownerShop() {
   // The host only decides http/https and the port; the shop word comes from the session.
   const host = (await headers()).get('host');
   const url = buildShopUrl({ slug: tenant?.slug, host, rootDomain: process.env.ROOT_DOMAIN });
-  return { name: typeof tenant?.name === 'string' ? tenant.name.trim() : '', url: url ?? '' };
+  // (Week 31 Day 5, shop poster) plan = the shop's plan (starter, growth or pro) as the sign-in check reports it. The poster page uses it to decide whether the
+  // Rahisisha branding may be hidden. An empty string (plan missing) is treated as a plan that cannot hide it, so we always fail towards showing the branding.
+  return { name: typeof tenant?.name === 'string' ? tenant.name.trim() : '', url: url ?? '', plan: typeof tenant?.plan === 'string' ? tenant.plan : '' };
 }
