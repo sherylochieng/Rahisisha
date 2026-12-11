@@ -28,3 +28,56 @@ Any admin table: change `HEADINGS` and the cells.
 8. `ShopStatusChip` and `VerifiedMark`: the shared pieces.
 9. `formatNairobiDate(shop.createdAt)`: join date in Nairobi time.
 10. `<Link href={`/admin/shops/${shop.id}`}>`: the shop name, linking to its page.
+
+---
+
+## UPDATE (Week 31 Day 5): a Joined from column
+
+RELATED FILES
+- [apps/web/src/lib/signupSource.js](../../../../src/lib/signupSource.js): all the rules and labels
+- [apps/web/src/components/admin/SourceChip.js](../../../../src/components/admin/SourceChip.js): the one pill
+- [apps/web/tests/signupSourceWiring.test.mjs](../../../../tests/signupSourceWiring.test.mjs): checks the wiring
+
+---
+
+WHY THIS CHANGED
+
+The poster join QR now opens the seller page with a source word (/sell?ref=poster). To measure the posters, the platform admin must see where each shop joined from. Nothing existing was removed or reworded except the lines listed below.
+
+---
+
+WHAT CHANGED
+
+The shops table has a new column, Joined from, showing the SourceChip.
+
+---
+
+LINES ADDED (all with a Week 31 Day 5 comment above them)
+
+- the import of SourceChip
+- 'Joined from' in HEADINGS
+- one table cell with the SourceChip
+
+---
+
+LINES REMOVED OR CHANGED, AND WHY
+
+- const HEADINGS = ['Shop', 'Owner', 'Plan', 'Status', 'Verified', 'Joined'] was rewritten with 'Joined from' added before 'Joined'. No heading was removed.
+
+---
+
+SAFETY
+
+The chip cleans the word and React escapes the text.
+
+---
+
+TESTS
+
+tests/signupSourceWiring.test.mjs tests 5 and 6.
+
+---
+
+WHEN SOMETHING GOES WRONG
+
+Symptom: every shop shows a dash. Cause: the API does not return signupSource (migration not run).

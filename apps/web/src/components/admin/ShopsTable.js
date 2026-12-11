@@ -47,10 +47,12 @@
 import Link from 'next/link';
 import ShopStatusChip from './ShopStatusChip';
 import VerifiedMark from './VerifiedMark';
+// (Week 31 Day 5) the small pill that says where the shop joined from.
+import SourceChip from './SourceChip';
 import { formatNairobiDate } from '../../lib/format';
 
 // The column headings, in one list, so the table head and the table body stay in step.
-const HEADINGS = ['Shop', 'Owner', 'Plan', 'Status', 'Verified', 'Joined'];
+const HEADINGS = ['Shop', 'Owner', 'Plan', 'Status', 'Verified', 'Joined from', 'Joined'];
 
 export default function ShopsTable({ shops }) {
   return (
@@ -80,6 +82,8 @@ export default function ShopsTable({ shops }) {
               <td className="px-4 py-3 capitalize text-slate-800">{shop.plan}</td>
               <td className="px-4 py-3"><ShopStatusChip status={shop.status} /></td>
               <td className="px-4 py-3"><VerifiedMark verified={shop.verified} /></td>
+              {/* (Week 31 Day 5) Joined from: Poster, or a dash when the shop came by itself. */}
+              <td className="px-4 py-3"><SourceChip source={shop.signupSource} /></td>
               <td className="whitespace-nowrap px-4 py-3 text-slate-800">{formatNairobiDate(shop.createdAt)}</td>
             </tr>
           ))}
