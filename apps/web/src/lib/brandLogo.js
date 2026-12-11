@@ -4,6 +4,7 @@
 //
 // RELATED FILES
 //   apps/web/docs/src/lib/brandLogo.md  .. the guide for this file
+//   apps/web/src/lib/posterView.js  .. (Week 31 Day 5) reads BRAND.name for the "Powered by" line on the shop poster
 //   apps/web/src/components/shared/BrandLogo.js  .. draws the logo from this list
 //   apps/web/public/brand/logo-lockup.png, logo-mark.png, logo-full.png  .. the pictures (guide: apps/web/docs/public/brand/logo.md)
 //   apps/web/src/app/icon.png and apple-icon.png  .. the browser tab icon (same bag)
