@@ -264,3 +264,29 @@ Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp 
 **Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
 
 Nothing was removed from this guide by this update.
+
+## UPDATE (Week 31 Day 5, seller-first description)
+
+RELATED: [shareMeta.js](../../../../src/lib/shareMeta.js) ([guide](../../lib/shareMeta.md)) · [shareWiring test](../../../../tests/shareWiring.test.mjs)
+
+**What changed.** The home page description (the sentence under the title in Google and on a WhatsApp card) is now the one site sentence: "Business management for Kenyan SMEs. Your shop is open 24 hours, even when you're not. Manage orders, M-Pesa payments, stock and sales, and get discovered on our marketplace." The title stays "Shop from small businesses across Kenya", which is what a visitor sees on this page.
+
+**LINE BY LINE (the new code).**
+
+```js
+import { shareMeta, SHARE } from '../../lib/shareMeta';
+const HOME_WORDS = {
+  title: 'Shop from small businesses across Kenya',
+  description: SHARE.description,
+};
+```
+
+Reading it: `SHARE.description` is the single site sentence kept in shareMeta.js. The home page no longer carries its own copy, so a future edit in one place changes Google, the home page and the share card together.
+
+**Real life.** Someone searches "Rahisisha Biashara" and Google shows the business-management hook, not a shopping line.
+
+**When something goes wrong.** Symptom: Google still shows the old sentence. Cause: Google re-reads pages slowly (days to weeks) and may rewrite snippets itself. Symptom: the home card shows a shopper sentence again. Cause: someone typed a description here instead of SHARE.description (the wiring test names it).
+
+**Reuse in another project.** Keep one site sentence in one file and let every page read it.
+
+Nothing was removed from this guide by this update. The one replaced code line is the old home description.

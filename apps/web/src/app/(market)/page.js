@@ -79,12 +79,13 @@ import ShopCard from '../../components/market/ShopCard';
 import EmptyState from '../../components/shared/EmptyState';
 import { fetchMarketplaceCategories, fetchMarketplaceProducts, fetchMarketplaceShops, fetchMarketplaceShopTowns } from '../../lib/marketplaceApi';
 import { cardView, readMarketplaceParams, shopCardView } from '../../lib/marketplaceView';
-import { shareMeta } from '../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
+import { shareMeta, SHARE } from '../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 
 // (Week 31 Day 5) The words are kept in one object so the browser tab and the WhatsApp card always say the same thing.
 const HOME_WORDS = {
   title: 'Shop from small businesses across Kenya',
-  description: 'Browse products from verified small shops in Kenya and pay with M-Pesa.',
+  // (Week 31 Day 5) The home description is now the one site sentence (business management first, marketplace second). The title stays shopper-friendly.
+  description: SHARE.description,
 };
 export const metadata = {
   ...HOME_WORDS,
