@@ -9,6 +9,8 @@
 //   apps/web/src/components/site/sell/*.js  .. the sections in order
 //   apps/web/src/components/site/Navbar.js and Footer.js  .. top and bottom
 //   apps/web/tests/sellContent.test.mjs  .. checks the wiring
+//   apps/web/src/lib/shareMeta.js  .. builds the WhatsApp link-preview card (Week 31 Day 5, Open Graph)
+//   apps/web/tests/shareWiring.test.mjs  .. checks this page keeps its card
 //
 // WHY THIS FILE EXISTS
 //   The public pitch page at /sell. Rewritten so it only says what works today, tells a story, and shows the benefits.
@@ -88,11 +90,17 @@ import Ticker from '../../components/site/Ticker';
 import CtaStrip from '../../components/site/sell/CtaStrip';
 import StickyCta from '../../components/site/sell/StickyCta';
 import { HERO, CTA } from '../../lib/sellContent';
+import { shareMeta } from '../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 
 // The text that Google and WhatsApp previews show for this page.
-export const metadata = {
+// (Week 31 Day 5) One object feeds both the browser tab and the WhatsApp card, so they never drift apart.
+const SELL_WORDS = {
   title: 'Rahisisha Biashara | Your business website, orders and profit in one place',
   description: 'Get your own business website in minutes. Customers order and pay, and you track orders, payments and profit from your phone. Built for small businesses in Kenya.',
+};
+export const metadata = {
+  ...SELL_WORDS,
+  ...shareMeta({ ...SELL_WORDS, path: '/sell' }),
 };
 
 // SellPage() -> the Become a seller page: menu, animated hero, then each section in the order a visitor needs it, then the footer.

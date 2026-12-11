@@ -242,3 +242,29 @@ Nothing was removed from this guide by this update.
 ## UPDATE (Week 31 Day 5, hero fits one screen, no star)
 
 The hero is more compact (smaller padding, headline and text, narrower story card) so the hero and the sliding strip show together on one screen. The "Omoka na Rahisisha Biashara" pill in the strip has no star icon any more. Nothing was removed from this guide by this update.
+
+## UPDATE (Week 31 Day 5, Open Graph: the WhatsApp link-preview card)
+
+RELATED: [shareMeta.js](../../../../src/lib/shareMeta.js) · [its guide](../../lib/shareMeta.md) · [shareWiring test](../../../../tests/shareWiring.test.mjs)
+
+**What changed.** The /sell words moved into one object (SELL_WORDS), unchanged, and the card is added with its address '/sell'.
+
+**LINE BY LINE (the new code).**
+
+```js
+const SELL_WORDS = { title: '...', description: '...' };
+export const metadata = {
+  ...SELL_WORDS,
+  ...shareMeta({ ...SELL_WORDS, path: '/sell' }),
+};
+```
+
+Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp and Facebook) and `twitter` (read by X). The three dots (`...`) spread them into the metadata, next to the title and description you already had. Because they are added beside the old lines, your browser tab title did not change.
+
+**Real life.** Someone pastes this page's link in a WhatsApp group. WhatsApp reads these tags and draws a card with the title, one sentence and the picture, instead of a bare address.
+
+**When something goes wrong.** Symptom: the card points to the home page. Cause: path is not '/sell'. WhatsApp and Facebook keep an old copy of a card for a while: paste the link into the Facebook Sharing Debugger and press "Scrape Again" to refresh it.
+
+**Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
+
+Nothing was removed from this guide by this update.
