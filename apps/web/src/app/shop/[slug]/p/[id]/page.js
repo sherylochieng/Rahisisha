@@ -84,6 +84,13 @@
 // UPDATE (Week 31 Day 4, Interest and visits)
 //   Draws <TrackView> (apps/web/src/components/shop/TrackView.js) counting a visit and a view of this product. Nothing was removed.
 
+// (Week 31 Day 5, Open Graph) LINK PREVIEW CARD
+//   generateMetadata now also returns the WhatsApp / Facebook / X card, built by
+//   apps/web/src/lib/shareMeta.js (guide: apps/web/docs/src/lib/shareMeta.md).
+//   The card keeps the product cover photo (as before) and now also carries the title, sentence and address; with no photo it uses the Rahisisha picture. The browser tab title is unchanged.
+//   Tested by apps/web/tests/shareWiring.test.mjs.
+//   If the card is wrong: paste the link into the Facebook Sharing Debugger, which also clears WhatsApp's old copy.
+
 import Link from 'next/link';
 import { tidyText } from '../../../../../lib/tidyText';
 import { notFound } from 'next/navigation';
@@ -92,6 +99,8 @@ import { fetchStorefrontProduct, fetchStorefrontBuying } from '../../../../../li
 import { formatKes } from '../../../../../lib/format';
 import { galleryUrls } from '../../../../../lib/productPage';
 import { photoUrl } from '../../../../../lib/photoUrl';
+import { productHref } from '../../../../../lib/productHref';
+import { shareMeta } from '../../../../../lib/shareMeta';   // (Week 31 Day 5) the link-preview card
 import { shopHref } from '../../../../../lib/shopHref';
 import { CartProvider } from '../../../../../components/shop/CartProvider';
 import BasketLink from '../../../../../components/shop/BasketLink';
@@ -110,15 +119,23 @@ async function getProduct(params) {
 
 // The browser tab title and the WhatsApp link preview.
 export async function generateMetadata({ params }) {
-  const { found } = await getProduct(params);
+  const { slug, id, found } = await getProduct(params);
   if (!found) return { title: 'Product not found' };
   const { shop, product } = found;
   // The cover photo makes a nicer link preview (a small version, not the original).
   const cover = galleryUrls(product)[0];
+  const description = `${product.name} for ${formatKes(product.price_cents)} at ${shop.name}. Pay with M-Pesa.`;
   return {
     title: `${product.name} | ${shop.name}`,
-    description: `${product.name} for ${formatKes(product.price_cents)} at ${shop.name}. Pay with M-Pesa.`,
-    ...(cover ? { openGraph: { images: [photoUrl(cover, 'card')] } } : {}),
+    description,
+    // (Week 31 Day 5) shareMeta keeps the cover photo as the card picture (as before) and adds the title, sentence, address and the Twitter card.
+    // With no photo the default Rahisisha picture is used, so the card is never empty.
+    ...shareMeta({
+      title: `${product.name} | ${shop.name}`,
+      description,
+      path: productHref(slug, id),
+      image: cover ? photoUrl(cover, 'card') : null,
+    }),
   };
 }
 

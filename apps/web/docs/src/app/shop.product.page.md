@@ -59,3 +59,32 @@ The page now reads the shop's buying answer (`fetchStorefrontBuying`) and passes
 ## UPDATE (Week 31 Day 4, Interest and visits)
 
 Draws <TrackView> (apps/web/src/components/shop/TrackView.js) counting a visit and a view of this product. Nothing was removed.
+
+## UPDATE (Week 31 Day 5, Open Graph: the WhatsApp link-preview card)
+
+RELATED: [shareMeta.js](../../../src/lib/shareMeta.js) · [its guide](../lib/shareMeta.md) · [shareWiring test](../../../tests/shareWiring.test.mjs)
+
+**What changed.** The product card keeps the cover photo you already had (the small 'card' size) and now also carries the title, the sentence, the page address and the X card. With no photo it uses the Rahisisha picture, so the card is never empty. The old hand-written openGraph block was replaced by this, which contains everything it had.
+
+**LINE BY LINE (the new code).**
+
+```js
+const { slug, id, found } = await getProduct(params);
+...
+...shareMeta({
+  title: `${product.name} | ${shop.name}`,
+  description,
+  path: productHref(slug, id),
+  image: cover ? photoUrl(cover, 'card') : null,
+}),
+```
+
+Reading it: `shareMeta(...)` returns two objects, `openGraph` (read by WhatsApp and Facebook) and `twitter` (read by X). The three dots (`...`) spread them into the metadata, next to the title and description you already had. Because they are added beside the old lines, your browser tab title did not change.
+
+**Real life.** Someone pastes this page's link in a WhatsApp group. WhatsApp reads these tags and draws a card with the title, one sentence and the picture, instead of a bare address.
+
+**When something goes wrong.** Symptom: the card shows the Rahisisha picture although the product has a photo. Cause: the photo address is not a full https address, or galleryUrls returned nothing. WhatsApp and Facebook keep an old copy of a card for a while: paste the link into the Facebook Sharing Debugger and press "Scrape Again" to refresh it.
+
+**Reuse in another project.** Any Next.js site with a shareable page (a salon booking page, a school fee portal): import a helper like shareMeta and spread it in generateMetadata. Copy shareMeta.js, siteUrl.js and one 1200x630 picture.
+
+Nothing was removed from this guide by this update.
