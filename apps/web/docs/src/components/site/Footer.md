@@ -49,3 +49,25 @@ The footer's three section links changed from `/#features`, `/#services`, `/#abo
 ## UPDATE (Week 31 Day 5, Become a seller revamp)
 
 The Product links come from the same SITE_NAV list as the top bar. The blurb no longer says grow with AI (not built yet). The old links Features, Services and About are noted in a comment.
+
+## UPDATE (Week 31 Day 5, your logo)
+
+RELATED: [BrandLogo.js](../../../../src/components/shared/BrandLogo.js) ([guide](../shared/BrandLogo.md)) · [brandLogo.js](../../../../src/lib/brandLogo.js) · [wiring test](../../../../tests/brandLogoWiring.test.mjs)
+
+**What changed.** The orange R circle is now your own logo, drawn by the shared BrandLogo component (tile).
+
+**LINE BY LINE (the new code).**
+
+```jsx
+<BrandLogo variant="tile" height={28} decorative />
+```
+
+Reading it: `variant` chooses the picture for the background ('lockup' for white, 'tile' for navy), `height` is how tall it is in pixels (the width follows the real shape, so it is never stretched), `decorative` means the name is already written next to it so a screen reader does not say it twice, and `priority` loads the logo at once at the top of a page.
+
+**Real life.** A visitor scrolls to the navy footer and sees your bag on a small white tile beside the name.
+
+**When something goes wrong.** Symptom: the logo is invisible. Cause: lockup was used on navy; use tile.
+
+**Reuse in another project.** Use the same component with your own logo files; only brandLogo.js and the PNGs change.
+
+Nothing was removed from this guide by this update. The removed lines in the code were the old text brand or orange R circle that the logo replaces.

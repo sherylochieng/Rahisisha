@@ -21,8 +21,13 @@
 //
 // UPDATE (Week 31 Day 5, Become a seller revamp)
 //   The Product links come from the same SITE_NAV list as the top bar. The blurb no longer says grow with AI (not built yet). The old links Features, Services and About are noted in a comment.
+// (Week 31 Day 5, your logo) RELATED FILES FOR THE LOGO
+//   apps/web/src/components/shared/BrandLogo.js  .. draws your logo here (guide: apps/web/docs/src/components/shared/BrandLogo.md)
+//   apps/web/src/lib/brandLogo.js  .. the logo file names and real sizes
+//   apps/web/tests/brandLogoWiring.test.mjs  .. checks this file uses the shared logo and the old R circle is gone
 import Link from 'next/link';
 import { SITE_NAV } from '../../lib/sellContent';   // (Week 31 Day 5) the same menu links as the top bar
+import BrandLogo from '../shared/BrandLogo';   // (Week 31 Day 5) your logo, drawn in one place
 // No 'use client' needed — no interactivity, pure display
 // This is a Server Component — renders on the server, faster
 
@@ -36,9 +41,8 @@ export default function Footer() {
         {/* Column 1 — Brand */}
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-full bg-brand-orange flex items-center justify-center">
-              <span className="text-white font-bold text-sm">R</span>
-            </div>
+            {/* (Week 31 Day 5) Your bag on a small white tile (navy on navy would vanish). decorative: the name is written right beside it. */}
+            <BrandLogo variant="tile" height={28} decorative />
             <span className="font-display font-bold">Rahisisha Biashara</span>
           </div>
           <p className="text-gray-400 text-sm leading-relaxed">
