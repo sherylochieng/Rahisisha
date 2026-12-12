@@ -178,7 +178,11 @@ export function buildSearchClause(search, add) {
   const alternatives = [];
   alternatives.push(`c.name ILIKE ${add(`%${escapeLike(f.search)}%`)} ESCAPE '\\'`);
 
-  const digits = phoneDigitsFor(f.search);
+  // (Week 31 Day 5) Text that starts with # or ORD- is an ORDER NUMBER, never a phone number. Without this, #2f5a4c
+  // lost its letters, became the "phone" 254 and matched every customer whose number starts 2547 (a rare random
+  // failure in CI). Real life: typing #A41F must find order A41F, not every customer whose phone has a 4 and a 1.
+  const looksLikeOrderNumber = /^(#|ORD-)/i.test(f.search);
+  const digits = looksLikeOrderNumber ? null : phoneDigitsFor(f.search);
   if (digits) {
     const p = add(`%${digits}%`);
     alternatives.push(`c.phone LIKE ${p}`);

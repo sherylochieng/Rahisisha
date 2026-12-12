@@ -197,3 +197,19 @@ The search box rules were moved, unchanged, into one exported function so Orders
 **When something goes wrong:** Orders search stopped matching something -> compare buildSearchClause with the old block in git history; the Orders tests (orders.search*) pin it.
 
 **Nothing was removed:** every earlier section above is unchanged; only the lines named here were added or adjusted.
+
+---
+
+## UPDATE (Week 31 Day 5): an order number is never searched as a phone number
+
+RELATED FILES
+
+- [apps/api/src/utils/orderOwnerRules.js](../../../src/utils/orderOwnerRules.js): buildSearchClause changed
+- [apps/api/tests/orderOwnerRules.test.js](../../../tests/orderOwnerRules.test.js): tests 11 and 12
+- [apps/api/tests/paymentsSearch.happy-path.test.js](../../../tests/paymentsSearch.happy-path.test.js): the test that failed in CI
+
+WHY: in CI the Payments search test 3 failed once. Typing an order number such as #2f5a4c made the search keep only the digits (254) and look for that as a phone number. Every test phone starts 2547, so all three customers matched instead of one. It only happens when the random order number's digits happen to look like part of a phone number, which is why it passed most runs.
+
+WHAT: text that starts with # or ORD- now skips the phone match and is searched as an order number only. Plain phone numbers (0712 345 678) behave exactly as before. 4 lines added, nothing removed.
+
+WHEN SOMETHING GOES WRONG: if typing #A41F shows customers that have nothing to do with order A41F, check the looksLikeOrderNumber line in buildSearchClause.
