@@ -104,3 +104,9 @@ Proves the dangerous text travels only in the params list (where the database tr
 | 14b. an M-Pesa code adds an EXISTS lookup on the paid attempt, as a parameter | The code would be pasted into the SQL text (injection risk), or a plain name would trigger a needless lookup. |
 
 How to use when one fails: read the test name as a sentence, open `receiptFor` or the `EXISTS` piece in `buildOrderFilter` in [orderOwnerRules.js](../../src/utils/orderOwnerRules.js), and fix the code, not the test.
+
+---
+
+## UPDATE (Week 31 Day 5): tests 11 and 12
+
+Test 11 types #2f5a4c and ORD-2F5A4C80 and checks the search looks at the order number only, never at c.phone. If it fails, an order number is being read as a phone number again and the Payments and Orders search can show the wrong people. Test 12 checks a normal phone number (0712 345 678) is still searched as a phone, so the guard cannot break phone search.

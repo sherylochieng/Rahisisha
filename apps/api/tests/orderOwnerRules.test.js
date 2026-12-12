@@ -39,6 +39,7 @@ import {
   receiptFor,
   parseListFilters,
   buildOrderFilter,
+  buildSearchClause,
   parseCourier,
   parseMessageStep,
 } from '../src/utils/orderOwnerRules.js';
@@ -239,5 +240,33 @@ describe('parseCourier / parseMessageStep', () => {
     expect(parseMessageStep({}).ok).toBe(false);
     expect(parseMessageStep(undefined).ok).toBe(false);
     expect(MESSAGE_STEPS).toHaveLength(6);
+  });
+});
+
+// (Week 31 Day 5) PIECE 5 -------------------------------------------------
+describe('buildSearchClause: order numbers are never read as phone numbers', () => {
+  // WHAT THIS IS: a tiny fake "add" that records each bound value and hands back $1, $2 ... like the real list code does.
+  const run = (text) => {
+    const values = [];
+    const sql = buildSearchClause(text, (v) => { values.push(v); return `$${values.length}`; });
+    return { sql, values };
+  };
+
+  // REAL LIFE: this is the rare random CI failure. #2f5a4c lost its letters, became the phone "254" and matched every
+  // customer whose number starts 2547, so a search for ONE order showed three people.
+  test('11. #2f5a4c and ORD-2F5A4C80 search the order number, never a phone', () => {
+    for (const text of ['#2f5a4c', 'ORD-2F5A4C80']) {
+      const { sql, values } = run(text);
+      expect(sql).not.toContain('c.phone LIKE');
+      expect(sql).toContain("replace(o.id::text, '-', '') LIKE");
+      expect(values.some((v) => String(v).includes('254'))).toBe(false);
+    }
+  });
+
+  // REAL LIFE: the owner who types a phone number (0712 345 678) must still find the customer.
+  test('12. a plain phone number is still searched as a phone', () => {
+    const { sql, values } = run('0712 345 678');
+    expect(sql).toContain('c.phone LIKE');
+    expect(values).toContain('%254712345678%');
   });
 });
