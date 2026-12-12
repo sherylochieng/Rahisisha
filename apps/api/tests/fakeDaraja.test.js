@@ -97,7 +97,10 @@ beforeAll(async () => {
   await new Promise((r) => receiver.listen(0, '127.0.0.1', r));
   const receiverPort = receiver.address().port;
 
-  const port = 4100 + Math.floor(Math.random() * 800);
+  // (Week 31 Day 5) Start at 4200, not 4100. fetch() refuses a short list of "bad ports" on purpose, and 4190 is one
+  // of them. A port between 4100 and 4899 landed on 4190 about 1 run in 800 and failed with "fetch failed ... bad port".
+  // Real life: a lottery ticket where one number in 800 always loses. 4200 to 4899 holds no bad port.
+  const port = 4200 + Math.floor(Math.random() * 700);
   base = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, [SCRIPT], {
     env: {

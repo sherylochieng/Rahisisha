@@ -74,3 +74,9 @@ See the WHEN SOMETHING GOES WRONG section above: read the symptom, check the cau
 - Six tests start the real script as a child process on a random port and talk to it over HTTP, with a small receiver standing in for your API.
 - They pin the answers the real payment code relies on: ResponseCode '0', a CheckoutRequestID, ResultCode '0' / '1032' / '1037', HTTP 500 for "still processing".
 - They need no database and never reach Safaricom.
+
+---
+
+## UPDATE (Week 31 Day 5): the random port can no longer be a "bad port"
+
+The test starts the pretend Safaricom on a random port. fetch() refuses a short list of ports on purpose, and 4190 is on it. The old range 4100 to 4899 hit 4190 about 1 run in 800, and CI failed with "fetch failed ... bad port". The range is now 4200 to 4899, which has no bad port. If you see "bad port" again, check the port range in beforeAll.
