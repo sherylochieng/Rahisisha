@@ -251,3 +251,15 @@ How to use this when a test fails: read the test name, find its REAL LIFE line.
 - **Why This File Exists:**   plansView.test.mjs proves the numbers. This file proves the pieces are connected: the Settings row opens a real page, the page loads GET /plan, the public section uses the boxes, the upgrade button cannot be pressed, and the public words are honest.
 - **What It Solves:**   Real life: someone tidies PlansSection and removes the banner; test 3 fails and says so before it is published.
 - **How To Use:**   cd apps/web; node --test tests/plansLayout.test.mjs
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+Test 5 also checks that the third switch label `Yearly, 2 free` exists. If it fails, the yearly choice was removed from `BILLING_CHOICES`.
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+Test 5 now looks for the Coming soon tag in the shared `PlanFeatureList.js` (and that PlanBox uses it). New **test 8** checks the plan screens use the shared list and the theme recipes (`THEME.notice`, `outlineButton`, `ctaButton`, `ctaButtonOff`) and that nobody hand-writes the Coming soon pill again. If test 8 fails, someone copied styling instead of reusing it: replace the copy with the shared piece. The file now has 8 tests.

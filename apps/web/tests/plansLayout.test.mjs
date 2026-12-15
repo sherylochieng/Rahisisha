@@ -188,9 +188,13 @@ test('5. the billing switch has two choices and says which is pressed', () => {
   const w = src('src/lib/plansView.js');
   assert.match(w, /label: 'Monthly'/);
   assert.match(w, /label: '6 months, 1 free'/);
+  // (Week 31 Day 5, yearly plan) the third choice
+  assert.match(w, /label: 'Yearly, 2 free'/);
   const box = src('src/components/shared/PlanBox.js');
   assert.match(box, /Most popular/);
-  assert.match(box, /Coming soon/);
+  // (Week 31 Day 5, DRY) the Coming soon tag now lives in the one shared list
+  assert.match(box, /<PlanFeatureList /);
+  assert.match(src('src/components/shared/PlanFeatureList.js'), /Coming soon/);
 });
 
 // REAL LIFE: the old page said "Unlimited products" and "everything is free". Duka has 10 products, so that would now be a false promise.
@@ -209,4 +213,22 @@ test('7. the Coming next row is still there and still says not live', () => {
   const sec = src('src/components/site/sell/PlansSection.js');
   assert.match(sec, /COMING_NEXT\.items\.map/);
   assert.match(S.COMING_NEXT.sub, /not live yet/i);
+});
+
+// REAL LIFE (DRY): you asked for one shared look. The plan screens must use the theme recipes and the one shared list, never their own copies of the same class strings.
+test('8. the plan screens reuse the shared theme and the shared list instead of copies', () => {
+  const box = src('src/components/shared/PlanBox.js');
+  const mine = src('src/components/owner/MyPlanView.js');
+  // one tick list, used by both screens, drawing the tag through TagPill
+  assert.match(mine, /<PlanFeatureList /);
+  assert.match(src('src/components/shared/PlanFeatureList.js'), /<TagPill tag=\{SOON_TAG\}/);
+  for (const [name, code] of [['PlanBox', box], ['MyPlanView', mine]]) {
+    assert.doesNotMatch(code, /bg-gray-100 px-2 py-0\.5/, name + ' must not hand-write the Coming soon pill');
+  }
+  // the amber note, the header Back button and the call-to-action buttons come from THEME
+  assert.match(mine, /\$\{THEME\.notice\}/);
+  assert.match(src('src/components/site/sell/PlansSection.js'), /\$\{THEME\.notice\}/);
+  assert.match(src('src/app/(authed)/settings/plan/page.js'), /className=\{THEME\.outlineButton\}/);
+  assert.match(src('src/components/site/sell/PlanBoxes.js'), /className=\{THEME\.ctaButton\}/);
+  assert.match(src('src/components/owner/UpgradeCard.js'), /className=\{THEME\.ctaButtonOff\}/);
 });
