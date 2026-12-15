@@ -177,3 +177,9 @@ Symptom: error page. Cause: GET /v1/plan failed (API not deployed with Batch 1, 
 - **Why This File Exists:**   The Plan and billing row on Settings needs a page to open. This page loads the shop's plan card from the API and hands it to MyPlanView.
 - **What It Solves:**   Real life: Mercy opens /settings/plan and sees her own plan, never another shop's.
 - **How To Use:**   Visit /settings/plan.
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+The Back to settings link now uses `THEME.outlineButton` instead of its own copy of the class string.

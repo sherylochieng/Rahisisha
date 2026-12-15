@@ -120,6 +120,7 @@ import Link from 'next/link';
 import PageHeader from '../../../../components/shared/PageHeader';
 import MyPlanView from '../../../../components/owner/MyPlanView';
 import { serverGet } from '../../../../lib/serverApi';
+import { THEME } from '../../../../lib/theme';
 
 // The API address of the plan card. Same style as SETUP_API_PATH.
 const PLAN_API_PATH = '/plan';
@@ -133,7 +134,7 @@ export default async function PlanPage() {
     <div className="space-y-6">
       {/* Title, a grey line, and a way back to Settings. */}
       <PageHeader title="Plan and billing" subtitle="Your plan, what it includes and how much you use">
-        <Link href="/settings" className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50">
+        <Link href="/settings" className={THEME.outlineButton}>
           Back to settings
         </Link>
       </PageHeader>
