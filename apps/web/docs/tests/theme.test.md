@@ -41,3 +41,9 @@ Test 3 now expects the blue panel (`border-t-2 border-blue-600 bg-blue-50`); tes
 
 ## UPDATE (Week 31 Day 1, Overview in the shared look)
 Test 7 was ADDED: `THEME.sectionCard` is the grey-200 box with no shadow, and `hintUp` / `hintDown` are green and red. If it fails, someone edited those three recipes in `theme.js`; check [theme.md](../src/lib/theme.md).
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+One test was added at the end: it checks the four new recipes (`notice`, `outlineButton`, `ctaButton`, `ctaButtonOff`) keep their look. If it fails, the plan screens' note and buttons would change at once.

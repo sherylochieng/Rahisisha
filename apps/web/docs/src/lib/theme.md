@@ -118,3 +118,9 @@ Three recipes were ADDED, nothing changed: `sectionCard` (`rounded-2xl border bo
 ## Week 31 Day 4 update: shared tile for the Payments cards
 
 New value statTileDashed ('border-dashed border-gray-300 hover:border-gray-400'), the resting look of a not-set-up tile, used through StatTile tone dashed.
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+Four recipes were added at the end of `THEME`, in the same style as the others: `notice` (the calm amber note box), `outlineButton` (the white header button with a grey border, for Back links), `ctaButton` (the full-width orange call-to-action) and `ctaButtonOff` (its grey twin for a button that cannot be pressed yet). They were first used by the plan screens ([MyPlanView.md](../components/owner/MyPlanView.md), [PlanBoxes.md](../components/site/sell/PlanBoxes.md), [UpgradeCard.md](../components/owner/UpgradeCard.md)). Other older pages still have their own copies of the same amber note and Back button strings; they can switch to these recipes whenever you ask for the DRY audit. Nothing existing changed.

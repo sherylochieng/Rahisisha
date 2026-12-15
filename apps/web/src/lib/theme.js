@@ -1,5 +1,6 @@
 /**
  * FILE: apps/web/src/lib/theme.js   (Week 30 Day 5, Batch C1c web: the shared look)
+ * ALSO (Week 31 Day 5, plans): notice, outlineButton, ctaButton, ctaButtonOff (one amber note, one header Back button, one full-width orange button and its grey off twin)
  * ALSO (Week 31 Day 4): statTileDashed (a dashed tile for "not set up yet"), used through StatTile tone="dashed" by apps/web/src/components/owner/payments/PaymentsCards.js.
  *
  * RELATED FILES:
@@ -105,6 +106,15 @@ export const THEME = {
   hintUp: 'text-xs font-semibold text-green-700',
   hintDown: 'text-xs font-semibold text-red-700',
   columnBar: 'rounded-xl border border-gray-200 bg-gray-100 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-gray-600',
+
+  // (Week 31 Day 5, plans) ADDED so the plan screens reuse one look instead of copying class strings:
+  // notice = a calm amber note box ("Nothing is blocked while we test", the free-while-testing line on /sell).
+  notice: 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900',
+  // outlineButton = the white button with a grey border, used for "Back to ..." links in a page header. Same look as the other pages' back links.
+  outlineButton: 'rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-gray-50',
+  // ctaButton = the full-width orange call-to-action (Start free). ctaButtonOff = the same shape in grey for a button that cannot be pressed yet.
+  ctaButton: 'block w-full rounded-lg bg-brand-orange py-3 text-center text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-orange-dark',
+  ctaButtonOff: 'block w-full cursor-not-allowed rounded-lg bg-gray-200 py-3 text-center text-sm font-semibold text-gray-500',
 };
 
 // Tone words for the small status words (Orders: Unpaid, Paid...). The Stock page uses these for In stock / Running low.

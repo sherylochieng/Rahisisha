@@ -84,3 +84,12 @@ test('7. the Overview card recipe is the shared grey-200 box (no shadow) and the
   assert.match(THEME.hintUp, /text-green-700/);
   assert.match(THEME.hintDown, /text-red-700/);
 });
+
+// (Week 31 Day 5, plans) REAL LIFE: the plan screens take their note, back button and call-to-action buttons from the theme; if a recipe lost its look, those screens would change at once.
+test('(plans) notice, outlineButton, ctaButton and ctaButtonOff are real recipes with the right look', () => {
+  assert.match(THEME.notice, /border-amber-200 bg-amber-50/);
+  assert.match(THEME.outlineButton, /border-gray-300 bg-white/);
+  assert.match(THEME.ctaButton, /bg-brand-orange/);
+  assert.match(THEME.ctaButtonOff, /cursor-not-allowed/);
+  for (const key of ['notice', 'outlineButton', 'ctaButton', 'ctaButtonOff']) assert.ok(!THEME[key].includes('${'), key);
+});
