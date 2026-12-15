@@ -185,7 +185,7 @@ describe('GET /v1/plan', () => {
     expect(res.status).toBe(200);
     expect(res.body.error).toBeNull();
     const d = res.body.data;
-    expect(d.plan).toMatchObject({ key: 'starter', name: 'Duka', monthlyKes: 199, sixMonthKes: 995 });
+    expect(d.plan).toMatchObject({ key: 'starter', name: 'Duka', monthlyKes: 199, sixMonthKes: 995, yearlyKes: 1990 });
     expect(d.usage.products.limit).toBe(10);
     expect(d.usage.products.used).toBeGreaterThanOrEqual(0);
     expect(d.usage.products.used).toBeLessThan(10);
