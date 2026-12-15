@@ -176,3 +176,9 @@ Symptom: nothing looks selected. Cause: value is not 'monthly' or 'sixMonths'. F
 - **Why This File Exists:**   Two screens let the person choose between paying monthly and paying 6 months for the price of 5. One shared switch means the same look, the same words and the same keyboard behaviour in both.
 - **What It Solves:**   Real life: Wanjiru taps '6 months, 1 free' and every price on the page changes to 5 times the monthly price with the 'you save' line.
 - **How To Use:**   const [billing, setBilling] = useState(DEFAULT_BILLING);   <BillingSwitch value={billing} onChange={setBilling} />
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+The switch now draws three buttons (Monthly, 6 months 1 free, Yearly 2 free) because `BILLING_CHOICES` has three items. Button padding went from `px-4` to `px-3` so all three fit on a 360 px phone; inside the narrow upgrade card the longer labels wrap onto two lines, which is fine. Where this guide says "two buttons", read "the buttons in BILLING_CHOICES".

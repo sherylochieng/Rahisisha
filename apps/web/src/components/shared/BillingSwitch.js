@@ -111,6 +111,10 @@
 //
 // -----------------------------------------------------------------------------
 //
+// UPDATE (Week 31 Day 5, yearly plan)
+//   The switch now has three choices (Monthly, 6 months 1 free, Yearly 2 free), read from BILLING_CHOICES. The button padding went from px-4 to px-3
+//   so three buttons fit on a 360 px phone. Wherever this header says 'two buttons', read 'the buttons in BILLING_CHOICES'.
+//
 // EXPLAINED PIECE BY PIECE
 //
 //   One row of two buttons. The button whose key equals value is filled navy; the other is plain. Tapping calls onChange with that key.
@@ -136,7 +140,7 @@ export default function BillingSwitch({ value, onChange, className = '' }) {
             type="button"
             aria-pressed={on}
             onClick={() => onChange(choice.key)}
-            className={`min-h-[40px] rounded-full px-4 text-xs font-semibold transition ${on ? 'bg-brand-navy text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+            className={`min-h-[40px] rounded-full px-3 text-xs font-semibold transition ${on ? 'bg-brand-navy text-white' : 'text-gray-600 hover:bg-gray-50'}`}
           >
             {choice.label}
           </button>
