@@ -42,8 +42,9 @@
 //   <ReceiptsList receipts={receipts} />
 // =============================================================================
 
+// RELATED (Week 31 Day 5, plans): receiptDetail (lib/admin/adminReceipts.js) adds the "Duka to Biashara" line for plan changes.
 import { formatNairobiTime } from '../../lib/format';
-import { receiptReason, receiptTitle } from '../../lib/admin/adminReceipts';
+import { receiptDetail, receiptReason, receiptTitle } from '../../lib/admin/adminReceipts';
 
 export default function ReceiptsList({ receipts }) {
   if (!receipts || receipts.length === 0) {
@@ -54,6 +55,8 @@ export default function ReceiptsList({ receipts }) {
     <ol className="space-y-3">
       {receipts.map((r) => {
         const reason = receiptReason(r);
+        // (Week 31 Day 5, plans) for a plan change: "Duka to Biashara". Empty for every other receipt.
+        const detail = receiptDetail(r);
         return (
           <li key={r.id} className="rounded-lg border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -61,6 +64,7 @@ export default function ReceiptsList({ receipts }) {
               <span className="text-xs text-slate-600">{formatNairobiTime(r.createdAt)}</span>
             </div>
             <p className="mt-1 text-sm text-slate-700">By {r.adminName || 'Unknown admin'}</p>
+            {detail && <p className="mt-1 text-sm font-semibold text-slate-800">{detail}</p>}
             {/* The reason is plain text. React escapes it, so it can never run as code. */}
             {reason && <p className="mt-2 text-sm text-slate-800">Reason: {reason}</p>}
             {r.ipAddress && <p className="mt-1 text-xs text-slate-500">From {r.ipAddress}</p>}

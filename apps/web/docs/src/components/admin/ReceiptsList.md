@@ -21,3 +21,6 @@ The reason is shown as plain text (React escapes it). Never use `dangerouslySetI
 4. `By {r.adminName || 'Unknown admin'}`: a removed admin still shows something.
 5. `reason &&`: the reason line only when there is one.
 6. `ipAddress &&`: the address the action came from, small and grey.
+
+## UPDATE (Week 31 Day 5, plans)
+Each receipt now shows an extra bold line from `receiptDetail(r)` when it has one ("Duka to Biashara"), above the reason. Other receipts are unchanged. Plain text only.
