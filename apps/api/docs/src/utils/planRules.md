@@ -297,3 +297,9 @@ Symptom: a shop sees the wrong limit. Cause: the number in PLANS is wrong, or th
 - **Why This File Exists:**   Rahisisha will have three plans (Duka, Biashara, Pro) with different prices, product limits, shop limits and features. This file is the one printed price list. Every part of the app asks this list instead of remembering numbers of its own.   Real life: you decide Duka should allow 10 products. You change one number here and the API, the screens and the tests all follow.
 - **What It Solves:**   Real life: a Duka shop owner adds an 11th product. The app counts 10 of 10, reads this file, and says 'Upgrade to Biashara to add up to 100' using words that come from here.
 - **How To Use:**   1. import { planFor, roomLeft, hasFeature, limitMessage } from '../utils/planRules.js';   2. const room = roomLeft(shop.plan, 'products', productCount);   3. if (room.reached) show limitMessage(shop.plan, 'products', productCount);   4. if (hasFeature(shop.plan, 'csvExport')) show the Export button.   Copyable example for a booking app: roomLeft(salon.plan, 'staff', staffCount).
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+Added `YEARLY_PAID_MONTHS = 10` and `yearlyKes(key)`: pay for 10 months, get 12 (2 months free). Duka 1,990, Biashara 4,990, Pro 14,990. The rule stays "1 free month for every 6 months", so a year is exactly two six-month payments (test 16). Nothing existing changed. The website copy is in [plansView.md](../../../../web/docs/src/lib/plansView.md); its test proves both sides agree. To change the deal later, change `YEARLY_PAID_MONTHS` here and in `plansView.js`, then run both test files.

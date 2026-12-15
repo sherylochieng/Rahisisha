@@ -145,6 +145,10 @@
 //
 //   PLAN_KEYS and DEFAULT_PLAN are the words. PLANS is the price list. isPlanKey is the doorman. planFor reads a card. sixMonthKes works out six months. limitFor reads a limit. roomLeft is the fuel gauge. hasFeature is the yes or no switch. nextPlanKey points one step up. limitMessage writes the friendly note.
 //
+// UPDATE (Week 31 Day 5, yearly plan)
+//   YEARLY_PAID_MONTHS (10) and yearlyKes(key) were added: pay for 10 months, get 12 (2 months free). Duka 1,990, Biashara 4,990, Pro 14,990.
+//   Nothing else changed. The website copy in apps/web/src/lib/plansView.js must say the same; tests/plansView.test.mjs proves it.
+//
 // =============================================================================
 // PLAN_KEYS = the three plan words the database allows. They are the same words as the CHECK on tenants.plan (starter, growth, pro).
 // The words stay as they are in the database; only the names shop owners see are different (Duka, Biashara, Pro).
@@ -156,6 +160,10 @@ export const DEFAULT_PLAN = 'starter';
 // SIX_MONTH_PAID_MONTHS = how many months you pay for when you pay for six at once. 5 means "pay 5, get the 6th month free".
 // Real life: Biashara is 499 a month, so six months together is 499 x 5 = 2,495.
 export const SIX_MONTH_PAID_MONTHS = 5;
+
+// YEARLY_PAID_MONTHS = how many months you pay for when you pay for twelve at once. 10 means "pay 10, get 2 months free".
+// Real life: Biashara is 499 a month, so a year together is 499 x 10 = 4,990. The rule stays simple: 1 free month for every 6 months.
+export const YEARLY_PAID_MONTHS = 10;
 
 // PLANS = the one table that says what each plan costs and allows. Every other file asks this table, so a price or a limit is changed in ONE place.
 //   monthlyKes         the price in whole shillings for one month.
@@ -204,6 +212,12 @@ export function planFor(key) {
 // Real life: Pro is 1,499 a month, so six months together is 7,495.
 export function sixMonthKes(key) {
   return planFor(key).monthlyKes * SIX_MONTH_PAID_MONTHS;
+}
+
+// yearlyKes(key) = the price of twelve months paid together (two months free).
+// Real life: Duka is 199 a month, so a year together is 1,990; Pro is 14,990.
+export function yearlyKes(key) {
+  return planFor(key).monthlyKes * YEARLY_PAID_MONTHS;
 }
 
 // limitFor(key, kind) = the limit for 'products', 'shops' or 'helpers'. null means "no limit".
