@@ -36,3 +36,6 @@ Any confirmation that needs a typed reason. Pass a different `config`.
 10. The counter `reason.length / 500`.
 11. `FormError`: the error message.
 12. Cancel (`quiet`) and Confirm (`danger` for suspend, otherwise `primary`). `loading` locks them.
+
+## UPDATE (Week 31 Day 5, plans)
+The reason limits and the "too short" sentence moved to the shared `lib/admin/reasonRules.js` (`REASON_MAX`, `reasonError`). The dialog now calls `reasonError(clean)`; the words shown to the admin are identical to before. Reason: the new Plan box needs the same rule, and two copies would drift apart. `REASON_MIN` is applied inside `reasonError`.

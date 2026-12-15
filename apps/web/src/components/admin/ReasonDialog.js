@@ -59,13 +59,15 @@
 //   error      = a message to show (too short, or the API's answer).
 //   submit()   = check the reason, call onConfirm, show any error.
 
+// RELATED (Week 31 Day 5, plans): lib/admin/reasonRules.js now holds the reason limits shared with components/admin/ShopPlanBox.js.
 import { useEffect, useRef, useState } from 'react';
 import AdminButton from './AdminButton';
 import AdminField from './AdminField';
 import FormError from '../shared/FormError';
+import { REASON_MAX, reasonError } from '../../lib/admin/reasonRules';
 
-const REASON_MIN = 5;
-const REASON_MAX = 500;
+// (Week 31 Day 5, plans) the reason limits and the "too short" sentence now come from ONE shared file, so this dialog and the Plan box can never disagree.
+// (REASON_MIN is not used here any more; reasonError applies it.)
 
 export default function ReasonDialog({ config, onConfirm, onCancel }) {
   const ref = useRef(null);
@@ -84,8 +86,9 @@ export default function ReasonDialog({ config, onConfirm, onCancel }) {
     const clean = reason.trim();
 
     // Same rule as the API, so the admin hears about it straight away.
-    if (clean.length < REASON_MIN) {
-      setError(`Please write a reason of at least ${REASON_MIN} characters.`);
+    const problem = reasonError(clean);
+    if (problem) {
+      setError(problem);
       return;
     }
 
