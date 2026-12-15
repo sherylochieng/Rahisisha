@@ -120,3 +120,12 @@ test('7. the form checks the message and opens WhatsApp safely; the page shows o
   assert.match(page, /availableWays\(CONTACT\)/);
   assert.match(page, /ways\.whatsapp &&/);
 });
+
+// (Week 31 Day 5) REAL LIFE: a visitor must be able to reach you. If this fails, your real WhatsApp, email or hours were blanked or broken and the Contact page loses that way of reaching you.
+test('7. your real WhatsApp, email and hours are filled in and usable', () => {
+  const ways = availableWays(CONTACT);
+  assert.equal(ways.whatsapp, true);
+  assert.equal(ways.email, true);
+  assert.equal(ways.hours, true);
+  assert.match(whatsappLink(CONTACT.whatsapp), /^https:\/\/wa\.me\/254\d{9}$/);
+});

@@ -182,3 +182,9 @@ Read the test name as a sentence, open the file in RELATED FILES, fix the source
 - **Why This File Exists:**   Checks the contact rules: phone cleaning, WhatsApp links, the message text, and what is shown.
 - **What It Solves:**   Real life: A wrong WhatsApp link sends visitors to a stranger or nowhere.
 - **How To Use:**   Run node --test tests/siteContact.test.mjs from apps/web.
+
+---
+
+## UPDATE (Week 31 Day 5): test 7
+
+Test 7 checks that your real WhatsApp, email and hours are filled in and that the WhatsApp number makes a valid chat link (254 and nine digits). If it fails, one of those values was emptied or mistyped in siteContact.js, and visitors lose that way of reaching you. Fix: put the value back between the quotes.
