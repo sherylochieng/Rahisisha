@@ -40,7 +40,9 @@ export default {
   // How long (ms) a single test or hook can run before Jest gives up
   // Default is 5000 (5 seconds) — too short for 30 real HTTP requests
   // 30 products × ~200ms each = ~6 seconds minimum, so we give 30 seconds
-  // testTimeout: 30000,
+  // On a busy or slow computer, setting up the database for a test file can take
+  // longer than 5 seconds. 30 seconds stops those false "timeout" failures.
+  testTimeout: 30000,
 
 //   // This tells Jest to treat .js files as ES modules
 //   extensionsToTreatAsEsm: ['.js'],
