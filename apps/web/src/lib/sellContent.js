@@ -206,9 +206,13 @@ export const PAYMENTS = {
 };
 
 export const PLANS = {
-  title: 'Free while we grow.',
-  sub: 'Everything you see on this page that works today is free. We will tell you well before anything changes.',
-  includes: ['Your own website and link', 'Unlimited products you list', 'Orders, payments and stock', 'Profit, customers and reports', 'Manual M-Pesa payments'],
+  // (Week 31 Day 5, plans and billing) three plans now. The title still says free, because every plan is free while we test.
+  title: 'Free while we test. Simple plans after.',
+  sub: 'Pick the plan that fits your shop. Every plan has the full dashboard.',
+  // The yellow line above the boxes. The prices below are what plans will cost once billing starts.
+  banner: 'All plans are free while we test. We will tell you well before anything changes.',
+  // What every plan has. (Changed: "Unlimited products you list" is gone because Duka now has a product limit.)
+  includes: ['Your own website and link', 'Orders, payments and stock', 'Profit, customers and reports', 'Manual M-Pesa payments'],
   cta: { label: 'Start free', href: '/signup' },
 };
 
@@ -227,7 +231,7 @@ export const FAQ = {
   items: [
     { q: 'Do I need technical skills?', a: 'No. If you can use WhatsApp, you can use Rahisisha Biashara.' },
     { q: 'How do my customers pay?', a: 'To your till, paybill or number. You mark the order paid when the money arrives. Automatic payments are coming.' },
-    { q: 'Does it cost anything?', a: 'No. Everything that works today is free while we grow.' },
+    { q: 'Does it cost anything?', a: 'Not while we test: every plan is free. Later, plans start at KES 199 a month, and we will tell you well before anything changes.' },
     { q: 'Is my shop data private?', a: 'Yes. Each shop can only ever see its own data.' },
     { q: 'What if I need help?', a: 'Message us on the Contact page. We reply on WhatsApp.' },
   ],

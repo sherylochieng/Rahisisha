@@ -372,3 +372,9 @@ Symptom: a menu link goes nowhere. Cause: an id in SITE_NAV is not drawn on the 
 - **Why This File Exists:**   Every word on /sell, the top menu and the footer lives here, so wording is changed in one place and batch 6 can add real plans without touching the layout.
 - **What It Solves:**   Real life: you change "Free while we grow" to a price list here once, and the page updates everywhere.
 - **How To Use:**   Import the block you need, for example import { FAQ } from "../lib/sellContent" and map FAQ.items.
+
+---
+
+## UPDATE (Week 31 Day 5, plans and billing)
+
+`PLANS` changed: the title is now `Free while we test. Simple plans after.`, the sub says every plan has the full dashboard, there is a new `banner` line (all plans are free while we test), and `includes` lost "Unlimited products you list" because Duka now has a product limit (it has four lines instead of five). The FAQ answer to "Does it cost anything?" now says plans are free while we test and start at KES 199 a month later. The prices themselves live in [plansView.md](plansView.md). Tests: [plansLayout.test.md](../../tests/plansLayout.test.md) (test 6 checks no "Unlimited" and the KES 199 answer).
