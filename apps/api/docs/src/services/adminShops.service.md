@@ -201,3 +201,26 @@ tests/adminShops.source.test.js (6 tests) plus the existing adminShops tests, wh
 WHEN SOMETHING GOES WRONG
 
 Symptom: Poster shows every shop. Cause: the SQL source line is missing. Symptom: 400 Invalid source filter. Cause: the word is not clean (capitals are fine, spaces are not).
+
+## UPDATE (Week 31 Day 5, plans)
+New power: `changeShopPlan(db, { adminId, tenantId, plan, reason, ip })`, the fifth power after suspend, reinstate, verify and unverify. It moves a shop to `starter` (Duka), `growth` (Biashara) or `pro` (Pro). It moves NO money: head office has already seen the payment and only records the result.
+
+Steps: check the shop id and the written reason (same helpers as the other powers), check the plan word with `isPlanKey` from planRules.js (one place knows the real words), lock the shop (`lockShop` now also reads `plan`), refuse with `same_plan` (409) if it is already on that plan, update `tenants.plan`, write a `shop.plan_changed` receipt on the SAME transaction (before `{plan}`, after `{plan, reason}`), return the updated shop.
+
+LINE BY LINE
+```js
+if (typeof plan !== 'string' || !isPlanKey(plan)) throw fail('validation', ...)
+```
+Only the three real words pass. "Platinum", "Growth" with a capital G, an empty string, null and numbers are all refused with 400, before any SQL runs.
+```js
+if (shop.plan === plan) throw fail('same_plan', ...)
+```
+A double click or two admins at once must not write a second, confusing receipt. The lock (FOR UPDATE) makes this check reliable.
+```js
+UPDATE tenants SET plan = $2, updated_at = NOW() WHERE id = $1
+```
+The change itself. The database also has a CHECK that allows only the three words (defence in depth).
+
+No owner message is queued yet: that needs its own wording and is a later step.
+TESTS: tests/adminShops.plan.test.js (10 tests).
+WHEN SOMETHING GOES WRONG: 409 same_plan means the shop is already on that plan. 400 validation means a bad plan word or a short reason.

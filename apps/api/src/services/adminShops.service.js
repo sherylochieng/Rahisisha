@@ -112,12 +112,15 @@
 //                     = the four powers. Each: check input, lock, check state,
 //                       change, write the receipt, hand back the updated shop.
 
+// RELATED (Week 31 Day 5, plans): changeShopPlan (the fifth power, at the end of this file) uses utils/planRules.js and is proven by tests/adminShops.plan.test.js; the box that calls it is web/src/components/admin/ShopPlanBox.js.
 import { withAdminLock } from './platformAdmin.service.js';
 import { recordAdminAudit, ADMIN_AUDIT_ACTIONS } from './adminAudit.service.js';
 import { enqueueNotification, NOTIFICATION_TEMPLATES } from './notifications.service.js';
 import { CURSOR_TS_SQL, decodeCursor, encodeCursor } from '../utils/keysetCursor.js';
 // (Week 31 Day 5) cleanSource and SOURCE_NONE: the one place that knows what a clean "joined from" word looks like.
 import { cleanSource, SOURCE_NONE } from '../utils/signupSource.js';
+// (Week 31 Day 5, plans) isPlanKey: the one place that knows which plan words are real (starter, growth, pro).
+import { isPlanKey } from '../utils/planRules.js';
 
 // A UUID, like 5bc6d791-ad88-41ad-93c2-4663c1d0507f.
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -354,7 +357,7 @@ export async function getShop(db, tenantId) {
 async function lockShop(client, tenantId) {
   const { rows } = await client.query(
     `SELECT id, status, suspended_at, suspended_reason, suspended_by,
-            verified_at, verified_by
+            verified_at, verified_by, plan
        FROM tenants WHERE id = $1 FOR UPDATE`,
     [tenantId]
   );
@@ -511,5 +514,42 @@ export async function unverifyShop(db, { adminId, tenantId, reason, ip } = {}) {
       shop: updated, receipt, template: NOTIFICATION_TEMPLATES.SHOP_UNVERIFIED,
     });
     return updated;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// CHANGE PLAN (Week 31 Day 5, plans): move a shop to Duka, Biashara or Pro.
+// Needs the new plan word and a written reason. It moves NO money: head office
+// has already seen the payment (M-Pesa) and now records the result.
+// ---------------------------------------------------------------------------
+export async function changeShopPlan(db, { adminId, tenantId, plan, reason, ip } = {}) {
+  // Same two checks as the other powers: a real shop id and a written reason.
+  checkId(tenantId);
+  const cleanText = cleanReason(reason);
+  // Only the three real plan words are accepted (starter = Duka, growth = Biashara, pro = Pro).
+  // Real life: the clerk will not write "Platinum" on the form, because no such plan exists.
+  if (typeof plan !== 'string' || !isPlanKey(plan)) {
+    throw fail('validation', 'Choose a plan: starter, growth or pro');
+  }
+  return withAdminLock(db, async (client) => {
+    // Take the file out of the cabinet (locks it), so two admins cannot change it at once.
+    const shop = await lockShop(client, tenantId);
+    // Moving a shop to the plan it is already on would only add a confusing receipt.
+    if (shop.plan === plan) throw fail('same_plan', 'This shop is already on that plan');
+    // The change itself. tenants.plan also has a database rule that allows only the three words.
+    await client.query(
+      `UPDATE tenants SET plan = $2, updated_at = NOW() WHERE id = $1`,
+      [tenantId, plan]
+    );
+    // The receipt, on the SAME transaction: from, to and why.
+    await recordAdminAudit(client, {
+      adminId, tenantId, ip,
+      action: ADMIN_AUDIT_ACTIONS.SHOP_PLAN_CHANGED,
+      before: { plan: shop.plan },
+      after: { plan, reason: cleanText },
+    });
+    // Hand back the updated shop so the screen can show the new plan at once.
+    // (No owner message is queued yet: that needs its own wording, a later step.)
+    return readShop(client, tenantId);
   });
 }
