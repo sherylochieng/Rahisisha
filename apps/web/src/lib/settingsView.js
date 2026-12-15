@@ -83,7 +83,8 @@ export function settingsGroups() {
       rows: [
         { key: 'payment', label: 'Payment details', hint: 'Your till, paybill or number', icon: 'cash', href: '/setup/payment' },
         { key: 'auto', label: 'Automatic M-Pesa', hint: 'Payments confirmed for you. Coming soon', icon: 'receipt', soon: true },
-        { key: 'plan', label: 'Plan and billing', hint: 'Your plan and what it includes. Coming soon', icon: 'tag', soon: true },
+        // (Week 31 Day 5) the plan row is a real page now: your plan, what it includes and how much you use.
+        { key: 'plan', label: 'Plan and billing', hint: 'Your plan, what it includes and how much you use', icon: 'tag', href: '/settings/plan' },
       ],
     },
     {

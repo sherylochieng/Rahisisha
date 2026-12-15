@@ -131,3 +131,9 @@ Symptom: a row opens a 404. Cause: wrong address. Where: the test settingsView.t
 - **Why This File Exists:**   The Settings page is a list of links to pages that already exist, plus two that are coming. This file is that list, written once, so the page only has to draw it.
 - **What It Solves:**   Real life: you tap Settings, Payment details, and land on /setup/payment where you choose till, paybill or number.
 - **How To Use:**   Map settingsGroups() to cards; when batch 5 or 6 lands, change soon: true to an href.
+
+---
+
+## UPDATE (Week 31 Day 5, plans and billing)
+
+The `plan` row (Plan and billing) is no longer "Coming soon": it now has `href: '/settings/plan'` and the hint "Your plan, what it includes and how much you use". It opens [settings.plan.page.md](../app/settings.plan.page.md). Only Automatic M-Pesa is still a soon row.
