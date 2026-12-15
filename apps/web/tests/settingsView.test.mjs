@@ -81,7 +81,8 @@ test('1. every linked row points to a page that exists', () => {
 // REAL LIFE: a Coming soon feature must not open a page that is not built.
 test('2. soon rows have no link and linked rows are not soon', () => {
   const soon = rows.filter((r) => r.soon);
-  assert.deepEqual(soon.map((r) => r.key).sort(), ['auto', 'plan']);
+  // (Week 31 Day 5) the plan row is a real page now, so only Automatic M-Pesa is still coming soon.
+  assert.deepEqual(soon.map((r) => r.key).sort(), ['auto']);
   for (const r of rows) assert.equal(Boolean(r.soon), !r.href, r.label);
 });
 

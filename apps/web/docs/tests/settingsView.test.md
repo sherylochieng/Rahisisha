@@ -151,3 +151,9 @@ Read the test name as a sentence, open the file named in RELATED FILES, fix the 
 - **Why This File Exists:**   Settings rows must point to real pages; soon rows must not link.
 - **What It Solves:**   Real life: Owner taps a Settings row and lands on a 404.
 - **How To Use:**   Run node --test tests/settingsView.test.mjs from apps/web.
+
+---
+
+## UPDATE (Week 31 Day 5, plans and billing)
+
+Test 2 now expects only `['auto']` as soon rows, because the Plan and billing row became a real link to `/settings/plan` (test 1 also checks that page exists).
