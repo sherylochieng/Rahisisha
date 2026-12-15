@@ -144,7 +144,7 @@
 //   limitsEnforced and billingStarted read the two switches. readPlanKey reads the shop's plan word. countProducts counts the products. card trims a plan for the screens. readMyPlan builds the whole My plan answer. checkProductRoom answers 'may this shop add one more?'.
 //
 // =============================================================================
-import { DEFAULT_PLAN, planFor, sixMonthKes, roomLeft, nextPlanKey, limitMessage, PLANS } from '../utils/planRules.js';
+import { DEFAULT_PLAN, planFor, sixMonthKes, yearlyKes, roomLeft, nextPlanKey, limitMessage, PLANS } from '../utils/planRules.js';
 
 // limitsEnforced(env) = true only when the switch PLAN_LIMITS_ENFORCED is exactly the word 'true'.
 // It is OFF by default, so shops can keep adding products while you test. The switch is read on every call (not once at start-up) so a test can flip it.
@@ -181,7 +181,7 @@ async function countProducts(db, tenantId) {
 function card(key) {
   const p = planFor(key);
   return {
-    key: p.key, name: p.name, monthlyKes: p.monthlyKes, sixMonthKes: sixMonthKes(p.key),
+    key: p.key, name: p.name, monthlyKes: p.monthlyKes, sixMonthKes: sixMonthKes(p.key), yearlyKes: yearlyKes(p.key),
     limits: { ...p.limits }, features: { ...p.features },
     extraShopKes: p.extraShopKes, maxShopsWithExtras: p.maxShopsWithExtras,
   };

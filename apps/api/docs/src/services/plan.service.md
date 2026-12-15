@@ -266,3 +266,9 @@ Symptom: every shop can add unlimited products. Cause: PLAN_LIMITS_ENFORCED is n
 - **Why This File Exists:**   The price list (planRules) is pure and knows nothing about a particular shop. Someone has to look at THIS shop: which plan it is on and how many products it has. This file does that and nothing else.   Real life: Amina opens My plan. This file finds her plan (Duka) and counts her products (7), then hands both to the price list to work out '7 of 10'.
 - **What It Solves:**   Real life: a shop with 10 of 10 products taps Add product. With the switch ON the API answers 'You've added 10 of 10 products. Upgrade to Biashara to add up to 100.' With the switch OFF (testing) the product is simply saved.
 - **How To Use:**   1. import { readMyPlan, checkProductRoom } from '../services/plan.service.js';   2. const info = await readMyPlan(req.db, req.tenantId); res.json({ data: info, error: null });   3. Before saving a product: const room = await checkProductRoom(req.db, req.tenantId); if (!room.ok) refuse with room.message.   4. To switch limits on at launch: set the host variable PLAN_LIMITS_ENFORCED=true and redeploy.
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+The plan card in the answer of `readMyPlan` (and so `GET /v1/plan`) now also has `yearlyKes` (for example 1990 for Duka), next to `monthlyKes` and `sixMonthKes`. One import and one field were added; nothing was removed. Test: [plan.routes.test.md](../../tests/plan.routes.test.md) test 2.
