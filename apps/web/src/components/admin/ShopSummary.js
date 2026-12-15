@@ -43,11 +43,14 @@
 //   <ShopSummary shop={shop} />
 // =============================================================================
 
+// RELATED (Week 31 Day 5, plans): planName (lib/shopPlanView.js) gives the friendly plan name.
 import ShopStatusChip from './ShopStatusChip';
 import VerifiedMark from './VerifiedMark';
 // (Week 31 Day 5) the small pill that says where the shop joined from.
 import SourceChip from './SourceChip';
 import { formatNairobiDate, formatNairobiTime } from '../../lib/format';
+// (Week 31 Day 5, plans) planName: show "Biashara" instead of the stored word "growth" (the one price list).
+import { planName } from '../../lib/shopPlanView';
 
 // One term and value pair, so the markup is written once.
 function Fact({ term, children }) {
@@ -80,7 +83,7 @@ export default function ShopSummary({ shop }) {
       <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Fact term="Owner">{shop.owner ? shop.owner.name : '—'}</Fact>
         <Fact term="Owner phone">{shop.owner && shop.owner.phone ? shop.owner.phone : '—'}</Fact>
-        <Fact term="Plan"><span className="capitalize">{shop.plan}</span></Fact>
+        <Fact term="Plan"><span>{planName(shop.plan)}</span></Fact>
         <Fact term="Joined">{formatNairobiDate(shop.createdAt)}</Fact>
         {/* (Week 31 Day 5) where the shop joined from, for example Poster. */}
         <Fact term="Joined from"><SourceChip source={shop.signupSource} /></Fact>

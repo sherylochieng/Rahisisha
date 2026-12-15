@@ -76,3 +76,6 @@ tests/signupSourceWiring.test.mjs test 5.
 WHEN SOMETHING GOES WRONG
 
 Symptom: the fact shows a dash for a poster shop. Cause: GET /v1/admin/shops/:id does not return signupSource.
+
+## UPDATE (Week 31 Day 5, plans)
+The Plan fact now shows the friendly name (`planName(shop.plan)` from shopPlanView.js, for example "Biashara") instead of the stored word ("growth"). The names come from the one price list in plansView.js.
