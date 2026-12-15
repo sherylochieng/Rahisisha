@@ -71,11 +71,12 @@
 //
 // UPDATE (Week 31 Day 5, plans and billing)
 //   The one big free card is replaced by the three plan boxes (PlanBoxes: Duka, Biashara, Pro with a Monthly / 6 months switch), under a banner
-//   that says all plans are free while we test. The "Every plan includes" row keeps the old tick list. The Coming next row is unchanged.
+//   (DRY: that line now uses the shared THEME.notice recipe.) that says all plans are free while we test. The "Every plan includes" row keeps the old tick list. The Coming next row is unchanged.
 // =============================================================================
 import SectionShell from './SectionShell';
 import LiftCard from './LiftCard';
 import PlanBoxes from './PlanBoxes';
+import { THEME } from '../../../lib/theme';
 import { PLANS, COMING_NEXT } from '../../../lib/sellContent';
 
 // PlansSection() -> one big free card, then the three "coming next" cards.
@@ -83,7 +84,7 @@ export default function PlansSection() {
   return (
     <SectionShell id="plans" tone="white" line title={PLANS.title} sub={PLANS.sub}>
       {/* (Week 31 Day 5) The honest line first: every plan is free while we test. */}
-      <p className="mx-auto mb-8 max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900">{PLANS.banner}</p>
+      <p className={`mx-auto mb-8 max-w-xl text-center font-medium ${THEME.notice}`}>{PLANS.banner}</p>
 
       {/* (Week 31 Day 5) The three plan boxes and the Monthly / 6 months switch (a small client component). */}
       <PlanBoxes />

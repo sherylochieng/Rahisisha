@@ -148,3 +148,9 @@ Symptom: section missing. Cause: not rendered in sell/page.js. Symptom: empty ca
 ## UPDATE (Week 31 Day 5, plans and billing)
 
 The one big free card is replaced by three plan boxes ([PlanBoxes.md](PlanBoxes.md): Duka, Biashara, Pro with a Monthly / 6 months switch), under an amber banner that says every plan is free while we test (`PLANS.banner`). The old tick list moved into a smaller card called Every plan includes, and the Coming next row is unchanged. The unused `Link` import was removed, because the button now lives in PlanBoxes. The words come from [sellContent.md](../../../lib/sellContent.md); the prices come from [plansView.md](../../../lib/plansView.md). Tests: [plansLayout.test.md](../../../../tests/plansLayout.test.md).
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+The amber free-while-testing line now uses `THEME.notice` (with only the centring and width added here) instead of a copy of its classes.
