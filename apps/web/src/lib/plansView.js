@@ -122,6 +122,10 @@
 //
 // -----------------------------------------------------------------------------
 //
+// UPDATE (Week 31 Day 5, yearly plan)
+//   Added YEARLY_PAID_MONTHS (10), yearlyTotal() and a third billing choice, 'yearly' (label "Yearly, 2 free"). priceView('growth', 'yearly')
+//   gives KES 4,990 for 12 months, with the line "2 months free: you save KES 998". Nothing existing changed.
+//
 // EXPLAINED PIECE BY PIECE
 //
 //   PLAN_TABLE and PLAN_FEATURES hold the data. kes, priceView, sixMonthTotal build price words. planCards builds the three boxes. usageView and productLimitNotice shape the My plan numbers. nextPlanKeyFor decides if there is an upgrade.
@@ -133,10 +137,15 @@ export const PLAN_ORDER = Object.freeze(['starter', 'growth', 'pro']);
 // Pay 6 months, get 1 month free = you pay for 5 months. The API says the same (SIX_MONTH_PAID_MONTHS); a test checks they match.
 export const SIX_MONTH_PAID_MONTHS = 5;
 
+// Pay a year, get 2 months free = you pay for 10 months. The API says the same (YEARLY_PAID_MONTHS); a test checks they match.
+export const YEARLY_PAID_MONTHS = 10;
+
 // The two ways to pay, as the little switch shows them. key is what the code uses, label is what the owner reads.
 export const BILLING_CHOICES = Object.freeze([
   Object.freeze({ key: 'monthly', label: 'Monthly' }),
   Object.freeze({ key: 'sixMonths', label: '6 months, 1 free' }),
+  // (Week 31 Day 5, yearly plan) the third choice: twelve months for the price of ten.
+  Object.freeze({ key: 'yearly', label: 'Yearly, 2 free' }),
 ]);
 
 // The switch starts on Monthly. Real life: the first price a visitor sees is the small monthly one.
@@ -202,12 +211,22 @@ export function sixMonthTotal(key) {
   return planOf(key).monthlyKes * SIX_MONTH_PAID_MONTHS;
 }
 
+// yearlyTotal('growth') -> 4990. Ten months of the monthly price. Real life: "pay a year, get 2 months free".
+export function yearlyTotal(key) {
+  return planOf(key).monthlyKes * YEARLY_PAID_MONTHS;
+}
+
 // priceView(key, billing) -> { main, unit, note } : the three pieces of the price block.
 //   monthly   -> { main: 'KES 499',   unit: 'a month',      note: '' }
 //   sixMonths -> { main: 'KES 2,495', unit: 'for 6 months', note: '1 month free: you save KES 499' }
+//   yearly    -> { main: 'KES 4,990', unit: 'for 12 months', note: '2 months free: you save KES 998' }
 // An unknown billing word is treated as monthly.
 export function priceView(key, billing) {
   const plan = planOf(key);
+  // (Week 31 Day 5, yearly plan) twelve months for ten: you save two months.
+  if (billing === 'yearly') {
+    return { main: kes(yearlyTotal(plan.key)), unit: 'for 12 months', note: '2 months free: you save ' + kes(plan.monthlyKes * 2) };
+  }
   if (billing === 'sixMonths') {
     return { main: kes(sixMonthTotal(plan.key)), unit: 'for 6 months', note: '1 month free: you save ' + kes(plan.monthlyKes) };
   }

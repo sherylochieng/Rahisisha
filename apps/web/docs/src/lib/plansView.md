@@ -315,3 +315,9 @@ Symptom: the equality test fails. Cause: someone changed a number on one side on
 - **Why This File Exists:**   Plans appear in two places: the public /sell page (no login) and the owner's My plan screen. Both need the same prices, limits and feature lines. This file is the one website-side place that holds them and the small rules around them (price text, six-month total, usage bar maths, the limit sentence).
 - **What It Solves:**   Real life: Amina opens /sell and reads 'Biashara KES 499 a month'. Wanjiru opens My plan and reads the same number. When you later change the price, you change the API list and this table, the test confirms both, and every screen is right at once.
 - **How To Use:**   import { planCards, priceView, usageView } from '../../lib/plansView';   const cards = planCards('monthly');            // three boxes   const bar = usageView(data.usage.products);     // { text: '7 of 10', percent: 70, tone: 'ok' }   To change a price: edit planRules.js (API) and PLAN_TABLE here, then run node --test tests/plansView.test.mjs.
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+New: `YEARLY_PAID_MONTHS = 10`, `yearlyTotal(key)` and a third billing choice `{ key: 'yearly', label: 'Yearly, 2 free' }`. `priceView('growth', 'yearly')` gives `{ main: 'KES 4,990', unit: 'for 12 months', note: '2 months free: you save KES 998' }`. Duka is KES 1,990 and Pro KES 14,990. The rule is still "1 free month for every 6 months". The API has the same numbers (`yearlyKes` in [planRules.md](../../../../api/docs/src/utils/planRules.md)); test 2 and 3 in [plansView.test.md](../../tests/plansView.test.md) prove it. Nothing existing changed. To change the deal later, change `YEARLY_PAID_MONTHS` here and in the API, then run both test files.
