@@ -10,6 +10,7 @@
 //   apps/web/src/lib/plansView.js  .. planOf, usageView, productLimitNotice, kes, PLAN_FEATURES
 //   apps/web/src/components/owner/PlanUsageBar.js  .. the Products and Shops bars
 //   apps/web/src/components/owner/UpgradeCard.js  .. the next plan and the billing switch
+//   apps/web/src/components/shared/PlanFeatureList.js  .. (Week 31 Day 5, DRY) the tick list of what the plan includes
 //   apps/web/src/components/shared/SectionCard.js  .. the cards
 //   apps/web/tests/plansLayout.test.mjs  .. checks the wiring and the honest words
 //
@@ -113,6 +114,9 @@
 //
 // -----------------------------------------------------------------------------
 //
+// UPDATE (Week 31 Day 5, DRY)
+//   The tick list now comes from the shared PlanFeatureList, and the amber limit note uses THEME.notice, instead of hand-written copies.
+//
 // EXPLAINED PIECE BY PIECE
 //
 //   Your plan card (name, tags, price, feature list), the What you are using card (two bars and the limit notice) and the upgrade card or a 'top plan' note.
@@ -120,6 +124,7 @@
 // =============================================================================
 import SectionCard from '../shared/SectionCard';
 import PlanUsageBar from './PlanUsageBar';
+import PlanFeatureList from '../shared/PlanFeatureList';
 import UpgradeCard from './UpgradeCard';
 import { THEME, TONES } from '../../lib/theme';
 import { PLAN_FEATURES, PLAN_ORDER, kes, nextPlanKeyFor, planOf, productLimitNotice, usageView } from '../../lib/plansView';
@@ -154,20 +159,8 @@ export default function MyPlanView({ data }) {
           {kes(plan.monthlyKes)} a month{free ? ' once billing starts. You pay nothing while we test.' : '.'}
         </p>
 
-        {/* What this plan includes. Unbuilt things carry a Coming soon tag, so we never promise what does not work. */}
-        <ul className="mt-3 space-y-1.5 text-sm">
-          {PLAN_FEATURES[plan.key].map((feature) => (
-            <li key={feature.text} className="flex items-start gap-2">
-              <span className="mt-0.5 text-green-600" aria-hidden="true">✓</span>
-              <span className="min-w-0 flex-1 text-brand-navy">
-                {feature.text}
-                {feature.soon && (
-                  <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">Coming soon</span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
+        {/* What this plan includes: the shared list (ticks and the Coming soon tag), so we never promise what does not work. */}
+        <PlanFeatureList features={PLAN_FEATURES[plan.key]} className="mt-3" />
       </SectionCard>
 
       {/* CARD 2: what the shop has used, and the friendly note when a limit is reached. */}
@@ -179,7 +172,7 @@ export default function MyPlanView({ data }) {
 
         {/* The limit note: calm amber, never red alarm. Existing products always stay visible. */}
         {notice ? (
-          <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <div role="status" className={`mt-4 ${THEME.notice}`}>
             <p className="font-semibold">{notice}</p>
             <p className="mt-1">Your existing products stay visible to customers.</p>
             {enforced ? null : <p className="mt-1">Nothing is blocked while we test.</p>}

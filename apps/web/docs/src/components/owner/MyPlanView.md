@@ -230,3 +230,9 @@ Symptom: the screen shows Duka for a shop that is on Biashara. Cause: the API an
 - **Why This File Exists:**   An owner needs one place to see which plan they are on, how much of it they have used, and what the next plan would give. This is that screen, built from the answer of GET /v1/plan.
 - **What It Solves:**   Real life: Mercy opens Settings, Plan and billing, sees Duka with a 'Free while testing' tag, Products 10 of 10 in red, the sentence 'You've added 10 of 10 products. Upgrade to Biashara to add up to 100.', and 'Your existing products stay visible to customers'.
 - **How To Use:**   const data = await serverGet('/plan'); return <MyPlanView data={data} />;
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+Two copies removed: the tick list is now the shared [PlanFeatureList.md](../shared/PlanFeatureList.md) (the Coming soon tag is drawn by TagPill, with the theme's grey), and the amber limit note uses `THEME.notice` instead of its own class string. One small visual difference: the tick lines are spaced the same as in the plan boxes (`space-y-2`). Test 8 in [plansLayout.test.md](../../../tests/plansLayout.test.md) guards both.
