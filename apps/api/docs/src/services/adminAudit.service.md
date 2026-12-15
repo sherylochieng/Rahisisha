@@ -96,3 +96,19 @@ Checks the form, then stamps the receipt.
 - The `INSERT INTO audit_logs` fills tenant, admin, action, resource `'tenants'`, resource id (the shop id again), before, after and address. The values go in as `$1..$6`, filled safely by the driver, so SQL injection is impossible.
 - `JSON.stringify` turns the picture into JSON text for the JSONB columns. `NULL` stays `NULL`.
 - It returns the new receipt's `id` and `created_at`.
+
+## UPDATE (Week 31 Day 5, plans)
+Two additive changes. (1) ADMIN_AUDIT_ACTIONS gained `SHOP_PLAN_CHANGED: 'shop.plan_changed'`, the receipt type written when head office moves a shop to another plan. (2) ALLOWED_SNAPSHOT_KEYS gained `'plan'`, so a plan-change receipt can show the plan word before and after (only a short word like `starter`, never a secret). Without the second change the receipt would be written with an empty before and after, and the web screens could not say "Duka to Biashara".
+
+LINE BY LINE
+```js
+SHOP_PLAN_CHANGED: 'shop.plan_changed',
+```
+One more tick-box on the receipt form. `recordAdminAudit` refuses any action not on this list, so a typo can never create a receipt nobody can find.
+```js
+'plan',
+```
+One more field allowed on the receipt pictures. Real life: the slip now has a box for "plan" next to "reason".
+
+TESTS: tests/adminShops.plan.test.js (test 3 reads the receipt and checks before.plan and after.plan).
+WHEN SOMETHING GOES WRONG: a plan change works but the receipt has no plan words: 'plan' is missing from ALLOWED_SNAPSHOT_KEYS.

@@ -89,6 +89,7 @@
 //   recordAdminAudit()      = check the form, then stamp it into the receipt book
 //                             (audit_logs) on the SAME transaction as the change.
 
+// RELATED (Week 31 Day 5, plans): the receipt type shop.plan_changed and the plan snapshot key are written by changeShopPlan in services/adminShops.service.js and proven by tests/adminShops.plan.test.js.
 // The only kinds of admin receipt that exist today.
 // Real life: the printed tick-boxes at the top of a receipt book.
 export const ADMIN_AUDIT_ACTIONS = Object.freeze({
@@ -96,6 +97,9 @@ export const ADMIN_AUDIT_ACTIONS = Object.freeze({
   SHOP_REINSTATED: 'shop.reinstated',
   SHOP_VERIFIED: 'shop.verified',
   SHOP_UNVERIFIED: 'shop.unverified',
+  // (Week 31 Day 5, plans) head office moved a shop to another plan (Duka, Biashara or Pro).
+  // Real life: a new tick-box on the receipt form, "plan changed".
+  SHOP_PLAN_CHANGED: 'shop.plan_changed',
 });
 
 // Only these fields may be copied into the before/after pictures.
@@ -108,6 +112,9 @@ const ALLOWED_SNAPSHOT_KEYS = Object.freeze([
   'verified_at',
   'verified_by',
   'reason',
+  // (Week 31 Day 5, plans) the plan word (starter, growth or pro) so a plan change receipt shows from and to.
+  // Real life: the receipt shows "Duka to Biashara"; it is just a short word, never a secret.
+  'plan',
 ]);
 
 // A UUID, like 5bc6d791-ad88-41ad-93c2-4663c1d0507f (checked before any SQL runs).
