@@ -190,3 +190,9 @@ Symptom: the badge or tag is missing. Cause: card.popular or feature.soon is fal
 - **Why This File Exists:**   The public page and the owner's upgrade card show the same plan box. One component draws it, and the caller puts its own button inside (children).
 - **What It Solves:**   Real life: Mercy sees Biashara with 'Automatic M-Pesa payments' and a small grey Coming soon tag, so she knows it is planned, not live.
 - **How To Use:**   Pass a card from planCards(billing) and, if you want a button, put it between the tags.
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+The feature list (ticks and the hand-written Coming soon pill) moved out into the shared [PlanFeatureList.md](PlanFeatureList.md), so the plan boxes and My plan draw the very same list. This file now has one import and one line `<PlanFeatureList features={card.features} className="mt-4 flex-1" />` where the list used to be. The look on screen is unchanged. Test 8 in [plansLayout.test.md](../../../tests/plansLayout.test.md) checks nobody copies the pill back in.

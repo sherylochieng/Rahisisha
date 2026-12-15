@@ -9,6 +9,7 @@
 //   apps/web/src/components/site/sell/PlanBoxes.js  .. three boxes with a Start free link on /sell
 //   apps/web/src/components/owner/UpgradeCard.js  .. one box with a disabled Upgrade button on My plan
 //   apps/web/tests/plansLayout.test.mjs  .. checks the Most popular badge and the Coming soon tag are drawn
+//   apps/web/src/components/shared/PlanFeatureList.js  .. (Week 31 Day 5, DRY) draws the tick list and the Coming soon tag
 //
 // -----------------------------------------------------------------------------
 //
@@ -110,11 +111,16 @@
 //
 // -----------------------------------------------------------------------------
 //
+// UPDATE (Week 31 Day 5, DRY)
+//   The feature list (ticks and the hand-written Coming soon pill) moved into the shared PlanFeatureList, so My plan uses the very same list.
+//
 // EXPLAINED PIECE BY PIECE
 //
 //   Outer box (orange ring when popular), badge, name and blurb, price line, 'you save' note, the feature list with a green tick and an optional Coming soon tag, and the button slot at the bottom.
 //
 // =============================================================================
+import PlanFeatureList from './PlanFeatureList';
+
 // PlanBox({ card, children }) -> one plan box. card = one item from planCards(); children = the button (optional).
 export default function PlanBox({ card, children = null }) {
   // The popular box gets an orange ring so the eye lands on it first.
@@ -140,20 +146,8 @@ export default function PlanBox({ card, children = null }) {
       {/* The 'you save' line for 6 months. min-h keeps the boxes level when this line is empty (monthly). */}
       <p className="mt-1 min-h-[1rem] text-xs font-medium text-green-700">{card.price.note}</p>
 
-      {/* The feature lines. flex-1 pushes the button to the bottom. A soon line gets a small grey Coming soon tag. */}
-      <ul className="mt-4 flex-1 space-y-2 text-sm">
-        {card.features.map((feature) => (
-          <li key={feature.text} className="flex items-start gap-2">
-            <span className="mt-0.5 text-green-600" aria-hidden="true">✓</span>
-            <span className="min-w-0 flex-1 text-brand-navy">
-              {feature.text}
-              {feature.soon && (
-                <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">Coming soon</span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {/* The feature lines (shared list: ticks and the Coming soon tag). flex-1 pushes the button to the bottom. */}
+      <PlanFeatureList features={card.features} className="mt-4 flex-1" />
 
       {/* The button slot. Nothing is drawn when the caller passes no button. */}
       {children ? <div className="mt-5">{children}</div> : null}
