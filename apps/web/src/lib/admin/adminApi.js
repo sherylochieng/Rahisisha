@@ -66,15 +66,17 @@
 //   adminApi       = the short list of things an admin can ask for.
 
 // The shared careful caller: cookie attached, friendly errors, one copy for everyone.
+// RELATED (Week 31 Day 5, plans): changeShopPlan is used by components/admin/ShopPlanBox.js.
 import { request } from '../apiClient';
 
 // The admin's shopping list of requests.
 // The four actions share one shape: POST /admin/shops/:id/<action> with a written reason.
 // Written once here, so a fifth action later is one more line below.
-function shopAction(id, action, reason) {
+// (Week 31 Day 5, plans) `extra` adds more blanks to the same form (change-plan sends the plan word). The four older powers send none, so nothing changes for them.
+function shopAction(id, action, reason, extra = {}) {
   return request(`/admin/shops/${encodeURIComponent(id)}/${action}`, {
     method: 'POST',
-    body: JSON.stringify({ reason }),
+    body: JSON.stringify({ reason, ...extra }),
   });
 }
 
@@ -151,4 +153,6 @@ export const adminApi = {
   reinstateShop(id, reason) { return shopAction(id, 'reinstate', reason); },
   verifyShop(id, reason) { return shopAction(id, 'verify', reason); },
   unverifyShop(id, reason) { return shopAction(id, 'unverify', reason); },
+  // (Week 31 Day 5, plans) the fifth power: move a shop to another plan ('starter', 'growth' or 'pro'). Needs a written reason.
+  changeShopPlan(id, plan, reason) { return shopAction(id, 'plan', reason, { plan }); },
 };

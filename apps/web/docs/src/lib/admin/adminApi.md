@@ -154,3 +154,6 @@ tests/signupSourceWiring.test.mjs test 3.
 WHEN SOMETHING GOES WRONG
 
 Symptom: the filter button changes nothing. Cause: source is not passed on.
+
+## UPDATE (Week 31 Day 5, plans)
+`shopAction(id, action, reason, extra = {})` now sends `{ reason, ...extra }`, so the same helper builds every power and change-plan only adds one more blank (the plan word). New method `changeShopPlan(id, plan, reason)` posts to `/admin/shops/:id/plan`. The four older methods send no extra, so their calls are unchanged.
