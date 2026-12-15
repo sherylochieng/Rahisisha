@@ -184,3 +184,9 @@ Symptom: card is missing. Cause: nextKey is null (Pro) or not a plan word. Fix: 
 - **Why This File Exists:**   When a shop is on Duka or Biashara, the My plan screen shows what the next plan would give and what it costs, with the same billing switch as the public page.
 - **What It Solves:**   Real life: Mercy on Duka sees Biashara KES 499 a month, flips to 6 months and sees KES 2,495, and reads 'Upgrading opens soon. Plans are free while we test'.
 - **How To Use:**   <UpgradeCard nextKey={data.next.key} />
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+The greyed button now takes its look from `THEME.ctaButtonOff`, the grey twin of `THEME.ctaButton`, so both buttons always have the same shape.

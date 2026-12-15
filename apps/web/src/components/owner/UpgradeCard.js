@@ -112,6 +112,9 @@
 //
 // -----------------------------------------------------------------------------
 //
+// UPDATE (Week 31 Day 5, DRY)
+//   The greyed button now uses the shared THEME.ctaButtonOff recipe.
+//
 // EXPLAINED PIECE BY PIECE
 //
 //   Billing state, the switch, the next plan's box with a disabled button and a note.
@@ -124,6 +127,7 @@ import SectionCard from '../shared/SectionCard';
 import PlanBox from '../shared/PlanBox';
 import BillingSwitch from '../shared/BillingSwitch';
 import { DEFAULT_BILLING, planCards } from '../../lib/plansView';
+import { THEME } from '../../lib/theme';
 
 // UpgradeCard({ nextKey }) -> the next plan, with the billing switch. Draws nothing when nextKey is not a plan.
 export default function UpgradeCard({ nextKey }) {
@@ -144,7 +148,7 @@ export default function UpgradeCard({ nextKey }) {
       {/* The same box as the public page, but without the Most popular badge (it is not a sales page here). */}
       <PlanBox card={{ ...card, popular: false }}>
         {/* A disabled button, because nothing can be bought yet. Honest words, not a button that does nothing silently. */}
-        <button type="button" disabled className="w-full cursor-not-allowed rounded-lg bg-gray-200 py-3 text-sm font-semibold text-gray-500">
+        <button type="button" disabled className={THEME.ctaButtonOff}>
           Upgrading opens soon
         </button>
         <p className="mt-2 text-center text-xs text-gray-500">Plans are free while we test. We will tell you well before anything changes.</p>
