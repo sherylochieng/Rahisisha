@@ -238,6 +238,12 @@ curl -b cookies.txt -X POST http://localhost:3000/v1/products \
 
 Success `201 {"data":{...the new product row...},"error":null}`. Errors: `400 validation` with `details` such as `{"priceCents":"Expected number, received string"}`; `409 {"error":{"message":"Duplicate SKU for this tenant"}}`.
 
+Plan limit (added with Plans and billing): when the shop's plan limit is switched on (`PLAN_LIMITS_ENFORCED=true`) and the shop already has its plan's number of products, the answer is `403 {"data":null,"error":{"code":"plan_limit_reached","message":"You've added 10 of 10 products. Upgrade to Biashara to add up to 100.","limit":10,"used":10}}` and nothing is saved. While the switch is off (the testing setting, the default) this never happens.
+
+### GET /v1/plan
+
+Login required (cookie). Returns the shop's plan card for the My plan screen: `{"data":{"plan":{key,name,monthlyKes,sixMonthKes,limits,features},"usage":{"products":{limit,used,left,reached},"shops":{limit,used,left,reached}},"next":{...the next plan up, or null on Pro},"limitsEnforced":false,"freeWhileTesting":true},"error":null}`. Plan keys are `starter` (Duka), `growth` (Biashara) and `pro` (Pro). `limit: null` means unlimited. Only counts products that are not deleted. Read-only: it never changes anything. Errors: `401` without a cookie. Tests: [plan.routes.test.md](../apps/api/docs/tests/plan.routes.test.md).
+
 ### GET /v1/products/:id
 
 ```bash
