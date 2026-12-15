@@ -190,3 +190,9 @@ Symptom: prices do not change on tap. Cause: the switch is not passed setBilling
 - **Why This File Exists:**   A visitor on /sell should see the three plans side by side and be able to flip between monthly and 6-months prices. The flip needs a bit of state, so this part is a client component, while the rest of the section stays server-side.
 - **What It Solves:**   Real life: Mercy compares Duka, Biashara and Pro on her phone, flips to '6 months, 1 free', sees the totals change, and taps Start free.
 - **How To Use:**   Render <PlanBoxes /> inside a section. Nothing to pass.
+
+---
+
+## UPDATE (Week 31 Day 5, DRY: one shared look)
+
+The Start free link now takes its look from `THEME.ctaButton` (full-width orange) instead of its own class string. Same look; one place to change it.

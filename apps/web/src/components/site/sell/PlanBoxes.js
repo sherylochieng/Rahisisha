@@ -112,6 +112,9 @@
 //
 // -----------------------------------------------------------------------------
 //
+// UPDATE (Week 31 Day 5, DRY)
+//   The Start free link now uses the shared THEME.ctaButton recipe instead of its own class string.
+//
 // EXPLAINED PIECE BY PIECE
 //
 //   State for the billing choice; the switch; a grid of three PlanBox, each with a Start free link.
@@ -125,6 +128,7 @@ import PlanBox from '../../shared/PlanBox';
 import BillingSwitch from '../../shared/BillingSwitch';
 import { PLANS } from '../../../lib/sellContent';
 import { DEFAULT_BILLING, planCards } from '../../../lib/plansView';
+import { THEME } from '../../../lib/theme';
 
 // PlanBoxes() -> the switch and the three boxes. Real life: the part of /sell that answers "what does it cost?".
 export default function PlanBoxes() {
@@ -146,10 +150,7 @@ export default function PlanBoxes() {
         {cards.map((card) => (
           <PlanBox key={card.key} card={card}>
             {/* The call to action. Everything is free while we test, so the honest button is Start free. */}
-            <Link
-              href={PLANS.cta.href}
-              className="block rounded-lg bg-brand-orange py-3 text-center text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-orange-dark"
-            >
+            <Link href={PLANS.cta.href} className={THEME.ctaButton}>
               {PLANS.cta.label}
             </Link>
           </PlanBox>
