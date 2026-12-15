@@ -120,8 +120,8 @@
 //
 // =============================================================================
 import {
-  PLAN_KEYS, DEFAULT_PLAN, PLANS, SIX_MONTH_PAID_MONTHS,
-  isPlanKey, planFor, sixMonthKes, limitFor, roomLeft, hasFeature, nextPlanKey, limitMessage,
+  PLAN_KEYS, DEFAULT_PLAN, PLANS, SIX_MONTH_PAID_MONTHS, YEARLY_PAID_MONTHS,
+  isPlanKey, planFor, sixMonthKes, yearlyKes, limitFor, roomLeft, hasFeature, nextPlanKey, limitMessage,
 } from '../src/utils/planRules.js';
 
 // REAL LIFE: the three plan words must match the database CHECK, or a plan change would be refused by Postgres at the worst moment.
@@ -231,5 +231,24 @@ describe('features, next plan and the friendly message', () => {
     expect(limitMessage('starter', 'products', 10)).toBe("You've added 10 of 10 products. Upgrade to Biashara to add up to 100.");
     expect(limitMessage('growth', 'products', 100)).toBe("You've added 100 of 100 products. Upgrade to Pro to add as many as you like.");
     expect(limitMessage('growth', 'shops', 2)).toBe("You've added 2 of 2 shops. Upgrade to Pro to add up to 5.");
+  });
+});
+
+// (Week 31 Day 5, yearly plan)
+describe('the yearly price', () => {
+  // REAL LIFE: pay a year, get two months free. If this is wrong the My plan screen and the website quote the wrong total.
+  test('15. a year costs ten months', () => {
+    expect(YEARLY_PAID_MONTHS).toBe(10);
+    expect([yearlyKes('starter'), yearlyKes('growth'), yearlyKes('pro')]).toEqual([1990, 4990, 14990]);
+    // an unknown plan word is priced as Duka, like every other lookup
+    expect(yearlyKes('nonsense')).toBe(1990);
+  });
+
+  // REAL LIFE: the rule is "1 free month for every 6". A year must be exactly two six-month payments, so the two discounts never disagree.
+  test('16. a year is exactly two six-month payments, and cheaper than twelve months', () => {
+    for (const key of PLAN_KEYS) {
+      expect(yearlyKes(key)).toBe(sixMonthKes(key) * 2);
+      expect(yearlyKes(key)).toBeLessThan(PLANS[key].monthlyKes * 12);
+    }
   });
 });

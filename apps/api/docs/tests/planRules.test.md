@@ -280,3 +280,9 @@ How to use this when a test fails: read the test name as a sentence, find its RE
 - **Why This File Exists:**   planRules.js decides prices, limits and the sentence shown at a limit. These tests prove each rule alone, with no database and no network, so they run in milliseconds.
 - **What It Solves:**   Real life: proof that Duka is 10 products and KES 199, that exactly 10 of 10 counts as full, and that the limit sentence is the one you approved.
 - **How To Use:**   From apps/api: npx jest tests/planRules.test.js. When a price changes on purpose, change the table in planRules.js and the matching number in test 1 or 2 or 4.
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+Two tests were added at the end: **15** (a year costs ten months: 1,990 / 4,990 / 14,990, unknown plan priced as Duka) and **16** (a year is exactly two six-month payments and cheaper than twelve months). If 15 fails, the yearly total on My plan and the website is wrong. If 16 fails, the 6-month and yearly discounts no longer follow the same rule. The file now has 16 tests.
