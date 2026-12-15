@@ -295,3 +295,6 @@ One more route was mounted: `app.use('/v1/setup', requireAuth, withTenant, block
 
 ## Week 31 Day 3 addition (how customers buy)
 Two new mounts: `/v1/buying` (login, shop lock, suspended-shop block; the owner's How customers buy settings) and `/v1/payments` (login and shop lock, read-only; paid orders with method and who confirmed). The public "which buttons" answer is NOT here: it is GET /v1/storefront/:slug/buying in checkout.routes.js.
+
+## UPDATE (Week 31 Day 5, plans and billing)
+One more mount: `app.use('/v1/plan', requireAuth, withTenant, planRouter)` (see [plan.routes.md](routes/plan.routes.md)), with its import beside the public rate limit import. It is read-only (My plan data). Nothing else changed.

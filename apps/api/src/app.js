@@ -66,6 +66,8 @@ import uploadsRouter from './routes/uploads.routes.js';
 // (Week 30 Day 3, marketplace data API) the public marketplace: read-only, no login, rate limited
 import marketplaceRouter from './routes/marketplace.routes.js';
 import { createPublicRateLimit } from './middleware/publicRateLimit.js';
+// (Week 31 Day 5, plans) the owner's My plan screen: the plan, what it allows and how much is used (read-only)
+import planRouter from './routes/plan.routes.js';
 
 
 // Load .env variables (DATABASE_URL, JWT_SECRET, etc.) into process.env
@@ -158,6 +160,7 @@ app.use('/v1/orders', requireAuth, withTenant, blockWritesWhenSuspended, ordersR
 app.use('/v1/dashboard', requireAuth, withTenant, dashboardRouter);
 app.use('/v1/sales', requireAuth, withTenant, salesRouter); // (Day 5) the owner's Sales page
 app.use('/v1/today', requireAuth, withTenant, todayRouter); // (Week 31 Day 1) the owner's Needs you today page
+app.use('/v1/plan', requireAuth, withTenant, planRouter); // (Week 31 Day 5, plans) the owner's My plan screen (read-only)
 // (Day 5, Batch C1) the owner's Stock page: list, Add stock, history. Writes are blocked while a shop is suspended.
 app.use('/v1/stock', requireAuth, withTenant, blockWritesWhenSuspended, stockRouter);
 app.use('/v1/costs', requireAuth, withTenant, blockWritesWhenSuspended, costsRouter); // (Week 31 Day 2) the owner's Add costs quick list
