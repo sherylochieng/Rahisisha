@@ -92,10 +92,10 @@ Each block below is the real code. The plain-words explanation is the comment th
 
 ```js
 export const CONTACT = {
-  whatsapp: '',   // digits only with country code, for example '254712345678'
-  email: '',      // for example 'hello@rahisishabiashara.com'
+  whatsapp: '254729940486',   // digits only with country code, for example '254712345678'  (Week 31 Day 5: your real WhatsApp)
+  email: 'rahisishabiashara@gmail.com',      // for example 'hello@rahisishabiashara.com'  (Week 31 Day 5: your real email)
   phone: '',      // for example '+254 712 345 678'
-  hours: '',      // for example 'Monday to Saturday, 8am to 6pm'
+  hours: 'Sunday to Friday, 8am to 6pm',      // for example 'Monday to Saturday, 8am to 6pm'  (Week 31 Day 5: your real hours)
   location: '',   // for example 'Nairobi, Kenya'
 };
 ```
@@ -156,3 +156,16 @@ Symptom: Chat on WhatsApp is missing. Cause: whatsapp is empty or too short. Fix
 - **Why This File Exists:**   The one place your contact details live, plus the small rules that turn them into links.
 - **What It Solves:**   Real life: a visitor fills the form, taps Send, and your WhatsApp opens with their message ready to send.
 - **How To Use:**   Fill CONTACT once, then call availableWays(CONTACT) to decide what to draw.
+
+---
+
+## UPDATE (Week 31 Day 5): your real details are filled in
+
+RELATED FILES
+
+- [apps/web/src/lib/siteContact.js](../../../src/lib/siteContact.js): the three values changed
+- [apps/web/tests/siteContact.test.mjs](../../../tests/siteContact.test.mjs): test 7 proves they show
+
+WHAT CHANGED: whatsapp, email and hours now hold your real details. phone and location are still empty on purpose, so the Contact page and footer simply do not show them. To add them later, type the value between the quotes in CONTACT and nothing else needs to change.
+
+WHEN SOMETHING GOES WRONG: if Chat on WhatsApp opens the wrong person, check the whatsapp digits in CONTACT (country code first, no plus sign). If the page shows no hours, check that the text is between the quotes.

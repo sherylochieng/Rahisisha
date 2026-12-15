@@ -67,10 +67,10 @@
 // How people reach you. Fill these in ONCE; the Contact page, the footer and the "Chat on WhatsApp" button all read this file.
 // Leave a value as '' and that way of contacting you is simply not shown (nothing broken is ever displayed).
 export const CONTACT = {
-  whatsapp: '',   // digits only with country code, for example '254712345678'
-  email: '',      // for example 'hello@rahisishabiashara.com'
+  whatsapp: '254729940486',   // digits only with country code, for example '254712345678'  (Week 31 Day 5: your real WhatsApp)
+  email: 'rahisishabiashara@gmail.com',      // for example 'hello@rahisishabiashara.com'  (Week 31 Day 5: your real email)
   phone: '',      // for example '+254 712 345 678'
-  hours: '',      // for example 'Monday to Saturday, 8am to 6pm'
+  hours: 'Sunday to Friday, 8am to 6pm',      // for example 'Monday to Saturday, 8am to 6pm'  (Week 31 Day 5: your real hours)
   location: '',   // for example 'Nairobi, Kenya'
 };
 
