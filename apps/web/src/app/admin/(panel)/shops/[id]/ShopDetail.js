@@ -50,6 +50,7 @@
 //   BackLink           = the way back to the list, shown in every state.
 //   the states         = loading text, not found box, error with Try again, or the page.
 
+// RELATED (Week 31 Day 5, plans): renders components/admin/ShopPlanBox.js under the Actions box.
 import Link from 'next/link';
 import { adminApi } from '../../../../../lib/admin/adminApi';
 import { useAdminLoad } from '../../../../../hooks/admin/useAdminLoad';
@@ -57,6 +58,8 @@ import AdminButton from '../../../../../components/admin/AdminButton';
 import ShopSummary from '../../../../../components/admin/ShopSummary';
 import ReceiptsList from '../../../../../components/admin/ReceiptsList';
 import ShopActions from '../../../../../components/admin/ShopActions';
+// (Week 31 Day 5, plans) the box where head office moves a shop to Duka, Biashara or Pro.
+import ShopPlanBox from '../../../../../components/admin/ShopPlanBox';
 import FormError from '../../../../../components/shared/FormError';
 import EmptyState from '../../../../../components/shared/EmptyState';
 
@@ -87,6 +90,8 @@ export default function ShopDetail({ id }) {
           <ShopSummary shop={shop} />
           {/* reload refreshes the shop and its receipts after an action, without blanking the page. */}
           <ShopActions shop={shop} onDone={reload} />
+          {/* (Week 31 Day 5, plans) change the plan; reload refreshes the Plan line and the receipts the same way. */}
+          <ShopPlanBox shop={shop} onDone={reload} />
           <section aria-labelledby="receipts-heading" className="space-y-3">
             <h2 id="receipts-heading" className="text-lg font-bold text-brand-navy">Receipts</h2>
             <ReceiptsList receipts={shop.receipts} />

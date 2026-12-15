@@ -33,3 +33,6 @@ Read only for now. Nothing here changes data yet.
 - `reload` refreshes the shop and its receipts **without** blanking the page, so after an action the new status and the new receipt appear in place.
 - If that refresh fails, the error shows above the summary and the old details stay on screen.
 - The page is no longer read only. Nothing existing was removed apart from the old "read only" notes in the header comment.
+
+## UPDATE (Week 31 Day 5, plans)
+The page now renders `<ShopPlanBox shop={shop} onDone={reload} />` right under the Actions box. Same `reload` as the Actions box, so the Plan line, the Plan box and the receipts refresh together after a plan change. See [ShopPlanBox.md](../../../../../components/admin/ShopPlanBox.md).
