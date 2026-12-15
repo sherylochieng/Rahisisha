@@ -140,6 +140,10 @@ test('1. the website table equals the API price list, plan by plan', () => {
 // REAL LIFE: "pay 6 months, get 1 month free" must be the same sum on the page and in the API.
 test('2. the six-month price equals the API and is five months', () => {
   assert.equal(W.SIX_MONTH_PAID_MONTHS, A.SIX_MONTH_PAID_MONTHS);
+  // (Week 31 Day 5, yearly plan) the yearly price must equal the API too, and be ten months.
+  assert.equal(W.YEARLY_PAID_MONTHS, A.YEARLY_PAID_MONTHS);
+  for (const key of A.PLAN_KEYS) assert.equal(W.yearlyTotal(key), A.yearlyKes(key), key + ' yearly');
+  assert.deepEqual(A.PLAN_KEYS.map((k) => W.yearlyTotal(k)), [1990, 4990, 14990]);
   for (const key of A.PLAN_KEYS) assert.equal(W.sixMonthTotal(key), A.sixMonthKes(key), key);
   assert.deepEqual(A.PLAN_KEYS.map((k) => W.sixMonthTotal(k)), [995, 2495, 7495]);
 });
@@ -151,6 +155,9 @@ test('3. money and price words', () => {
   assert.equal(W.kes('x'), 'KES 0');
   assert.deepEqual(W.priceView('growth', 'monthly'), { main: 'KES 499', unit: 'a month', note: '' });
   assert.deepEqual(W.priceView('growth', 'sixMonths'), { main: 'KES 2,495', unit: 'for 6 months', note: '1 month free: you save KES 499' });
+  // (Week 31 Day 5, yearly plan) twelve months for ten, and the saving is two months
+  assert.deepEqual(W.priceView('growth', 'yearly'), { main: 'KES 4,990', unit: 'for 12 months', note: '2 months free: you save KES 998' });
+  assert.deepEqual(W.priceView('starter', 'yearly'), { main: 'KES 1,990', unit: 'for 12 months', note: '2 months free: you save KES 398' });
   // an unknown billing word is treated as monthly
   assert.deepEqual(W.priceView('pro', 'weekly'), { main: 'KES 1,499', unit: 'a month', note: '' });
 });
@@ -219,6 +226,7 @@ test('10. unknown plan words fall back to Duka; billing words are checked', () =
   assert.equal(W.planOf(undefined).name, 'Duka');
   assert.equal(W.isBilling('monthly'), true);
   assert.equal(W.isBilling('sixMonths'), true);
+  assert.equal(W.isBilling('yearly'), true);
   assert.equal(W.isBilling('weekly'), false);
   assert.equal(W.DEFAULT_BILLING, 'monthly');
 });

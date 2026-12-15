@@ -303,3 +303,9 @@ How to use this when a test fails: read the test name as a sentence, find its RE
 - **Why This File Exists:**   plansView.js holds a copy of the plan table. This test is the guard that the copy equals the real one in the API, and that the small rules (prices, usage bars, the limit sentence) give the right words.
 - **What It Solves:**   Real life: you change Biashara to KES 549 in the API and forget the website. Test 1 fails and names the field.
 - **How To Use:**   cd apps/web; node --test tests/plansView.test.mjs
+
+---
+
+## UPDATE (Week 31 Day 5, yearly plan)
+
+Test 2 now also proves the yearly total equals the API (`yearlyKes`, 1,990 / 4,990 / 14,990) and is ten months. Test 3 checks the yearly price words (`KES 4,990 for 12 months`, `2 months free: you save KES 998`). Test 10 checks `isBilling('yearly')`. No new test numbers; the file still has 12 tests. If test 2 fails, the website and the API disagree on the yearly price: fix both sides, then rerun.
