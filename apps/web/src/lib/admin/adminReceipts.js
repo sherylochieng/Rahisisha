@@ -43,17 +43,29 @@
 //   import { receiptTitle, receiptReason } from '../../lib/admin/adminReceipts';
 // =============================================================================
 
+// (Week 31 Day 5, plans) planChangeText words a plan-change receipt ("Duka to Biashara"); one rule, in one place.
+// RELATED (Week 31 Day 5, plans): receiptDetail uses planChangeText from lib/shopPlanView.js; tests/shopPlanView.test.mjs.
+import { planChangeText } from '../shopPlanView.js';
+
 // The printed list of receipt names. Keys match the API's ADMIN_AUDIT_ACTIONS.
 const TITLES = {
   'shop.suspended': 'Shop suspended',
   'shop.reinstated': 'Shop reinstated',
   'shop.verified': 'Shop verified',
   'shop.unverified': 'Verification removed',
+  // (Week 31 Day 5, plans) written by changeShopPlan in the API.
+  'shop.plan_changed': 'Plan changed',
 };
 
 // A readable title for a receipt. Unknown actions show their raw code.
 export function receiptTitle(action) {
   return TITLES[action] || String(action || 'Unknown action');
+}
+
+// (Week 31 Day 5, plans) The extra line a receipt may carry, for example "Duka to Biashara" for a plan change. '' for every other receipt.
+// The wording rule lives in shopPlanView.js so the plan screens and the receipts can never say different things.
+export function receiptDetail(receipt) {
+  return planChangeText(receipt);
 }
 
 // The written reason, or '' when there is none.
