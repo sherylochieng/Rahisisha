@@ -7,6 +7,8 @@
 //   apps/web/src/lib/sellContent.js  .. PLANS and COMING_NEXT
 //   apps/web/src/components/site/sell/SectionShell.js  .. the wrapper
 //   apps/web/src/components/site/sell/LiftCard.js  .. the hover card
+//   apps/web/src/components/site/sell/PlanBoxes.js  .. (Week 31 Day 5) the three plan boxes with the billing switch
+//   apps/web/src/lib/plansView.js  .. (Week 31 Day 5) the plan table the boxes read
 //   apps/web/src/app/sell/page.js  .. places this section
 //   apps/web/tests/sellContent.test.mjs  .. checks the words and wiring
 //
@@ -66,23 +68,34 @@
 //
 // UPDATE (Week 31 Day 5, 11-scene story, strip, waves and call to actions)
 //   SectionShell now gets line.
+//
+// UPDATE (Week 31 Day 5, plans and billing)
+//   The one big free card is replaced by the three plan boxes (PlanBoxes: Duka, Biashara, Pro with a Monthly / 6 months switch), under a banner
+//   that says all plans are free while we test. The "Every plan includes" row keeps the old tick list. The Coming next row is unchanged.
 // =============================================================================
-import Link from 'next/link';
 import SectionShell from './SectionShell';
 import LiftCard from './LiftCard';
+import PlanBoxes from './PlanBoxes';
 import { PLANS, COMING_NEXT } from '../../../lib/sellContent';
 
 // PlansSection() -> one big free card, then the three "coming next" cards.
 export default function PlansSection() {
   return (
     <SectionShell id="plans" tone="white" line title={PLANS.title} sub={PLANS.sub}>
-      <LiftCard className="mx-auto max-w-xl ring-2 ring-brand-orange">
-        <ul className="space-y-2 text-sm">
+      {/* (Week 31 Day 5) The honest line first: every plan is free while we test. */}
+      <p className="mx-auto mb-8 max-w-xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-medium text-amber-900">{PLANS.banner}</p>
+
+      {/* (Week 31 Day 5) The three plan boxes and the Monthly / 6 months switch (a small client component). */}
+      <PlanBoxes />
+
+      {/* What every plan has. This is the old tick list, now under the boxes. */}
+      <LiftCard className="mx-auto mt-10 max-w-xl">
+        <h3 className="font-display text-base font-bold text-brand-navy">Every plan includes</h3>
+        <ul className="mt-3 space-y-2 text-sm">
           {PLANS.includes.map((line) => (
             <li key={line} className="flex items-start gap-2"><span className="mt-0.5 text-green-600">✓</span><span>{line}</span></li>
           ))}
         </ul>
-        <Link href={PLANS.cta.href} className="mt-5 block rounded-lg bg-brand-orange py-3 text-center text-sm font-semibold text-white transition-all hover:bg-brand-orange-dark hover:-translate-y-0.5">{PLANS.cta.label}</Link>
       </LiftCard>
 
       <div className="mt-12 text-center">
