@@ -75,6 +75,7 @@
 //   makeActionHandler() = builds the four POST handlers from one pattern, so
 //                         suspend, reinstate, verify and unverify cannot drift apart.
 
+// RELATED (Week 31 Day 5, plans): changeShopPlanHandler serves POST /v1/admin/shops/:id/plan; tests/adminShops.plan.test.js.
 import { pool } from '../db/pool.js';
 import {
   listShops,
@@ -83,6 +84,7 @@ import {
   reinstateShop,
   verifyShop,
   unverifyShop,
+  changeShopPlan, // (Week 31 Day 5, plans)
 } from '../services/adminShops.service.js';
 
 // Which HTTP number each KNOWN service refusal gets.
@@ -96,6 +98,7 @@ const ERROR_STATUS = Object.freeze({
   not_suspended: 409,
   already_verified: 409,
   not_verified: 409,
+  same_plan: 409, // (Week 31 Day 5, plans) the shop is already on the plan that was asked for
 });
 
 // If the error is one we know, send the clean reply and return true.
@@ -150,6 +153,8 @@ function makeActionHandler(action) {
         tenantId: req.params.id,
         // WHY: from the body. If there is no body, the service refuses (validation).
         reason: req.body ? req.body.reason : undefined,
+        // (Week 31 Day 5, plans) WHICH PLAN: used only by change-plan; the other four powers ignore it.
+        plan: req.body ? req.body.plan : undefined,
         // FROM WHERE: the caller's network address, for the receipt.
         ip: req.ip,
       });
@@ -166,3 +171,5 @@ export const suspendShopHandler = makeActionHandler(suspendShop);
 export const reinstateShopHandler = makeActionHandler(reinstateShop);
 export const verifyShopHandler = makeActionHandler(verifyShop);
 export const unverifyShopHandler = makeActionHandler(unverifyShop);
+// (Week 31 Day 5, plans) the fifth power: change a shop's plan. Same form, one more blank: the plan word.
+export const changeShopPlanHandler = makeActionHandler(changeShopPlan);

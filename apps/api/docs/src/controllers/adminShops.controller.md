@@ -135,3 +135,7 @@ tests/adminShops.source.test.js tests 1 to 6.
 WHEN SOMETHING GOES WRONG
 
 Symptom: the filter does nothing. Cause: the controller does not pass source. Fix: check the two lines.
+
+## UPDATE (Week 31 Day 5, plans)
+`makeActionHandler` now also passes `plan: req.body.plan` to the service. The four older powers ignore it, so nothing changes for them (one pattern still builds all five handlers: DRY). New export `changeShopPlanHandler = makeActionHandler(changeShopPlan)`. ERROR_STATUS gained `same_plan: 409`.
+WHO is still always taken from the signed admin cookie and WHICH SHOP from the address, never from the body (test 8 of tests/adminShops.plan.test.js proves it).
