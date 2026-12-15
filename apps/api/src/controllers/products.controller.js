@@ -93,6 +93,8 @@
 //     sql/migrations/037_product_marketplace_flag.sql (products.list_in_marketplace),
 //     tests/products.listing.test.js, tests/productFilters.test.js,
 //     tests/isolation/products.listing.cross-tenant.test.js.
+//   RELATED FILES (Week 31 Day 5, plans): services/plan.service.js (checkProductRoom, the product limit),
+//     utils/planRules.js (the plan price list), tests/plan.routes.test.js (proves the limit with two shops).
 //   WHAT CHANGED:
 //     1. listInMarketplace (true/false) can be sent on create and PATCH, and every product
 //        in the list and in "get one" carries list_in_marketplace. Off by default.
@@ -141,6 +143,8 @@ import {
   SORT_SQL, // (Day 5) the cursor + ORDER BY pair for newest / oldest
 } from '../services/productFilters.js';
 import { readProductCounts } from '../services/productCounts.service.js';
+// (Week 31 Day 5, plans) asks whether the shop's plan still has room for one more product (the check is OFF unless PLAN_LIMITS_ENFORCED is 'true')
+import { checkProductRoom } from '../services/plan.service.js';
 import { LOW_STOCK_AT } from '../utils/stockLabel.js';
 
 // ─── VALIDATION SCHEMAS ───────────────────────────────────────
@@ -431,6 +435,17 @@ export async function createProduct(req, res) {
   if (refusedImageUrl(req, res, imageUrl)) return;
   // Refuse a category that does not exist or is switched off
   if (await refusedCategory(req, res, categoryId)) return;
+
+  // (Week 31 Day 5, plans) THE PLAN LIMIT. Only when PLAN_LIMITS_ENFORCED is 'true' (it is OFF during testing, so nothing changes today).
+  // A shop that has reached its plan's product limit is told so in plain words and nothing is saved (403, code plan_limit_reached).
+  // Real life: the doorman says "the shop is full, here is how to get a bigger one" instead of letting a tenth person squeeze in.
+  const room = await checkProductRoom(req.db, req.tenantId);
+  if (!room.ok) {
+    return res.status(403).json({
+      data: null,
+      error: { code: 'plan_limit_reached', message: room.message, limit: room.limit, used: room.used },
+    });
+  }
 
   try {
     // RETURNING * tells Postgres to give us back the full created row

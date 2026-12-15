@@ -170,3 +170,9 @@ Turns zod's list of problems into the standard sad note:
 ## UPDATE (Week 30 Day 5): list order
 
 `listProducts` now builds its cursor condition and `ORDER BY` from `SORT_SQL[f.sort]` ([productFilters.js](../../../src/services/productFilters.js)) instead of `p.id > $1` and `ORDER BY p.id`. Default is newest first. New query word `?sort=newest|oldest`. The cursor is unchanged for callers (still the last id), so the web app's cursor check keeps working. Tests: [products.sort.test.md](../../tests/products.sort.test.md).
+
+---
+
+## UPDATE (Week 31 Day 5): the plan limit
+
+`createProduct` now asks `checkProductRoom` ([plan.service.md](../services/plan.service.md)) after the category check and before the INSERT. If the shop's plan limit is switched on and the shop is full, it answers `403 plan_limit_reached` with the friendly sentence and saves nothing. While `PLAN_LIMITS_ENFORCED` is not exactly `true` (the default, the testing setting) the check always says yes, so nothing changes for current shops. Existing products are never hidden or deleted when a limit is hit. Tests: [plan.routes.test.md](../../tests/plan.routes.test.md).
