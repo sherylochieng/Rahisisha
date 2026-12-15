@@ -61,6 +61,7 @@
 //   router.use(requirePlatformAdmin) = the guard at the door of the whole area.
 //   router.get / router.post    = one line per address.
 
+// RELATED (Week 31 Day 5, plans): the new address POST /:id/plan is proven by tests/adminShops.plan.test.js.
 import { Router } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { requirePlatformAdmin } from '../middleware/requirePlatformAdmin.js';
@@ -71,6 +72,7 @@ import {
   reinstateShopHandler,
   verifyShopHandler,
   unverifyShopHandler,
+  changeShopPlanHandler, // (Week 31 Day 5, plans)
 } from '../controllers/adminShops.controller.js';
 
 // A fresh address book for this area.
@@ -94,5 +96,7 @@ router.post('/:id/suspend', asyncHandler(suspendShopHandler));
 router.post('/:id/reinstate', asyncHandler(reinstateShopHandler));
 router.post('/:id/verify', asyncHandler(verifyShopHandler));
 router.post('/:id/unverify', asyncHandler(unverifyShopHandler));
+// (Week 31 Day 5, plans) change the shop's plan. Body: { "plan": "starter|growth|pro", "reason": "..." }. Behind the admin guard above.
+router.post('/:id/plan', asyncHandler(changeShopPlanHandler));
 
 export default router;

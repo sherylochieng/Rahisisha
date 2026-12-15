@@ -73,3 +73,6 @@ The four powers. Each is wrapped in `asyncHandler`, which sends any error to the
 
 **`export default router;`**
 Hands the finished address book to `app.js`.
+
+## UPDATE (Week 31 Day 5, plans)
+One new address, behind the same admin guard: `POST /v1/admin/shops/:id/plan` with body `{ "plan": "starter|growth|pro", "reason": "..." }`. Answers: 200 with the updated shop, 400 bad plan or reason, 401 not an admin, 404 unknown shop, 409 same plan or deleted shop.
